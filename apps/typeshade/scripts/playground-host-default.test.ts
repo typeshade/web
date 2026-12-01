@@ -58,7 +58,9 @@ test('only a module whose starter calls an entry hands the Result tab to host.ts
   expect(example('bare-position')).toBe(true);
   // A fragment entry that reads its vertex entry's output (Rule 8.24).
   expect(example('null-values')).toBe(false);
-  // A compute entry and a kernel loop whose bindings the starter cannot write.
-  expect(example('array-length')).toBe(false);
+  // A compute entry whose bindings are plain typed arrays: since change 0138 the host face of a
+  // storage array is the typed array alone, so the starter writes one and calls the entry.
+  expect(example('array-length')).toBe(true);
+  // A kernel loop whose bindings the starter cannot write.
   expect(example('loop-kernel')).toBe(false);
 });
