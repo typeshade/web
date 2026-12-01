@@ -1035,13 +1035,10 @@ function mount(root: HTMLElement): void {
   };
 
   const { shareLink } = bindSharing({
-    root,
     share,
     copyOutput,
     copy,
     publishSource,
-    captureStill: result.captureStill,
-    getFileName: () => (model ? fileName : undefined),
     getOutput: () => outputView.emittedFor(workspace.activeFile)[outputView.target] ?? '',
   });
 

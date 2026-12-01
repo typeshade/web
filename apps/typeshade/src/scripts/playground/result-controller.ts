@@ -3,11 +3,6 @@ import type { ModuleDecl } from '../../../vendor/shader-dsl/src/core/ir/nodes.ts
 import { compileModule } from '../../../vendor/shader-dsl/src/core/oracle.ts';
 import { hasConsoleCall } from '../../../vendor/shader-dsl/src/core/passes/console-buffer.ts';
 import { runComputeOnGpu } from '../../lib/compute-runner.ts';
-import {
-  GALLERY_STILL_BYTES,
-  GALLERY_STILL_HEIGHT,
-  GALLERY_STILL_WIDTH,
-} from '../../lib/gallery-data.ts';
 import { isReserved } from '../../lib/live-shader-compile-contract.ts';
 import { isPlotLayout, reservedValue } from '../../lib/live-shader-contract.ts';
 import { mountShader, type MountedShader } from '../../lib/shader-runtime.ts';
@@ -264,46 +259,6 @@ export function createResultController({
     state.capture.syncRecordFrame();
   };
 
-  /** The frame on the canvas as Submit sends it to the gallery, as base64: drawn once more and
-   *  copied in the same task, while a WebGPU or WebGL2 canvas still holds it, then cropped to
-   *  fill the gallery's still. Undefined where nothing has drawn, and a submission goes in
-   *  without one. */
-  const captureStill = async (): Promise<string | undefined> => {
-    const gpu = gpuCanvasNow();
-    let source: HTMLCanvasElement | undefined;
-    if (gpu && !gpu.hidden && mounted && mounted.backend !== 'none') {
-      mounted.redraw();
-      source = gpu;
-    } else if (canvas instanceof HTMLCanvasElement && !canvas.hidden) source = canvas;
-    if (!source || source.width === 0 || source.height === 0) return undefined;
-    const out = document.createElement('canvas');
-    out.width = GALLERY_STILL_WIDTH;
-    out.height = GALLERY_STILL_HEIGHT;
-    const context = out.getContext('2d');
-    if (!context) return undefined;
-    const scale = Math.max(out.width / source.width, out.height / source.height);
-    const width = source.width * scale;
-    const height = source.height * scale;
-    // The CPU canvas is a few pixels a side, drawn pixelated on the page, and stays so here.
-    context.imageSmoothingEnabled = source !== canvas;
-    try {
-      context.drawImage(source, (out.width - width) / 2, (out.height - height) / 2, width, height);
-    } catch {
-      return undefined;
-    }
-    const encode = (type: string, quality: number): Promise<Blob | null> =>
-      new Promise((resolve) => out.toBlob(resolve, type, quality));
-    // WebP where the browser writes it, and JPEG where it does not (Safari answers PNG).
-    let blob = await encode('image/webp', 0.82);
-    if (!blob || blob.type !== 'image/webp') blob = await encode('image/jpeg', 0.85);
-    if (!blob || blob.size > GALLERY_STILL_BYTES) return undefined;
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    let binary = '';
-    for (let i = 0; i < bytes.length; i += 0x8000)
-      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return btoa(binary);
-  };
-
   // ── A compute entry, dispatched ───────────────────────────────────────────────────────
 
   const accent = (): string =>
@@ -557,7 +512,6 @@ export function createResultController({
     retireStill,
     gpuCanvasNow,
     backendName,
-    captureStill,
     runResult,
     get mounted() {
       return mounted;

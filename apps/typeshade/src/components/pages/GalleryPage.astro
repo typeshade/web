@@ -5,7 +5,6 @@
 // entry appears without a build. Each card is the entry's still, its title and its line.
 // Without that Worker (astro dev, astro preview) the grid is empty and the empty line shows.
 import Base from '../../layouts/Base.astro';
-import Rich from '../Rich.astro';
 import { copyFor, localePath, type Locale } from '../../i18n/index.ts';
 import { links } from '../../lib/links.ts';
 
@@ -24,7 +23,6 @@ const list = localePath(locale, links.gallery.href);
       <div>
         <h1>{t.h1}</h1>
         <p>{t.intro}</p>
-        <p><Rich text={t.howTo} locale={locale} /></p>
       </div>
       <nav class="gallery-sort" aria-label={t.sortLabel}>
         <a href={list} data-gallery-sort="recent">{t.sortRecent}</a>

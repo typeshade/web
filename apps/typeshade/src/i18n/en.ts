@@ -8,7 +8,6 @@ import { facts, hero, quickStartFile, twinBlurbs } from '../lib/examples.ts';
 import { shadeDescriptions, shadeTitles } from '../lib/shade-examples.ts';
 import { hostBlurbs, hostDescriptions, hostTitles } from '../lib/host-example-pages.ts';
 import { guideSections } from '../lib/guide.ts';
-import { ISSUE_IMAGE_BYTES, ISSUE_IMAGES_MAX } from '../lib/issue-data.ts';
 import type { LinkKey } from '../lib/links.ts';
 import { typedError } from '../lib/typed-error.ts';
 import { mnistEpochs, mnistTestSamples } from '../lib/mnist-settings.ts';
@@ -1142,24 +1141,6 @@ export const en = {
     copied: 'Copied',
     share: 'Copy link',
     shared: 'Link copied',
-    // Sending the file to the gallery (/playground/gallery/). A submission waits for the
-    // maintainer's approval (worker/index.ts), so the dialog says so before and after.
-    submit: {
-      button: 'Submit',
-      title: 'Submit to the gallery',
-      intro:
-        'The file goes to the gallery under the title you give it. The maintainer reviews each submission before it appears.',
-      titleLabel: 'Title',
-      authorLabel: 'Your name (optional)',
-      send: 'Submit',
-      cancel: 'Cancel',
-      close: 'Close',
-      sending: 'Sending…',
-      sent: 'Sent. It appears in the gallery once it is approved.',
-      already: 'This file was already sent in.',
-      limit: 'This address has sent as many as it can today. Try again tomorrow.',
-      failed: 'It could not be sent. Try again later.',
-    },
     galleryLink: 'Gallery',
     // Shown while the file declares no `@vertex` entry of its own, which is when the page
     // compiles it behind the fullscreen triangle src/lib/live-shader-contract.ts fixes.
@@ -1709,7 +1690,6 @@ export const en = {
     pending: 'Comparison requires a complete run with matching adapters.',
     methodH: 'Measurement method',
     sampleRanges: 'Sample ranges',
-    receipt: 'Receipt {id}, received {time}.',
     comparisonH: 'Version comparison',
     ratios: 'Paired results',
     ratioInfo:
@@ -1739,12 +1719,12 @@ export const en = {
     title: 'Performance benchmarks',
     h1: 'Benchmarks',
     description:
-      'Run TypeShade performance experiments on your device and contribute results to guide compiler improvements.',
+      'Run TypeShade performance experiments on your device, compare two compiler builds and download the results as JSON.',
     intro:
-      'Measure how workloads behave on your device. Results can inform compiler work, including reducing uploads when a kernel reads only some fields.',
+      'Measure how workloads behave on your device. Each run compares two compiler builds on the same workloads, including how much a kernel uploads when it reads only some fields.',
     runH: 'Unified benchmark',
     resultsH: 'Performance report',
-    sharingH: 'Contribute results',
+    sharingH: 'Result record',
     runInfo:
       'Close other GPU applications and keep this tab visible. Switching tabs stops the run and retains completed results. Your device may become warm.',
     profile: 'Run size',
@@ -1773,7 +1753,6 @@ export const en = {
     run: 'Run',
     stop: 'Stop',
     download: 'Download JSON',
-    send: 'Retry sending',
     idle: 'Choose a run size, then run the benchmark.',
     running: 'Running',
     complete: 'Complete',
@@ -1799,19 +1778,10 @@ export const en = {
     limits:
       'Run limits come from the selected profile. Setup includes pipeline creation, buffer allocation and initial upload. Raw samples and setup times are in the record.',
     privacy:
-      'The record contains device and renderer information, browser version, workload identifiers, timings and correctness results. It contains no page URL or user program.',
+      'The record contains device and renderer information, browser version, workload identifiers, timings and correctness results. It contains no page URL or user program. The record stays in this page and is not sent anywhere; Download JSON saves it as a file.',
     attribution:
       'WebGPU adapter information and WebGL renderer information have separate fields. The APIs may select different GPUs. Browsers can hide either value.',
     inspect: 'Inspect the record',
-    submissionNotice: 'Running automatically sends results and device information to TypeShade.',
-    submissionDetails: 'What is sent',
-    retention:
-      'Records expire after {days} days. A daily cleanup deletes expired records. Temporary address hashes enforce an hourly limit and expire at the end of the hour.',
-    trust:
-      'These are voluntary, unverified device reports. Maintainers check controlled reproductions before making compiler decisions. Raw submissions are private.',
-    sent: 'Results received.',
-    sendFailed: 'Results could not be sent. Download the record and try again later.',
-    rateLimited: 'The submission limit was reached. Try again later.',
     software:
       'A software renderer is reported. This run checks the instrument and does not establish physical GPU performance.',
     deviceH: 'Reported device',
@@ -3880,7 +3850,8 @@ export const en = {
   },
 
   // The gallery (gallery.typeshade.dev, worker/gallery.ts): the files people sent in with the
-  // Playground's Submit, once the maintainer approves them. The build writes the list page as a
+  // Playground's former Submit button (removed on 2026-12-01) that the maintainer approved. The
+  // gallery takes no new entries. The build writes the list page as a
   // template, and the gallery's Worker fills it in from the database. A card opens its entry
   // in the Playground.
   gallery: {
@@ -3890,8 +3861,6 @@ export const en = {
     h1: 'Gallery',
     intro:
       'Shaders people wrote in the Playground and sent in. Each one opens in the Playground, where you can change it.',
-    howTo:
-      'To add yours, write it in the [Playground](playground) and choose Submit. The maintainer reviews each submission before it appears.',
     empty: 'Nothing has been approved yet.',
     sortLabel: 'Order',
     sortRecent: 'Newest',
@@ -3899,32 +3868,6 @@ export const en = {
     by: 'by {name}',
     views: '{count} views',
     viewOne: '1 view',
-  },
-
-  // The dialog every Report a problem link opens (src/components/IssueDialog.astro): a reader
-  // with no GitHub account sends a report, and the Worker files it on GitHub as an issue.
-  issue: {
-    heading: 'Report a problem',
-    titleLabel: 'Title',
-    textLabel: 'Description (optional)',
-    addImages: 'Paste, drop or choose images',
-    note: 'Anyone can read what you send. Leave out anything private.',
-    send: 'Send',
-    cancel: 'Cancel',
-    close: 'Close',
-    // What the script writes once it runs (src/scripts/issue-dialog.ts).
-    runtime: {
-      removeImage: 'Remove the image',
-      removeProgram: 'Leave the program out',
-      program: "The Playground's program goes with the report.",
-      sending: 'Sending…',
-      sent: 'Sent. Thank you.',
-      preview: 'A preview checks the report and sends nothing.',
-      limit: 'No more reports can be sent today. Try again tomorrow.',
-      image: `Images go up to ${ISSUE_IMAGE_BYTES / 1024 / 1024} MB each and ${ISSUE_IMAGES_MAX} in all, as PNG, JPEG, GIF or WebP.`,
-      challenge: 'The check for a person did not pass. Try again.',
-      failed: 'It could not be sent. Try again later.',
-    },
   },
 
   mnist: {

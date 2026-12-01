@@ -51,16 +51,6 @@ export interface PlaygroundCopy {
   readonly copied: string;
   readonly share: string;
   readonly shared: string;
-  /** Submit's dialog, which sends the file to the gallery (gallery.typeshade.dev). */
-  readonly submit: {
-    readonly cancel: string;
-    readonly close: string;
-    readonly sending: string;
-    readonly sent: string;
-    readonly already: string;
-    readonly limit: string;
-    readonly failed: string;
-  };
   /** The error codes' index in the page's language, which a code links under. */
   readonly errorsHref: string;
   readonly emit: {

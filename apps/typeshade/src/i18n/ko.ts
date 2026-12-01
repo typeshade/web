@@ -6,7 +6,6 @@ import { precisionGuide, fractionLabel } from './precision-guide-ko.ts';
 // translation tells, and no label wider than the English label it replaces.
 import type { Copy } from './index.ts';
 import { facts, hero, quickStartFile } from '../lib/examples.ts';
-import { ISSUE_IMAGE_BYTES, ISSUE_IMAGES_MAX } from '../lib/issue-data.ts';
 import { typedError } from '../lib/typed-error.ts';
 import { mnistEpochs, mnistTestSamples } from '../lib/mnist-settings.ts';
 import {
@@ -1123,21 +1122,6 @@ export const ko: Copy = {
     copied: '복사됨',
     share: '링크 복사',
     shared: '링크 복사됨',
-    submit: {
-      button: '제출',
-      title: '갤러리에 제출',
-      intro: '입력한 제목으로 파일을 갤러리에 보냅니다. 관리자가 검토한 뒤에 공개됩니다.',
-      titleLabel: '제목',
-      authorLabel: '이름 (선택)',
-      send: '제출',
-      cancel: '취소',
-      close: '닫기',
-      sending: '보내는 중…',
-      sent: '보냈습니다. 승인되면 갤러리에 나타납니다.',
-      already: '이미 제출한 파일입니다.',
-      limit: '이 주소에서 오늘 보낼 수 있는 만큼 보냈습니다. 내일 다시 시도해 주십시오.',
-      failed: '보내지 못했습니다. 잠시 뒤에 다시 시도해 주십시오.',
-    },
     galleryLink: '갤러리',
     preludeNote:
       '이 파일에는 `@vertex` 진입점이 없어서, 화면 전체를 덮는 삼각형 뒤에 놓고 컴파일합니다. 그 삼각형이 프래그먼트 단계에 0에서 1까지 도는 `uv`를 넘깁니다. 탭과 캔버스에는 그렇게 만든 프로그램이 나옵니다.',
@@ -1644,7 +1628,6 @@ export const ko: Copy = {
     pending: '실행을 완료하고 두 어댑터가 같을 때 비교 결과를 표시합니다.',
     methodH: '측정 방법',
     sampleRanges: '측정 범위 상세',
-    receipt: '수신 번호 {id}, 수신 시각 {time}.',
     comparisonH: '버전 비교',
     ratios: '대응 결과',
     ratioInfo:
@@ -1674,12 +1657,12 @@ export const ko: Copy = {
     title: 'TypeShade 성능 벤치마크',
     h1: '벤치마크',
     description:
-      '기기에서 TypeShade 성능 실험을 실행하고 결과를 보내 컴파일러 개선에 참여합니다. 배열 배치, 메모리 전송, 연산, 작업 그룹 등 여러 실험을 비교할 수 있습니다.',
+      '기기에서 TypeShade 성능 실험을 실행하고, 두 컴파일러 빌드를 비교한 뒤 결과를 JSON으로 저장합니다.',
     intro:
-      '사용 중인 기기에서 작업별 성능을 측정합니다. 수집한 결과는 커널 입력에서 실제로 쓰는 필드만 올리는 최적화 등 컴파일러 개선의 근거로 씁니다.',
+      '사용 중인 기기에서 작업별 성능을 측정합니다. 실행할 때마다 같은 작업으로 두 컴파일러 빌드를 비교하며, 커널이 일부 필드만 읽을 때 얼마나 업로드하는지도 포함됩니다.',
     runH: '통합 벤치마크',
     resultsH: '성능 보고서',
-    sharingH: '결과 보내기',
+    sharingH: '결과 기록',
     runInfo:
       '다른 GPU 앱을 닫고 이 탭을 열어 두십시오. 탭을 전환하면 실행을 멈추고 완료된 결과를 보관합니다. 기기가 뜨거워질 수 있습니다.',
     profile: '실행 규모',
@@ -1708,7 +1691,6 @@ export const ko: Copy = {
     run: '실행',
     stop: '중지',
     download: 'JSON 저장',
-    send: '전송 재시도',
     idle: '실행 규모를 고른 뒤 벤치마크를 실행하십시오.',
     running: '실행 중',
     complete: '완료',
@@ -1734,19 +1716,10 @@ export const ko: Copy = {
     limits:
       '실행 한도는 선택한 규모에 따릅니다. 준비 시간에는 파이프라인 생성, 버퍼 할당, 초기 업로드가 포함됩니다. 개별 측정값과 준비 시간은 기록에서 볼 수 있습니다.',
     privacy:
-      '기록에는 기기와 렌더러 정보, 브라우저 버전, 작업 식별자, 시간, 정확성 검사 결과가 담깁니다. 페이지 주소나 사용자 프로그램은 담지 않습니다.',
+      '기록에는 기기와 렌더러 정보, 브라우저 버전, 작업 식별자, 시간, 정확성 검사 결과가 담깁니다. 페이지 주소나 사용자 프로그램은 담지 않습니다. 기록은 이 페이지에만 남고 어디에도 보내지 않습니다. JSON 저장을 누르면 파일로 저장합니다.',
     attribution:
       'WebGPU 어댑터 정보와 WebGL 렌더러 정보는 따로 기록합니다. 두 API가 서로 다른 GPU를 선택할 수 있습니다. 브라우저가 정보를 가릴 수도 있습니다.',
     inspect: '기록 확인',
-    submissionNotice: '실행하면 결과와 기기 정보가 TypeShade에 자동 전송됩니다.',
-    submissionDetails: '전송 항목',
-    retention:
-      '전송한 기록은 {days}일 뒤 만료되며 매일 정리 작업으로 삭제합니다. 시간별 전송 한도에 쓰는 임시 주소 해시는 해당 시간이 끝나면 만료됩니다.',
-    trust:
-      '자발적으로 보낸 기기 보고는 검증 전 자료입니다. 관리자는 통제된 환경에서 재현한 뒤 컴파일러 변경을 결정합니다. 원본 기록은 공개하지 않습니다.',
-    sent: '결과를 받았습니다.',
-    sendFailed: '결과를 전송하지 못했습니다. 기록을 저장하고 나중에 다시 시도하십시오.',
-    rateLimited: '전송 한도에 도달했습니다. 나중에 다시 시도하십시오.',
     software:
       '소프트웨어 렌더러로 보고되었습니다. 이 실행은 측정 도구를 확인하며 실제 GPU의 성능 근거로 쓰지 않습니다.',
     deviceH: '보고된 기기',
@@ -4073,8 +4046,6 @@ export const ko: Copy = {
     h1: '갤러리',
     intro:
       'Playground에서 작성해 제출한 셰이더입니다. 각 셰이더는 Playground에서 열어 편집할 수 있습니다.',
-    howTo:
-      '직접 올리려면 [Playground](playground)에서 작성한 뒤 제출을 누르십시오. 관리자가 검토한 뒤에 공개됩니다.',
     empty: '아직 승인된 작품이 없습니다.',
     sortLabel: '정렬',
     sortRecent: '최신순',
@@ -4082,29 +4053,6 @@ export const ko: Copy = {
     by: '{name} 작성',
     views: '조회 {count}회',
     viewOne: '조회 1회',
-  },
-
-  issue: {
-    heading: '문제 보고',
-    titleLabel: '제목',
-    textLabel: '설명(선택)',
-    addImages: '이미지 붙여넣기, 끌어다 놓기, 선택',
-    note: '보낸 내용은 누구나 볼 수 있습니다. 개인 정보는 적지 마십시오.',
-    send: '보내기',
-    cancel: '취소',
-    close: '닫기',
-    runtime: {
-      removeImage: '이미지 빼기',
-      removeProgram: '프로그램 빼기',
-      program: 'Playground의 프로그램도 함께 보냅니다.',
-      sending: '보내는 중…',
-      sent: '보냈습니다. 고맙습니다.',
-      preview: '미리보기에서는 확인만 하고 보내지 않습니다.',
-      limit: '오늘은 더 보낼 수 없습니다. 내일 다시 시도해 주십시오.',
-      image: `이미지는 한 장에 ${ISSUE_IMAGE_BYTES / 1024 / 1024} MB, 모두 ${ISSUE_IMAGES_MAX}장까지 PNG, JPEG, GIF, WebP로 올릴 수 있습니다.`,
-      challenge: '사람인지 확인하지 못했습니다. 다시 시도해 주십시오.',
-      failed: '보내지 못했습니다. 잠시 뒤에 다시 시도해 주십시오.',
-    },
   },
 
   mnist: {

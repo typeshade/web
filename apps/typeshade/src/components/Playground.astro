@@ -6,7 +6,6 @@ import './GalleryTile.css';
 import Button from '@typeshade/site-ui/astro/Button';
 import Field from '@typeshade/site-ui/astro/Field';
 import Checkbox from '@typeshade/site-ui/astro/Checkbox';
-import Dialog from '@typeshade/site-ui/astro/Dialog';
 import Toolbar from '@typeshade/site-ui/astro/Toolbar';
 import IconButton from '@typeshade/site-ui/astro/IconButton';
 import Rich from './Rich.astro';
@@ -14,7 +13,6 @@ import type { Locale } from '../i18n/index.ts';
 import { createPlaygroundModel } from '../lib/playground-model';
 import { exampleSourceHref } from '../lib/example-pages.ts';
 import { NO_STILL_REASONS } from '../../scripts/artifacts.mjs';
-import { GALLERY_AUTHOR_MAX, GALLERY_TITLE_MAX } from '../lib/example-data.ts';
 interface Props {
   locale: Locale;
   /** The example to open, for a page that already names one. The picker goes with it and
@@ -93,18 +91,8 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
       )}
       {!seeded && <p data-example-note>{examples[0]?.description}</p>}
     </div>
-    <Toolbar class="playground-actions" label={t.editor}><Button size="small" type="button" data-share>{t.share}</Button><Button size="small" type="button" data-submit>{t.submit.button}</Button><Button size="small" type="button" data-reset>{t.reset}</Button><Button size="small" type="button" variant="primary" data-run>{t.run}</Button></Toolbar>
+    <Toolbar class="playground-actions" label={t.editor}><Button size="small" type="button" data-share>{t.share}</Button><Button size="small" type="button" data-reset>{t.reset}</Button><Button size="small" type="button" variant="primary" data-run>{t.run}</Button></Toolbar>
   </div>
-  <Dialog class="submit-dialog" data-submit-dialog aria-labelledby="playground-submit-heading">
-    <form method="dialog" data-submit-form>
-      <h2 id="playground-submit-heading">{t.submit.title}</h2>
-      <p>{t.submit.intro}</p>
-      <Field id="playground-submit-title" label={t.submit.titleLabel} name="title" required maxlength={GALLERY_TITLE_MAX} autocomplete="off" />
-      <Field id="playground-submit-author" label={t.submit.authorLabel} name="author" maxlength={GALLERY_AUTHOR_MAX} autocomplete="nickname" />
-      <p class="submit-status" data-submit-status role="status" hidden></p>
-      <Toolbar class="submit-actions" label={t.submit.title}><Button size="small" type="button" data-submit-cancel>{t.submit.cancel}</Button><Button size="small" type="submit" variant="primary" data-submit-send>{t.submit.send}</Button></Toolbar>
-    </form>
-  </Dialog>
   <div class="playground-options" role="group" aria-label={t.emit.title}>
     <div>
       <Field as="select" id="playground-level" label={t.emit.optimization} data-opt-level>
@@ -401,12 +389,6 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
   /* The buttons keep their own width: a long example line wraps beside them instead of
      squeezing a label under its neighbour. */
   .playground-actions { flex: 0 1 auto; }
-  /* Submit's dialog: the site's modal (the search dialog's frame), a form of two fields. */
-  .submit-dialog form { display: flex; flex-direction: column; gap: 6px; }
-  .submit-dialog h2 { margin: 0 0 4px; font-size: 1.0625rem; line-height: 1.35; }
-  .submit-dialog p { margin: 0 0 8px; color: var(--color-text-2); font-size: .8125rem; line-height: 1.5; }
-  .submit-dialog .submit-status { margin: 8px 0 0; color: var(--color-text-1); }
-  .submit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
   /* One row: the file, the picker and its blurb read left to right, so the toolbar is a
      toolbar and not a card. The blurb wraps inside its own space when it has to. */
   .playground-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; }

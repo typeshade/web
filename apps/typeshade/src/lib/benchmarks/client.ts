@@ -1,7 +1,6 @@
 import type { Copy } from '../../i18n/index.ts';
 import type { Metadata } from './contract.ts';
 import { regressionCatalog, regressionRows, type RegressionRecord } from './regression-contract.ts';
-import { postBenchmarkRecord } from './send-record.ts';
 import { INSTRUMENT_REVISION, WORKLOAD_REVISION } from './workloads.ts';
 import { PROFILES, type Profile } from './definitions.ts';
 import { renderReport } from './render-report.ts';
@@ -11,7 +10,6 @@ export function mountBenchmarks(root: HTMLElement): void {
   const copy = JSON.parse(get('benchmark-copy').textContent!) as Copy['benchmarks'];
   const run = get<HTMLButtonElement>('run');
   const stop = get<HTMLButtonElement>('stop');
-  const send = get<HTMLButtonElement>('send');
   const download = get<HTMLButtonElement>('download');
   const profile = get<HTMLSelectElement>('profile');
   const controls = get<HTMLFieldSetElement>('controls');
@@ -20,13 +18,10 @@ export function mountBenchmarks(root: HTMLElement): void {
   let worker: Worker | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let record: RegressionRecord | undefined;
-  let sending = false;
-  let received = false;
   const refresh = () => {
-    run.disabled = !!worker || sending;
+    run.disabled = !!worker;
     stop.disabled = !worker;
-    controls.disabled = !!worker || sending;
-    send.disabled = !record || !!worker || sending || received;
+    controls.disabled = !!worker;
     download.disabled = !record || !!worker;
   };
   const inspect = () => {
@@ -74,7 +69,6 @@ export function mountBenchmarks(root: HTMLElement): void {
     status.textContent = copy[state];
     progress.hidden = true;
     refresh();
-    void sendRecord();
   };
   for (const name of ['metric', 'size'])
     get(name).addEventListener('change', () => {
@@ -92,7 +86,7 @@ export function mountBenchmarks(root: HTMLElement): void {
     clearTimeout(timer);
   });
   run.addEventListener('click', () => {
-    if (worker || sending) return;
+    if (worker) return;
     document.dispatchEvent(new CustomEvent('benchmark-start', { detail: root }));
     const p = profile.value as Profile;
     const empty: Metadata = {
@@ -143,8 +137,6 @@ export function mountBenchmarks(root: HTMLElement): void {
       loadMs: [],
       results: [],
     };
-    received = false;
-    get('send-status').textContent = '';
     get('size').replaceChildren();
     get('report').hidden = true;
     get('empty').hidden = false;
@@ -194,30 +186,5 @@ export function mountBenchmarks(root: HTMLElement): void {
     a.click();
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   });
-  const sendRecord = async () => {
-    if (!record || worker || sending || received) return;
-    sending = true;
-    refresh();
-    try {
-      // Run authorizes this report through the notice beside the button.
-      const outcome = await postBenchmarkRecord(record, true);
-      if (outcome.status === 'failed') {
-        get('send-status').textContent =
-          outcome.code === 'rate' ? copy.rateLimited : copy.sendFailed;
-      } else {
-        received = true;
-        get('send-status').textContent =
-          copy.sent +
-          ' ' +
-          copy.receipt.replace('{id}', outcome.id).replace('{time}', outcome.receivedAt);
-      }
-    } catch {
-      get('send-status').textContent = copy.sendFailed;
-    } finally {
-      sending = false;
-      refresh();
-    }
-  };
-  send.addEventListener('click', () => void sendRecord());
   refresh();
 }

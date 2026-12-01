@@ -57,8 +57,8 @@ export const DATABASE = 'typeshade';
 /** Where a release's files sit in the bucket. */
 export const releaseKey = (release: string, file: string): string => `releases/${release}/${file}`;
 
-/** A gallery entry's title and its author's name, in characters: the Playground's Submit
- *  dialog caps its fields at these, and the Worker refuses anything longer. */
+/** A gallery entry's title and its author's name, in characters: the caps the Playground's
+ *  Submit dialog applied until it was removed on 2026-12-01, which the gallery still reads. */
 export const GALLERY_TITLE_MAX = 60;
 export const GALLERY_AUTHOR_MAX = 40;
 

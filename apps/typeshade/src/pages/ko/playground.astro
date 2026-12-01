@@ -24,7 +24,7 @@ const t = copyFor(locale);
         <a href={localePath(locale, links.quickStart.href)}>{t.docs.quickStart}</a>
         <a href={localePath(locale, links.guide.href)}>{t.docs.authoringGuide}</a>
         <a href={new URL(localePath(locale, '/'), GALLERY_ORIGIN).href}>{t.playground.galleryLink}</a>
-        <a href={githubNewIssue('compiler')} data-report="compiler">{t.docs.reportIssue}</a>
+        <a href={githubNewIssue('compiler')}>{t.docs.reportIssue}</a>
       </p>
     </header>
     <Playground locale={locale} />
