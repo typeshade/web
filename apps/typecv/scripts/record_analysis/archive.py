@@ -1,6 +1,8 @@
-"""The depth archive `typecv-depth-archive-v1` (website/src/lib/depth-archive.ts).
+"""The depth archive `typecv-depth-archive-v1` of stored records.
 
-A run writes a manifest `typecv-depths-cNNN.json` and numbered `typecv-depths-cNNN-NNNN.tar.gz`
+The lab's writer (`src/lib/depth-archive.ts`) was removed when the lab stopped capturing these
+archives on 2026-12-01; this module reads the archives that records stored before then.
+A run wrote a manifest `typecv-depths-cNNN.json` and numbered `typecv-depths-cNNN-NNNN.tar.gz`
 parts. Extracted into one directory, each view has `view-<id>/<stage>/map.json` with the map's
 metadata and array segment lists, the segments themselves, and `view-<id>/input.json` with the
 segments of the original analysis RGBA image. A segment list is concatenated in offset order.
