@@ -275,40 +275,30 @@ test("public UI runs real CPU/WebGPU verification, handles missing GPU and fits 
       };
     });
     await checkPage.goto(url + "/lab/check/");
-    const consent = checkPage.locator(".probe-consent input[type=checkbox]");
-    const sendResult = checkPage.getByRole("button", {
-      name: "Send result",
-      exact: true,
-    });
+    // The collector accepts no records since 2026-12-01: the page has no send control and the
+    // result is copied or downloaded.
     assert.equal(
-      await consent.isChecked(),
-      false,
-      "hardware check consent starts unchecked",
+      await checkPage.getByRole("button", { name: "Send result" }).count(),
+      0,
+      "the hardware check has no send button",
     );
     assert.equal(
-      await sendResult.isDisabled(),
-      true,
-      "send stays disabled before a result",
+      await checkPage.locator("input[type=checkbox]").count(),
+      0,
+      "the hardware check has no consent checkbox",
     );
     await checkPage
       .getByRole("button", { name: "Run check", exact: true })
       .click();
     await checkPage.locator('.probe-status[data-state="done"]').waitFor();
     assert.equal(
-      await consent.isChecked(),
-      false,
-      "running the check does not change consent",
-    );
-    assert.equal(
-      await sendResult.isDisabled(),
+      await checkPage
+        .getByRole("button", { name: "Download JSON", exact: true })
+        .isEnabled(),
       true,
-      "send stays disabled after an unchecked run",
+      "the result can be downloaded",
     );
-    assert.deepEqual(
-      checkPosts,
-      [],
-      "an unchecked hardware check does not post a record",
-    );
+    assert.deepEqual(checkPosts, [], "the hardware check posts nothing");
     assert.deepEqual(
       checkErrors,
       [],

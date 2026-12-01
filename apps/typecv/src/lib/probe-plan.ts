@@ -43,10 +43,9 @@ export interface ProbeState {
   simulatedOpenFailure: boolean;
 }
 
-/** What the page keeps in `sessionStorage`: the worker's state, the page's consent and log. */
+/** What the page keeps in `sessionStorage`: the worker's state and the page's log. */
 export interface SavedProbe {
   readonly href: string;
-  readonly consent: boolean;
   readonly lines: readonly string[];
   readonly state: ProbeState;
 }

@@ -3,10 +3,10 @@ import type { VideoRange } from '../video-range.ts';
 import type { InitializationFailureRecord } from '../initialization-failure.ts';
 
 /**
- * A run record is the measurement a visitor can send from the SfM lab after a run:
- * environment, input shape, options, result counts and timings. It holds no video,
- * image, file name or network address. The lab builds it; `/api/records` validates and
- * stores it. The same validator runs in both places.
+ * A run record is the measurement of one SfM lab run: environment, input shape, options,
+ * result counts and timings. It holds no video, image, file name or network address. The lab
+ * builds it for the visitor to download or copy. Until 2026-12-01 `/api/records` validated and
+ * stored it with the same validator; the stored records stay readable.
  */
 export const RUN_RECORD_FORMAT = 'typecv-run-record-v6' as const;
 /** The formats the validator accepts: the current one, v5 (no GPU time per kernel, no adapter
@@ -62,7 +62,7 @@ export function resultFileNameValid(name: unknown): name is ResultFileName {
   const match = /^(.*)\.part-([0-9]{4})$/.exec(name);
   return !!match && resultFileBaseNameValid(match[1]);
 }
-/** The largest result file the collector stores. */
+/** The largest result file the collector stored. */
 export const RESULT_FILE_MAX_BYTES = 50 * 1024 * 1024;
 
 export interface RunRecordStage {
@@ -599,8 +599,8 @@ export interface RunRecord {
   readonly dense?: RunRecordDense;
   /**
    * Absent when the run sent no result files. The files that the page declared with the record:
-   * the collector stores a file by `PUT /api/records/<id>/files/<name>` only when its bytes and
-   * SHA-256 match the entry. `skipped` is the reason the page did not upload the file.
+   * until 2026-12-01 the collector stored a file by `PUT /api/records/<id>/files/<name>` only when
+   * its bytes and SHA-256 matched the entry. `skipped` is the reason the page did not upload it.
    */
   readonly files?: readonly RunRecordFile[];
   /** A bounded attachment-planning summary when its manifest could not fit beside this record. */

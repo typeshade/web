@@ -8,11 +8,12 @@ under `.github/workflows/`. Implementation paths in the historical measurements 
 TypeCV source revision measured at the time; use the current paths in Setup and Reading the records
 for present-day operations. Run the commands below from the web repository root.
 
-The SfM lab at `/lab/` can send the measurement of one run to the site's collector,
-so that runs on hardware the maintainers do not own can be compared. Sending is a
-choice the visitor makes with the consent checkbox. Nothing is sent without it. With
-the checkbox selected before a run, the record is sent as soon as the run completes
-or fails; selected after a run, the **Send record** button sends it.
+The SfM lab at `/lab/` builds a record of each run, so that runs on hardware the maintainers
+do not own can be compared. Until 2026-12-01 a visitor could send the record to the site's
+collector with a consent checkbox. Since 2026-12-01 the collector accepts no records or files,
+and the lab, the probe and the hardware check have no send control: copy or download the JSON
+of a record and give it to the person who asked for it. The records that the collector stored
+before then stay readable to the maintainer (see [Collector](#collector)).
 [Hardware observations](hardware-observations.md) gathers what these records showed on each of
 the owner's devices, with the remedy of each observation.
 
@@ -210,12 +211,12 @@ A dense failure leaves `failure` null, since the sparse result completed. The
 validator still accepts a `typecv-run-record-v4` record, which has no `dense`, and a v5 record, which has no GPU time.
 
 A record holds no video, image, file name or network address. The page shows the
-exact JSON before it is sent, and offers the same JSON for download or copy when the
-visitor prefers to share it another way. The collector adds `server.id`,
-`server.receivedAt`, the Cloudflare country code and colo. The sender's address is
-hashed with the hour for rate limiting only and is not stored.
+exact JSON of the record and offers it for download or copy. A record that the collector
+stored before 2026-12-01 also carries `server.id`, `server.receivedAt`, the Cloudflare
+country code and colo. The sender's address was hashed with the hour for rate limiting only
+and was not stored.
 
-The collector also stores probe records of the triangulation probe (Probe, below).
+The collector also stored probe records of the triangulation probe (Probe, below).
 `apps/typecv/src/lib/probe-record.ts` defines the probe record
 (`typecv-triangulation-probe-v1`) and its validator. A probe record holds the site
 commit, the page address with its switches, the browser user agent, the adapter
@@ -250,9 +251,7 @@ and record attachments are outside its deletion list.
 
 The lab's **Standard benchmark** button loads the eight-frame pyramid sample and runs
 it twice in one worker: a cold pass that includes shader compilation, then a warm pass
-on the retained device. Each pass produces one record with `benchmark.pass` set. With
-the consent box checked before the benchmark starts, both records are sent as they
-complete.
+on the retained device. Each pass produces one record with `benchmark.pass` set.
 
 The benchmark assumes a focal length of 0.8 × the image width, the lab's default for an
 uncalibrated video. Before 2026-10-20 the default was 1.2, which reconstructed the pyramid
@@ -525,7 +524,7 @@ When the browser loses the WebGPU device during a run (on Windows,
 too long), the page reports the current request's operation and last kernel, and builds
 a failure record with everything measured before the loss: the counts of the last map
 snapshot, the per-operation totals, the kernels in first-use order and the `failure`
-field. With consent given before the run, the record is sent at once. Open the lab
+field. Open the lab
 with `?bounded=1` to run the same job with fenced submissions: the worker waits for the
 queue after each group of dispatches and verifies at most 64 models per batch
 (`ShadeDevice.open({ boundedSubmissions: true, maxModelsPerBatch: 64 })`). The run is
@@ -816,7 +815,7 @@ minimal set.
 On D3D12 a lost device takes the adapter with it for the page, and the next
 `ShadeDevice.open` fails. The probe therefore keeps its state in `sessionStorage` after
 every step (`apps/typecv/src/lib/probe-plan.ts`): the steps so far, the plan of the
-remaining steps, the consent and the log. When no device opens after a loss, the page
+remaining steps and the log. When no device opens after a loss, the page
 saves the state and reloads itself. After the reload it goes on from the saved plan
 without a click, and the log says `Resumed after reload N`. Each reload compiles the
 pipelines again. The probe takes at most 40 reloads, and at most 3 in a row that open no
@@ -828,41 +827,37 @@ The page takes the lab's switches `?bounded=1` and `?fp64=`. The switch
 track, and the next device then fails to open once, so that the page reloads. The
 switch `?tracks=<first>-<last>` runs every step on those tracks only.
 
-The page has the lab's consent checkbox. With the checkbox selected before the probe
-ends, the result is sent to the collector once, as soon as the probe completes or
-aborts. Selected after, the **Send result** button sends it. The page shows the
-record's id when the collector has stored it. Nothing is sent without the checkbox.
+The page sends nothing. When the probe completes or aborts, it shows the result as JSON with
+**Copy JSON** and **Download JSON**. Until 2026-12-01 the page could also send the result to
+the collector with a consent checkbox.
 
 To run the probe on the computer that lost the device:
 
 1. Close the other tabs that use the GPU.
 2. Open `https://cv.typeshade.dev/lab/probe/` in Chrome.
-3. Select the checkbox "I agree to send the probe result to the TypeCV developers".
-4. Select **Run probe**.
-5. Leave the tab open. The page reloads itself after each device loss and goes on.
-6. Wait until the line under **Send result** says `Sent:` and an id. Each device loss
-   costs 2 to 7 s, and each reload about 10 s more.
-7. Give the id to the person who asked for the probe.
-
-If the line says `Not sent:`, select **Copy JSON** or **Download JSON**, and give the JSON
-to the person who asked for the probe.
+3. Select **Run probe**.
+4. Leave the tab open. The page reloads itself after each device loss and goes on. Each device
+   loss costs 2 to 7 s, and each reload about 10 s more.
+5. Wait until the status line says that the probe is complete.
+6. Select **Download JSON** or **Copy JSON**, and give the JSON to the person who asked for the
+   probe.
 
 When the probe aborts, a line of the log starts with `Aborted`. The JSON holds every
 step up to that point. Its field `resume` holds a query for the smallest set that lost
 the device. To go on from that set:
 
-1. Make sure that the result was sent, as in step 6.
+1. Make sure that you kept the JSON, as in step 6.
 2. Restart Chrome.
 3. Open the page with the query of `resume`, for example `/lab/probe/?tracks=1360-1671`.
-4. Do steps 3 to 7 again.
+4. Do steps 3 to 6 again.
 
 ## Hardware check
 
-The page `/lab/check/` runs a fixed set of checks on the visitor's GPU, and sends one
-hardware-check record (`typecv-hardware-check-v1`) to the collector. Each check runs on the
+The page `/lab/check/` runs a fixed set of checks on the visitor's GPU, and builds one
+hardware-check record (`typecv-hardware-check-v1`) for the visitor to copy or download. Each check runs on the
 device and on the CPU tier of the same browser, the oracle of Rule 1.2 (`docs/design-rules.md`).
-`apps/typecv/src/lib/hardware-check/record.ts` defines the record and its validator, and the
-collector uses the same validator. Nothing is sent without the consent checkbox. A record holds:
+`apps/typecv/src/lib/hardware-check/record.ts` defines the record and its validator. Until
+2026-12-01 the collector used the same validator. A record holds:
 
 | Field     | Content                                                                                                                    |
 | --------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -954,19 +949,17 @@ device reports only TypeShade's version. To run the check on a device:
 2. Open `https://cv.typeshade.dev/lab/` in the browser of the device. Select **Settings**, then
    **Hardware check**. Or open `https://cv.typeshade.dev/lab/check/` directly.
 3. Type the device in the field: the GPU model and the computer.
-4. Select the checkbox "I agree to send the check result to the TypeCV developers".
-5. Select **Run check**. Keep the tab open until the log says `Done.`
-6. Read the id after `Sent:`.
-7. Optionally, in the lab, select the checkbox "Send run record and all result files", then
-   select **Standard benchmark**. Read the ids of its two records.
-8. Give the ids to the person who asked for the check.
+4. Select **Run check**. Keep the tab open until the log says `Done.`
+5. Select **Download JSON** or **Copy JSON**.
+6. Optionally, in the lab, select **Standard benchmark**. When it ends, open the run record and
+   select **Download JSON**.
+7. Give the JSON to the person who asked for the check.
 
-If the line says `Not sent:`, select **Copy JSON** or **Download JSON**, and give the JSON to the
-person who asked for the check. The check sends no token, and the page needs none.
+The page sends nothing and needs no token.
 
 After a device loss or a timeout the check stops. The cases after it are `skipped`, and `resume`
 holds a query such as `?cases=kernel-functions`. To run them, restart the browser, open the page
-with that query, and do steps 3 to 8 again. The page does not reload itself. On D3D12 a lost
+with that query, and do steps 3 to 7 again. The page does not reload itself. On D3D12 a lost
 device takes the adapter with it for the page (`docs/hardware-observations.md`, A4).
 
 A digest is the SHA-256 of the canonical encoding of `tests/typeshade/digest.mjs`: each number as
@@ -978,29 +971,33 @@ of each voxel. A record holds no image, file name or IP address.
 ## Collector
 
 `apps/typecv/worker.mjs` runs in front of the static assets for `/api/*` only
-(`wrangler.jsonc`: `run_worker_first`). Routes:
+(`wrangler.jsonc`: `run_worker_first`). Since 2026-12-01 it is read-only. Routes:
 
 | Route                                | Behavior                                                                                                       |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `POST /api/records/`                 | Same-origin only; body at most 256 KiB; validated; 30 per address per hour; stored in KV                       |
 | `GET /api/records/`                  | `Authorization: Bearer <RECORDS_READ_TOKEN>`; lists `limit` (at most 100) records with metadata and a `cursor` |
 | `GET /api/records/<id>/`             | Same token; returns one stored record                                                                          |
-| `GET /api/config/`                   | No token; `{ "files": true }` when the result-file store is bound                                              |
-| `PUT /api/records/<id>/files/<name>` | Same-origin only; stores one result file (see Result files)                                                    |
 | `GET /api/records/<id>/files/`       | Same token as the list; lists the stored files of a record                                                     |
 | `GET /api/records/<id>/files/<name>` | Same token; returns the bytes of one stored file                                                               |
 
+Until 2026-12-01 the Worker also accepted `POST /api/records/` (a record of at most 256 KiB from
+the site's origin, validated, 30 per address per hour) and `PUT /api/records/<id>/files/<name>`
+(one result file that the record declared; see [Result files](#result-files)). Both now answer
+`405 {"error":"method"}`, as any other method on these routes does. `GET /api/config/`, which
+told the page whether the result-file store was bound, now answers 404. The records and files
+stored before then stay in KV and R2. The token routes read them, and the CI workflow
+`typecv-lab-records.yml` exports them.
+
 The host answers every path without a trailing slash with a 301 to the path with one,
-and a browser follows that redirect as a GET. The page therefore posts to
-`/api/records/`, and the Worker routes both spellings alike.
+and a browser follows that redirect as a GET. The Worker routes both spellings alike.
 
-Records live in the KV namespace bound as `RECORDS` under `record/<id>`, with
-listing metadata (received time, GPU, input kind, frames, registered views, total ms,
+Records live in the KV namespace bound as `RECORDS` under `record/<id>`, with the
+listing metadata that the collector wrote when it stored them (received time, GPU, input kind, frames, registered views, total ms,
 device reuse, the fp64 flavor, the time budget and the longest chunk of any key,
-benchmark name, the GPU time of the run in ms (`gpuMs`, v6, null without timestamps), and for a failed run the kernel or operation). `apps/typecv/worker.test.mjs` tests the handler with an
-in-memory KV.
+benchmark name, the GPU time of the run in ms (`gpuMs`, v6, null without timestamps), and for a failed run the kernel or operation). `apps/typecv/worker.test.mjs` tests the read routes with an
+in-memory KV and R2.
 
-The Worker validates a record with `format: "typecv-triangulation-probe-v1"` as a probe
+The Worker validated a record with `format: "typecv-triangulation-probe-v1"` as a probe
 record, a record with `format: "typecv-hardware-check-v1"` as a hardware-check record, and every
 other record as a run record. A probe record and a hardware-check record are stored under the
 same prefix. Its listing metadata names it as a probe: `kind: 'probe'`, the received
@@ -1014,16 +1011,16 @@ answer is outside its bound, or when its two runs on the device differ.
 
 ### Result files
 
-The lab can send the result files of a run with its record. The visitor opts in with the box
-"Send run record and all result files" directly beneath the Run button. This single opt-in
-covers the run record, reconstruction exports, depth diagnostics and input frames. It is
-always visible and off by default, because the
-data may come from the visitor's own photos or video. It is disabled when `GET /api/config/`
-says `files: false`.
+Until 2026-12-01 the lab could send the result files of a run with its record. One opt-in box
+beneath the Run button covered the run record, reconstruction exports, depth diagnostics and
+input frames, and it was off by default because the data may come from the visitor's own photos
+or video. The files that the collector stored stay in the private R2 bucket `typecv-records`
+(binding `RECORD_FILES`) under `records/<id>/<name>`, and the token routes above list and read
+them.
 
 The files are the lab's own exports: `typecv-reconstruction.json`, `typecv-reconstruction.ply`,
-`typecv-dense.ply` and `typecv-mesh.ply`. Only the files that exist for the run are sent.
-They open in the lab with "Open result files". Dense runs additionally attach
+`typecv-dense.ply` and `typecv-mesh.ply`. Only the files that existed for the run were sent.
+They open in the lab with "Open result files". Dense runs additionally attached
 `typecv-depths-cNNN.json` and numbered `typecv-depths-cNNN-NNNN.tar.gz` parts, for every component.
 These diagnostic archives are for offline inspection, not the lab's result-file loader.
 
@@ -1051,40 +1048,20 @@ missing maps. `complete=false`, `error` and `outcome` explicitly distinguish a p
 a cancelled/failed reconstruction and a completed capture. Existing records without these
 files cannot recover their intermediate maps: rerun to capture them.
 
-Capture stages raw data in approximately 32 MiB batches, compresses in the worker and transfers
-only compressed parts to the page. The page retains Blobs and hashes one part at a time when
-sending, rather than retaining all uncompressed maps. Compression and extra diagnostic
-readback add wall time; GPU algorithm options and reconstruction values are unchanged.
-The same sharing consent covers the diagnostic maps and input frames; large runs can
-produce substantial uploads. Each file stays under the existing 50 MiB limit. A record may
-declare at most 1,024 files and 4 GiB of files not marked skipped.
+Capture stages raw data in approximately 32 MiB batches and compresses it in the worker.
+Compression and extra diagnostic readback add wall time; GPU algorithm options and
+reconstruction values are unchanged. The worker still captures the archives during a dense run,
+but since 2026-12-01 the page discards them instead of keeping them to send.
 
-1. The page computes the size and the SHA-256 of each file.
-2. The page posts the record with a `files` list: `name`, `bytes`, `sha256`, and `skipped` (the
-   reason) for a file that it does not upload. A file over 50 MB is skipped.
-3. The page reads the record's `id` and sends `PUT /api/records/<id>/files/<name>` for each file
-   that is not skipped, one after the other. The button shows the count.
-
-The Worker stores a file in the private R2 bucket `typecv-records` (binding `RECORD_FILES`) under
-`records/<id>/<name>`. It refuses a `PUT` in these cases:
-
-- The origin is not the site (403).
-- The name is neither one of the exports nor a depth manifest/archive name (400), or the record did not declare it or marked it
-  `skipped` (400).
-- The record does not exist (404) or is older than 60 minutes (403).
-- The body is over 50 MB (413), or its size or SHA-256 differs from the record's entry (400).
-- The file is stored already (409). A stored file is never replaced.
-- The address sent more than 1,024 files in the hour (429). This count is apart from the
-  30 records an hour.
+A sent record declared its files in `files`: `name`, `bytes`, `sha256`, and `skipped` with the
+reason for a file that the page did not upload. A file over 50 MiB was split into ordered parts,
+and a record declared at most 1,024 files and 4 GiB of files not marked skipped. The page then
+sent each file with `PUT`. The Worker stored a file only when the record declared it with the
+same size and SHA-256, at most 60 minutes after the record, and it never replaced a stored file.
 
 `files` is an optional field of the run record, and the format name does not change. A file in
 `files` without `skipped` that the bucket does not list was not stored: the upload failed or the
 visitor left the page. The bucket is the record of what was stored.
-
-With the sharing checkbox selected, completion or failure automatically sends the record
-and every available result file together. Unchecking it before the run ends prevents this
-automatic send. After a run, the same checkbox enables the manual "Send record and results"
-button. There is no separate record-only or files-only opt-in.
 
 ## Setup
 
