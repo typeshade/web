@@ -75,3 +75,7 @@ export const EXPERIMENTS: Experiment[] = [
   experiment('submission-batched', 'submission', 'copy', { dispatches: 16 }),
   experiment('submission-separate', 'submission', 'copy', { dispatches: 16, separate: true }),
 ];
+export const RECORD_BYTES = 256 * 1024;
+export const RETENTION_DAYS = 90;
+export const HOURLY_LIMIT = 6;
+export const DAILY_LIMIT = 2000;
