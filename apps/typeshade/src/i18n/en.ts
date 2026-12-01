@@ -1198,6 +1198,7 @@ export const en = {
         texture: 'Needs textures',
         uniform: 'Host data',
         'vertex-buffer': 'Vertex buffer',
+        host: 'Runs from host.ts',
       },
       files: 'Files',
       newFile: 'New file',
@@ -2585,6 +2586,7 @@ export const en = {
           'This example declares a uniform field the page has no value for, so the page shows no picture.',
         'vertex-buffer':
           'This example reads its vertex attributes from a buffer the page does not bind, so the page shows no picture.',
+        host: 'This example is run by its own `host.ts`, which the Playground runs as written, so the page shows no picture. Open it in the Playground to see it draw.',
       },
     },
     glsl: {

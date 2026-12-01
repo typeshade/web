@@ -37,6 +37,8 @@ export type PlaygroundExampleId = string;
 export interface PlaygroundExample {
   readonly id: PlaygroundExampleId;
   readonly source: string;
+  /** The example's directory under the compiler's examples (`gallery/imported-noise`). */
+  readonly dir: string;
   /** The shader files the example imports, directly or through another, by their path relative
    *  to the example's own directory (`noise.shade.ts`), in the order the imports are written.
    *  Its passes and what they import are listed here too, since the page carries them the same
@@ -91,6 +93,7 @@ export function playgroundExamples(): readonly PlaygroundExample[] {
     return {
       id: e.id,
       source,
+      dir: e.dir,
       imports: [...seen],
       ...(passes ? { passes } : {}),
       ...(e.hostFile ? { host: readFileSync(path.join(examplesDir, e.hostFile), 'utf8') } : {}),

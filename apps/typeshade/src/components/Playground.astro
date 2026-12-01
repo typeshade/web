@@ -156,7 +156,7 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
       .map((example) => ({ ...example, imports: example.imports.filter((file) => !(example.passes ?? []).some((p) => p.file === file)) }))
       .filter((example) => example.imports.length > 0)
       .map((example) => (
-        <p data-imports-note={example.id} hidden={example.id !== opening}>{importsBefore}{example.imports.map((file, i) => <>{i > 0 && ', '}<a href={exampleSourceHref(file)}><code>{file}</code></a></>)}{importsAfter}</p>
+        <p data-imports-note={example.id} hidden={example.id !== opening}>{importsBefore}{example.imports.map((file, i) => <>{i > 0 && ', '}<a href={exampleSourceHref(`${example.dir}/${file}`)}><code>{file}</code></a></>)}{importsAfter}</p>
       ))}
   </div>
 

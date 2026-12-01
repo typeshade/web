@@ -21,6 +21,7 @@ export function createPlaygroundModel(locale: Locale, seed?: string, runtime = f
   interface Entry {
     id: string;
     source: string;
+    dir: string;
     imports: readonly string[];
     passes?: readonly { readonly name: string; readonly file: string }[];
     title: string;
@@ -32,6 +33,7 @@ export function createPlaygroundModel(locale: Locale, seed?: string, runtime = f
   const all: Entry[] = playgroundExamples().map((example) => ({
     id: example.id,
     source: example.source,
+    dir: example.dir,
     imports: example.imports,
     ...(example.passes ? { passes: example.passes } : {}),
     ...(example.host !== undefined ? { host: example.host } : {}),
@@ -52,6 +54,7 @@ export function createPlaygroundModel(locale: Locale, seed?: string, runtime = f
     ...hostExamples.map((example) => ({
       id: example.id,
       source: example.shadeSource,
+      dir: '',
       imports: [],
       host: example.hostSource,
       title: host.titles[example.id]!,
