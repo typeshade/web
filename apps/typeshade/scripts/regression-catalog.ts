@@ -88,13 +88,13 @@ for (const revision of revisions) {
   const face = hostFace(APPLICATION_SOURCE, {
     fileName: 'applications.shade.ts',
     fuse: true,
-    runtime: path.join(root, 'src/core/host-runtime.ts'),
+    runtime: path.join(root, 'src/runtime/host/runtime.ts'),
   });
   if (!face.code || face.diagnostics.some((d: { category: string }) => d.category === 'error'))
     throw new Error(JSON.stringify(face.diagnostics));
   const projected = hostFace(PROJECTION_SOURCE, {
     fileName: 'fields.shade.ts',
-    runtime: path.join(root, 'src/core/host-runtime.ts'),
+    runtime: path.join(root, 'src/runtime/host/runtime.ts'),
   });
   if (
     !projected.code ||

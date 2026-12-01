@@ -172,7 +172,7 @@ export const links = {
   intrinsicRegistry: { label: 'src/core/intrinsics.ts', href: at('src/core/intrinsics.ts') },
   deepZoom: {
     label: 'fp64-deep-zoom-twin.shade.ts',
-    href: at('examples/fp64-deep-zoom-twin.shade.ts'),
+    href: at('examples/gallery/fp64-deep-zoom-twin/fp64-deep-zoom-twin.shade.ts'),
   },
   compileGate: { label: 'scripts/compile-gate.ts', href: at('scripts/compile-gate.ts') },
   ciGates: { label: 'the CI workflow', href: `${siteRepo}/blob/main/.github/workflows/deploy.yml` },

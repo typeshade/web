@@ -184,6 +184,30 @@ const categoryBySlug = new Map(API_CATEGORIES.map((c) => [c.slug, c]));
 // Which category a file's exports belong to. src/core/ir/node.ts is the one file that holds
 // several, so it is split by export below instead.
 const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
+  'src/compiler/ts/host-face-contracts.ts': 'editor',
+  'src/compiler/ts/host-face/contracts.ts': 'editor',
+  'src/core/ir/types/cas-result.ts': 'types',
+  'src/core/ir/types/scalar-types.ts': 'types',
+  'src/core/ir/types/vector-types.ts': 'types',
+  'src/core/ir/types/f64-types.ts': 'types',
+  'src/core/ir/types/matrix-types.ts': 'types',
+  'src/core/ir/types/texture-types.ts': 'types',
+  'src/core/ir/types/composite-types.ts': 'types',
+  'src/core/reflect/layout.ts': 'reflection-api',
+  'src/core/reflect/bind-entry.ts': 'reflection-api',
+  'src/core/reflect/entry-types.ts': 'reflection-api',
+  'src/core/reflect/reflection.ts': 'reflection-api',
+  'src/core/cpu-runtime/oracle-names.ts': 'cpu-oracle',
+  'src/core/cpu-runtime/values.ts': 'cpu-oracle',
+  'src/core/ir/nodes/entry-and-directive.ts': 'ir',
+  'src/core/ir/nodes/capabilities.ts': 'ir',
+  'src/core/ir/nodes/struct-decl.ts': 'ir',
+  'src/core/ir/nodes/host-interface-decls.ts': 'ir',
+  'src/core/ir/nodes/operators.ts': 'ir',
+  'src/core/ir/types/predicates.ts': 'types',
+  'src/core/ir/types/key-of.ts': 'types',
+  'src/core/ir/types/storage-texture.ts': 'types',
+  'src/core/ir/types/shader-type.ts': 'types',
   'src/compiler/ts/compile.ts': 'authoring',
   'src/compiler/ts/source-file.ts': 'authoring',
   'src/compiler/ts/directive.ts': 'authoring',
@@ -383,7 +407,10 @@ interface CompilerTables extends IntrinsicTables {
 }
 
 function compilerTables(): CompilerTables {
-  const oracle = objectKeys('src/core/cpu-runtime.ts', ['BUILTINS', 'GPU_STUBS']);
+  const oracle = {
+    ...objectKeys('src/core/cpu-runtime/builtin-tables.ts', ['BUILTINS']),
+    ...objectKeys('src/core/cpu-runtime/gpu-stubs.ts', ['GPU_STUBS']),
+  };
   // The one list of builtins the fp64 pass has an emulated-double body for. It sits in a leaf
   // module so the front end can name it in a refusal without pulling the pass in, and both
   // halves of the compiler read it from there.
