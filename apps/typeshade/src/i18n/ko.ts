@@ -2372,7 +2372,7 @@ export const ko: Copy = {
         works: '작품',
         precision: '고정밀도',
         feature: '기능별 예제',
-        inspired: '영감을 받은 예제',
+        inspired: '영감 예제',
       },
       titles: {
         'first-color': '첫 번째 색',
@@ -2715,11 +2715,11 @@ export const ko: Copy = {
         'host-draw':
           '전체 화면 `@fragment` 진입점과 이를 그리는 호스트입니다. 호스트는 `fs`를 가져와 프레임마다 `fs(canvas, { frame })`를 한 번 부르고 유니폼에 시간을 넣습니다. 셰이더는 전체 화면 삼각형 하나를 그립니다. WebGPU를 먼저 시도하고, 사용할 수 없으면 WebGL2, 그다음 CPU tier를 사용합니다. 호스트 코드에는 파이프라인, 버퍼, 바인드 그룹이 없습니다.',
         'host-compute':
-          '`@compute(…)` 진입점과 이를 실행하는 호스트입니다. `run()`은 선언한 기본값을 쓰고, `runSpecialized()`는 직접 호출과 `device.fuse()` 안의 호출에 `{ constants }`를 넘깁니다. `WIDTH`는 워크그룹 크기를, `GAIN`은 출력 배율을 정합니다. 호스트는 선택한 폭으로 그룹 개수를 계산하고, 계획의 배열을 장치에 그대로 둔 채 결과와 디스패치 리포트를 돌려줍니다. 상수를 선택한 디바이스 계획에서는 WebGPU와 CPU tier가 워크그룹당 32개 인보케이션을 사용하며, WebGL2는 기본값 64를 유지하면서 `GAIN`을 선택합니다.',
+          '`@compute(…)` 진입점과 이를 실행하는 호스트입니다. `run()`은 선언한 기본값을 쓰고, `host.ts`의 추가 함수 `runSpecialized`는 직접 호출과 `device.fuse()` 안의 진입점에 `{ constants }`를 넘깁니다. `WIDTH`는 워크그룹 크기를, `GAIN`은 출력 배율을 정합니다. 이 추가 함수는 선택한 폭으로 그룹 개수를 계산하고, 계획의 배열을 장치에 그대로 둔 채 결과를 읽어 디스패치 리포트를 돌려줍니다. 이 리포트가 각 tier의 실제 동작과 맞는지는 `check.ts`가 확인합니다. WebGPU와 CPU tier는 32개 레인을 쓰고, WebGL2는 기본값인 64개 레인을 유지하면서 `GAIN`은 선택합니다.',
         'host-kernel':
           '커널 함수 두 개와 이를 부르는 호스트입니다. `exposure`는 `array<f32>`를 돌고, `peak`는 그 배열을 하나의 값으로 줄입니다. 호스트는 `Float32Array`를 넘겨 `await exposure(1.5, pixels)`를 부르고, 숫자 하나를 얻으려고 `await peak(pixels)`를 부릅니다. 컴파일러가 반복이 서로 독립이라고 증명한 루프는 GPU에서 반복마다 인보케이션 하나로 실행되고, 배열은 제자리에서 바뀌어 돌아온다.',
         'host-resident':
-          '커널 함수 세 개와, 이를 `array()`가 만드는 `Buffer` 위에서 이어 부르는 호스트입니다. `decay`와 `accumulate` 호출은 기다리지 않습니다. 배열은 장치의 버퍼에 그대로 남고, 다음 호출이 같은 버퍼를 바인딩합니다. `sum`은 원소 하나짜리 `Buffer`를 주고, 호스트는 그 `Buffer`와 배열을 `read()`로 한 번씩 읽습니다.',
+          '커널 함수 세 개와, 이를 `array()`가 만드는 `Buffer` 위에서 이어 부르는 호스트입니다. `decay`와 `accumulate` 호출은 기다리지 않습니다. 배열은 장치의 버퍼에 그대로 남고, 다음 호출이 같은 버퍼를 바인딩합니다. `sum`은 원소 하나짜리 `Buffer`를 주고, 호스트는 그 버퍼와 배열을 `read()`로 한 번씩 읽습니다.',
         'host-helper':
           '프래그먼트 진입점이 GPU에서 그리고 호스트가 CPU에서 부르는 지형 함수 `height`입니다. 호스트는 `fs(canvas, { view })`로 지형을 그린 뒤, 커서 아래의 높이를 얻으려고 `height([u, v])`를 부릅니다. 결과는 평범한 숫자이고, 같은 코드를 `f32` 정밀도로 계산한 값입니다. 캔버스는 읽지 않는다.',
         'host-program':
