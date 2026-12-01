@@ -191,26 +191,48 @@ jobs:
 
   # The floors of check-playground.mjs are totals over the picker, so they are held to the sum
   # of the four parts.
+  # The one required check of the TypeShade browser checks. It always runs, so it never reports
+  # `skipped`, which a ruleset counts as passing: out of scope it passes with no work, and in scope
+  # it fails when a part did not succeed, then holds the merged picker walk to its floors.
   typeshade-browser-floors:
     name: TypeShade browser floors
-    needs: [scope, typeshade-browser]
-    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade')
+    needs: [scope, site, typeshade-browser]
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      IN_SCOPE: ${{ needs.scope.result == 'success' && contains(fromJSON(needs.scope.outputs.sites), 'typeshade') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - name: Every part of the browser checks succeeded
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          SITE: ${{ needs.site.result }}
+          PARTS: ${{ needs.typeshade-browser.result }}
+        run: |
+          echo "scope=$SCOPE site=$SITE parts=$PARTS in-scope=$IN_SCOPE"
+          if [ "$SCOPE" != success ]; then echo "the scope job did not succeed"; exit 1; fi
+          if [ "$IN_SCOPE" = true ] && [ "$PARTS" != success ]; then
+            echo "the TypeShade browser checks did not all succeed ($PARTS)"; exit 1
+          fi
+      - if: env.IN_SCOPE == 'true'
+        uses: actions/checkout@v4
+      - if: env.IN_SCOPE == 'true'
+        uses: pnpm/action-setup@v4
+      - if: env.IN_SCOPE == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
+      - if: env.IN_SCOPE == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: env.IN_SCOPE == 'true'
+        uses: actions/download-artifact@v4
         with:
           pattern: typeshade-playground-part-*
           path: apps/typeshade/parts
           merge-multiple: true
-      - working-directory: apps/typeshade
+      - if: env.IN_SCOPE == 'true'
+        working-directory: apps/typeshade
         run: node scripts/check-playground.mjs --merge parts/playground-part-*.json
 
   typecv-website:
