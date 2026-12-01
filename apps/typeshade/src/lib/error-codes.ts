@@ -1796,13 +1796,15 @@ class Uniforms {
 
 declare const u: uniform<Uniforms>
 
-function df64_add(a: f32, b: f32): f32 {
-  return a + b
+class DF64Vec2 {
+  a: f32
 }
 
 @fragment
 export function main(uv: location<0, vec2>): vec4 {
-  return vec4(uv, df64_add(f32(u.x * u.x), 0.), 1.)
+  let d = new DF64Vec2()
+  d.a = f32(u.x * u.x)
+  return vec4(uv, d.a, 1.)
 }
 `,
     fix: `"use typeshade"
@@ -1813,13 +1815,15 @@ class Uniforms {
 
 declare const u: uniform<Uniforms>
 
-function addNarrow(a: f32, b: f32): f32 {
-  return a + b
+class Pair {
+  a: f32
 }
 
 @fragment
 export function main(uv: location<0, vec2>): vec4 {
-  return vec4(uv, addNarrow(f32(u.x * u.x), 0.), 1.)
+  let d = new Pair()
+  d.a = f32(u.x * u.x)
+  return vec4(uv, d.a, 1.)
 }
 `,
   },
