@@ -2,7 +2,7 @@
 id: emitting-and-reflection
 source: 1ed416de644a9ed9eae9f0fda58ef937eced78608cd8143f74caa39ca6ebfeaf
 sourceLine: 1266
-rules: 12.3 mZMHlNERUgQ_m2Hydt__O52bQnqaaFcmeU98Dt1rBoc=
+rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=
 ---
 
 이 페이지는 모듈을 WGSL, GLSL 스테이지 두 개, 호스트 프로그램에 결합할 모듈 조각(module fragment)으로 생성하는 방법을 설명합니다. 바인딩에 필요한 파이프라인 메타데이터를 읽는 방법도 다룹니다.
