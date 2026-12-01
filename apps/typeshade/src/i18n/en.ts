@@ -1719,7 +1719,7 @@ export const en = {
     title: 'Performance benchmarks',
     h1: 'Benchmarks',
     description:
-      'Run TypeShade performance experiments on your device, compare two compiler builds and download the results as JSON.',
+      'Run TypeShade performance experiments on your device, compare two compiler builds on the same workloads and download the results as JSON.',
     intro:
       'Measure how workloads behave on your device. Each run compares two compiler builds on the same workloads, including how much a kernel uploads when it reads only some fields.',
     runH: 'Unified benchmark',
