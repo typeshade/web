@@ -112,7 +112,7 @@ const HOST_PAGE_REFERENCES: Readonly<Record<string, readonly string[]>> = {
   'host-draw': [' (Rule 8.24)'],
   'host-compute': [' (Rule 8.24)'],
   'host-kernel': [' (Rule 8.22)'],
-  'host-resident': [' (Rule 11.8)'],
+  'host-resident': [' (Rule 11.8; change 0138)'],
   'host-helper': [' (surface §64)'],
   'host-program': [' (Rules 11.10, 11.11)'],
   'loop-fuse': [' (change 0058)'],

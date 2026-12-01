@@ -321,8 +321,8 @@ const GROUPS: Record<
       ids: [
         'lexicalShadow',
         'mutableParameter',
-        'referenceParameter',
-        'outParameter',
+        'returnedList',
+        'objectParameter',
         'referenceAlias',
       ],
     },
@@ -452,20 +452,20 @@ const SPECS: Record<LoweringSectionKey, readonly RowSpec[]> = {
       pick: ['brighter'],
     },
     {
-      id: 'referenceParameter',
-      ts: 'function swap(@inout a: f32, @inout b: f32): void {\n  const t = a\n  a = b\n  b = t\n}\nexport function order(x: f32, y: f32): f32 {\n  let lo = x\n  let hi = y\n  if (lo > hi) {\n    swap(lo, hi)\n  }\n  return hi - lo\n}',
-      pick: ['swap', 'order'],
+      id: 'returnedList',
+      ts: 'function swap(a: f32, b: f32): [f32, f32] {\n  return [b, a]\n}\nexport function order(x: f32, y: f32): f32 {\n  let lo = x\n  let hi = y\n  if (lo > hi) {\n    [lo, hi] = swap(lo, hi)\n  }\n  return hi - lo\n}',
+      pick: ['order'],
     },
     {
-      id: 'outParameter',
-      ts: 'function add(a: f32, b: f32, @out c: f32): void {\n  c = a + b\n}\nexport function sum(x: f32, y: f32): f32 {\n  let s: f32\n  add(x, y, s)\n  return s\n}',
-      pick: ['add', 'sum'],
+      id: 'objectParameter',
+      ts: 'class Ray {\n  origin: vec2\n  dir: vec2\n}\nfunction advance(r: Ray, t: f32): void {\n  r.origin = r.origin + r.dir * t\n}\nexport function moved(o: vec2, d: vec2, t: f32): vec2 {\n  let r = new Ray()\n  r.origin = o\n  r.dir = d\n  advance(r, t)\n  return r.origin\n}',
+      pick: ['advance', 'moved'],
     },
     {
       id: 'referenceAlias',
       before:
-        'function swap(@inout a: f32, @inout b: f32): void {\n  const t = a\n  a = b\n  b = t\n}',
-      ts: 'export function twice(x: f32): f32 {\n  let v = x\n  swap(v, v)\n  return v\n}',
+        'class Ray {\n  origin: vec2\n  dir: vec2\n}\nfunction pull(a: Ray, b: Ray): void {\n  a.origin = b.origin\n}',
+      ts: 'export function twice(o: vec2): vec2 {\n  let r = new Ray()\n  r.origin = o\n  pull(r, r)\n  return r.origin\n}',
       refused: true,
     },
     {
