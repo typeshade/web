@@ -43,7 +43,8 @@ test('a different storage format keeps the fallback instead of displaying bytes 
 test('only a module whose starter calls an entry hands the Result tab to host.ts', () => {
   const example = (id: string): boolean => {
     const file = `file:///${id}.shade.ts`;
-    const text = readFileSync(`vendor/shader-dsl/examples/${id}.shade.ts`, 'utf8');
+    // Each example sits in a directory of its own: gallery/<id>/ (compiler change 0145).
+    const text = readFileSync(`vendor/shader-dsl/examples/gallery/${id}/${id}.shade.ts`, 'utf8');
     const reads = (asked: string) => (asked === file ? text : undefined);
     const calls = hostCallable(file, reads);
     expect(hostStarter(file, reads).includes('program.entries')).toBe(!calls);

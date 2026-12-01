@@ -51,9 +51,11 @@ test('a declared integer parameter constrains the unannotated local', () => {
   expect(result.wgsl).toContain('i32');
 });
 
+// A `const` of written numbers takes the type of each read (Rule 5.1), so the conflict is shown with
+// a `let`, which takes one type from every place it reaches.
 test('conflicting declared argument types remain visible diagnostics', () => {
   const source =
-    '"use typeshade";\nfunction integer(value: i32): i32 { return value; }\nfunction real(value: f32): f32 { return value; }\nexport function answer(): f32 { const value = 1; integer(value); return real(value); }';
+    '"use typeshade";\nfunction integer(value: i32): i32 { return value; }\nfunction real(value: f32): f32 { return value; }\nexport function answer(): f32 { let value = 1; integer(value); return real(value); }';
   const result = compile(source, { fileName: 'file:///authoring.shade.ts' });
   const service = createTypeshadeLanguageService();
   service.openDocument('file:///authoring.shade.ts', source);
