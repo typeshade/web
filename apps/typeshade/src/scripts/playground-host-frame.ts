@@ -10,14 +10,17 @@
 // host.ts and each module it imports, as CommonJS, which a `require` of a few lines below runs.
 //
 // The run contract: host.ts runs top to bottom; then `animate(canvas)` is called when it exports
-// one, else `run(...)`. A compiler host example (`examples/hosts/`) gets the inputs
-// `examples/hosts/_drive.ts` calls it with, from the same `INPUTS`; any other `run` gets the
-// canvas. What `run` resolves to is shown in the Console tab, beside every console line and
-// every error host.ts gives, each with the line of host.ts it came from.
+// one, else `run(...)`. A compiler host example (`examples/hosts/`) and a learning-path compute
+// step (`examples/path/`) get the inputs their `_drive.ts` calls them with, from the same
+// `INPUTS`. Any other `run` with no required parameter is called with no arguments, so its
+// defaults hold; any other `run` gets the canvas. What `run` resolves to is shown in the Console
+// tab, beside every console line and every error host.ts gives, each with the line of host.ts it
+// came from.
 import * as runtime from '../../vendor/shader-dsl/src/runtime.ts';
 import * as internal from '../../vendor/shader-dsl/src/runtime-internal.ts';
 import * as fuse from '../../vendor/shader-dsl/src/fuse.ts';
 import { INPUTS } from '../../vendor/shader-dsl/examples/hosts/_reference.ts';
+import { INPUTS as PATH_INPUTS } from '../../vendor/shader-dsl/examples/path/_reference.ts';
 
 /** What the page writes into the frame. */
 export interface FramePlan {
@@ -165,7 +168,7 @@ function requireModule(specifier: string): unknown {
 
 // ── The run ────────────────────────────────────────────────────────────────────────────────
 
-/** The arguments `_drive.ts` calls each compiler host example's `run` with. */
+/** The arguments the compiler's `_drive.ts` files call each example's `run` with. */
 const DRIVE: Readonly<Record<string, (canvas: HTMLCanvasElement) => unknown[]>> = {
   'host-draw': (canvas) => [canvas, INPUTS.draw.times],
   'host-compute': () => [INPUTS.compute.n],
@@ -179,6 +182,11 @@ const DRIVE: Readonly<Record<string, (canvas: HTMLCanvasElement) => unknown[]>> 
     Float32Array.from(INPUTS.fuse.c),
   ],
   'host-set-unique': () => [INPUTS.collect.n],
+  // The learning path's compute steps, as `examples/path/_drive.ts` calls them.
+  'double-array': () => [PATH_INPUTS.double.count],
+  'image-blur': () => [PATH_INPUTS.blur.width, PATH_INPUTS.blur.height],
+  'parallel-sum': () => [PATH_INPUTS.sum.count],
+  histogram: () => [PATH_INPUTS.histogram.count],
 };
 
 /** `host-program` reads its frame back as RGBA bytes; the canvas shows them. */
@@ -224,8 +232,10 @@ async function start(): Promise<void> {
       await (host.animate as (canvas: HTMLCanvasElement) => unknown)(canvas);
     } else if (typeof host.run === 'function') {
       post({ kind: 'started', call: 'run' });
-      const args = (plan.example && DRIVE[plan.example]?.(canvas)) || [canvas];
-      const result = await (host.run as (...args: unknown[]) => unknown)(...args);
+      const run = host.run as (...args: unknown[]) => unknown;
+      const args =
+        (plan.example && DRIVE[plan.example]?.(canvas)) || (run.length === 0 ? [] : [canvas]);
+      const result = await run(...args);
       const size = INPUTS.program.size;
       if (
         plan.example === 'host-program' &&
