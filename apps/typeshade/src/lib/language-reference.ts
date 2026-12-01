@@ -38,8 +38,7 @@ import {
   TYPE_DOCS,
   WGSL_BUILTIN_NAMES,
 } from '../../vendor/shader-dsl/src/language-service/index.ts';
-// The attribute types of an entry's inputs and outputs (`builtin<N>`, `location<I, T>`), with
-// the refused type form of a parameter qualifier (`inout<T>`, `out<T>`, change 0137). The
+// The attribute types of an entry's inputs and outputs (`builtin<N>`, `location<I, T>`). The
 // language service's index does not re-export the table, so it is read from the module that
 // defines it. A stage is an attribute on the function declaration (change 0130), so the stage
 // calls of change 0111 have no table at this pin.
