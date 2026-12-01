@@ -412,6 +412,7 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
   .playground-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; }
   .playground-pick .pick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
   .playground-pick .pick-row label { white-space: nowrap; }
+  .playground-pick :global(select[data-example]) { max-inline-size: 24rem; }
   .playground-pick [data-example-note] { flex: 1 1 24ch; min-width: 0; max-width: 52ch; margin: 0; color: var(--color-text-3); font-size: .75rem; line-height: 1.45; }
 
   .playground-options { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; padding: 8px 14px 10px; border-bottom: 1px solid var(--color-line-1); background: var(--color-ground); }
