@@ -9,7 +9,10 @@ import {
 } from '../src/scripts/playground-host-service.ts';
 
 const uri = 'file:///kernel-image-invert.shade.ts';
-const source = readFileSync('vendor/shader-dsl/examples/gallery/kernel-image-invert/kernel-image-invert.shade.ts', 'utf8');
+const source = readFileSync(
+  'vendor/shader-dsl/examples/gallery/kernel-image-invert/kernel-image-invert.shade.ts',
+  'utf8',
+);
 const read = (file: string) => (file === uri ? source : undefined);
 
 test('an image kernel gets a callable, type-checked host instead of an empty entry list', async () => {
