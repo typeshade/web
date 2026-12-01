@@ -1,4 +1,8 @@
-import { expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
+import { hostExamples } from '../vendor/shader-dsl/examples/hosts/index.ts';
+import { hostShown, hostStateOf } from '../src/lib/example-host-state.ts';
+import { readExampleDirs } from '../src/lib/example-index.ts';
+import { createPlaygroundModel } from '../src/lib/playground-model.ts';
 import { readFileSync } from 'node:fs';
 import { hostTypes } from './playground-host-types.mjs';
 import {
@@ -63,4 +67,54 @@ test('only a module whose starter calls an entry hands the Result tab to host.ts
   expect(example('array-length')).toBe(true);
   // A kernel loop whose bindings the starter cannot write.
   expect(example('loop-kernel')).toBe(false);
+});
+
+// The host.ts tab follows the state the compiler records in each example.json (compiler change
+// 0145, decision D-a): a pending or none example holds a note and no generated stand-in.
+const picker = createPlaygroundModel('en').examples;
+const compiler = new Map(readExampleDirs().map((e) => [e.id, e]));
+
+describe('the host.ts tab follows the compiler state of each example in the picker', () => {
+  test('the picker lists every example of the compiler and every host example', () => {
+    expect(picker.length).toBe(compiler.size + hostExamples.length);
+  });
+
+  test('every example in the picker carries the state the compiler records', () => {
+    for (const example of picker) {
+      expect(example.hostState, `${example.id} has no host state`).toBeDefined();
+      const dir = compiler.get(example.id);
+      if (dir) expect(example.hostState).toEqual(hostStateOf(example.id, dir.manifest));
+      else expect(example.hostState).toEqual({ kind: 'run' });
+    }
+  });
+
+  test('an example with state run shows its own host.ts', () => {
+    const run = picker.filter((e) => e.hostState.kind === 'run');
+    expect(run.length).toBeGreaterThan(0);
+    for (const example of run) {
+      expect(example.host, `${example.id} is "run" and ships no host.ts`).toBeTypeOf('string');
+      expect(hostShown(example)).toBe('own');
+    }
+  });
+
+  test('an example with state pending or none shows the note and no generated host.ts', () => {
+    const waiting = picker.filter((e) => e.hostState.kind !== 'run');
+    expect(waiting.length).toBeGreaterThan(0);
+    for (const example of waiting) {
+      expect(example.host, `${example.id} is ${example.hostState.kind} and ships a host.ts`).toBe(
+        undefined,
+      );
+      expect(hostShown(example), `${example.id} gets a stand-in host.ts`).toBe('note');
+    }
+  });
+
+  test('a file that is no example gets the starter', () => {
+    expect(hostShown(undefined)).toBe('starter');
+  });
+
+  test('a manifest the site cannot read stops the build', () => {
+    expect(() => hostStateOf('x', {})).toThrow('"run", "pending" or "none"');
+    expect(() => hostStateOf('x', { host: 'pending' })).toThrow('no "waitsFor"');
+    expect(() => hostStateOf('x', { host: 'none' })).toThrow('no "reason"');
+  });
 });

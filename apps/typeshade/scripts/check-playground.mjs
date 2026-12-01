@@ -97,7 +97,7 @@
 //      the name into a second tab; renaming a file the main one imports rewrites that import;
 //      an empty name is refused and Escape cancels; a `#code=` link written before files had
 //      names opens under its example's name, or main.shade.ts for code no example has
-//  53. host.ts (compiler change 0062): picking host-compute shows a host.ts tab holding that
+//  53. host.ts (compiler change 0062; a pending or none example holds a note, change 0145): picking host-compute shows a host.ts tab holding that
 //      example's host; a type error typed into it comes back as a marker on its model; Run
 //      runs it in an iframe whose sandbox is exactly `allow-scripts`, and its console line
 //      reaches the Console tab with the line of host.ts it was written on, beside what `run()`
@@ -170,8 +170,8 @@ const RAN_FLOOR = 69;
 const AGREE_UNITS = 6;
 const CPU_PAINTED_FLOOR = 61;
 const AGREE_FLOOR = 54;
-// The check runs in parts, one CI job each (deploy.yml), since the two walks over the picker
-// below take most of its time. PLAYGROUND_SHARD=k/n draws every n-th example from the k-th and
+// CI runs the check as one part, a step of the `site` job of the root ci.yml. The two walks over
+// the picker below take most of its time, so a local run can split it. PLAYGROUND_SHARD=k/n draws every n-th example from the k-th and
 // compares the engines on those; part 1 also runs the Playground's other steps and the seeded
 // and no-WebGPU pages, and part 3 (the last, when there are fewer) the Korean route. The floors
 // above are totals, so a part of several writes its counts to PLAYGROUND_REPORT and
@@ -370,6 +370,57 @@ async function settleResult(page) {
   );
 }
 
+/** What host.ts reported for the example the picker shows now: the error lines of the Console
+ *  tab's host block, and the line under the frame when it reads as an error. A host that
+ *  returns shows `run() ...` there; one that animates reports nothing, so a frame that has
+ *  stood for `ANIMATE_GRACE` ms with no report counts as settled. */
+async function hostReport(page) {
+  const handle = await page.waitForFunction(
+    (grace) => {
+      const root = document.querySelector('[data-playground]');
+      if (root?.dataset.result !== 'host') return { hosted: false, errors: [] };
+      const errors = [...document.querySelectorAll('[data-console-block="host"] li.error')].map(
+        (li) =>
+          [...li.children]
+            .filter((part) => !part.classList.contains('tier'))
+            .map((part) => (part.textContent ?? '').trim())
+            .filter(Boolean)
+            .join(' '),
+      );
+      const line = document.querySelector('[data-host-result]');
+      const shown =
+        line && !line.hidden ? (line.textContent ?? '').replace(/\s+/g, ' ').trim() : '';
+      if (shown && !shown.startsWith('run()') && !errors.includes(shown)) errors.push(shown);
+      if (errors.length > 0 || shown.startsWith('run()')) return { hosted: true, errors, shown };
+      const seen = document.querySelector('iframe[data-host-frame]');
+      if (!seen) {
+        window.__hostFrameSince = undefined;
+        return false;
+      }
+      window.__hostFrameSince ??= Date.now();
+      if (Date.now() - window.__hostFrameSince > grace) return { hosted: true, errors, shown };
+      return false;
+    },
+    ANIMATE_GRACE,
+    { timeout: 40_000, polling: 100 },
+  );
+  return handle.jsonValue();
+}
+const ANIMATE_GRACE = 3_000;
+
+/** The error lines that host.ts left for each example. */
+function hostErrorProblems(rows) {
+  const failing = rows.filter((row) => row.hostErrors?.length > 0);
+  console.log(
+    `  host.ts: ${rows.filter((row) => row.hosted).length} of ${rows.length} examples run a host, ${failing.length} report an error`,
+  );
+  const lines = failing.map(
+    (row) => `host.ts of '${row.id}' reports an error: ${row.hostErrors.join(' | ')}`,
+  );
+  for (const line of lines) console.log(`    ${line}`);
+  return lines;
+}
+
 /** The editor's document version, which moves on every change to the file. */
 const versionOf = (page) =>
   page.evaluate(() => Number(document.querySelector('[data-playground]')?.dataset.version ?? 0));
@@ -416,6 +467,69 @@ const brightness = (colour) => {
   const [r, g, b] = (colour.match(/\d+(\.\d+)?/g) ?? ['255', '255', '255']).map(Number);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
+
+// The source the editor-service steps below edit, supplied here and not read from the `hello`
+// example, so that an edit to that example cannot break a step that needs one shape of source:
+// a vertex entry whose parameter is a builtin, a local bound to a literal, an `interface` that a
+// function returns, a fragment entry that returns a colour literal, and a `u32` that is written.
+const SERVICE_SAMPLE = `"use typeshade";
+
+interface Clip {
+  pos: builtin<"position">;
+}
+
+interface Color {
+  color: vec4;
+}
+
+@vertex
+export function vs(i: builtin<"vertex_index">): Clip {
+  let x = -0.8;
+  let y = -0.8;
+  const n: u32 = 3;
+  if (i === 1) {
+    x = 0.8;
+  }
+  if (i === n - 1) {
+    x = 0.;
+    y = 0.8;
+  }
+  return { pos: vec4(x, y, 0., 1.) };
+}
+
+@fragment
+export function fs(): Color {
+  return { color: vec4(1., 0., 0., 1.) };
+}
+`;
+
+// A module that imports `wave` from a file the workspace holds and calls it on a value the
+// optimizer cannot fold. The optimizer inlines `wave`, so what shows in the WGSL is its body.
+const WAVE_IN_WGSL = /fn wave|0\.5 \* sin\(/;
+const waveUser = (importPath) => `"use typeshade";
+import { wave } from "${importPath}";
+
+interface VsOut {
+  pos: builtin<"position">;
+  uv: vec2;
+}
+
+interface Color {
+  color: vec4;
+}
+
+@vertex
+export function vs(vi: builtin<"vertex_index">): VsOut {
+  const x = f32(vi & 1) * 4 - 1;
+  const y = f32(vi >> 1) * 4 - 1;
+  return { pos: vec4(x, y, 0., 1.), uv: vec2(x * 0.5 + 0.5, y * 0.5 + 0.5) };
+}
+
+@fragment
+export function fs(v: VsOut): Color {
+  return { color: vec4(wave(v.uv.x, v.uv.y), 0., 0., 1.) };
+}
+`;
 
 // Every expression here depends on a runtime input, so the optimizer cannot fold it away and
 // `parens: 'minimal'` has parentheses left to drop. The default sample folds to constants.
@@ -732,8 +846,18 @@ function engineFloors({ ids, asked, cpuPainted, agree, differ, noCpu, flatAtCloc
 // ── the backend picker ─────────────────────────────────────────────────────────────────
 
 /** Wait for a mount on the backend the picker asked for: a frame drawn, or a note that says
- *  why none was. */
-async function settleBackend(page) {
+ *  why none was. A mount that never settles is recorded as a problem of `problems` and the
+ *  walk goes on, so the part keeps what it collected and still fails. */
+async function settleBackend(page, problems, label = 'a backend mount') {
+  try {
+    await settleBackendOnce(page);
+  } catch (error) {
+    problems.push(`${label} did not settle: ${String(error.message).split('\n')[0]}`);
+  }
+  await page.waitForTimeout(300);
+}
+
+async function settleBackendOnce(page) {
   await page.waitForFunction(
     () => {
       const canvas = document.querySelector('[data-gpu-canvas]');
@@ -746,7 +870,6 @@ async function settleBackend(page) {
     null,
     { timeout: 20_000 },
   );
-  await page.waitForTimeout(300);
 }
 
 /** Each backend by name draws the same program, a switch mounts again without compiling or
@@ -763,7 +886,7 @@ async function checkBackends(page, problems) {
     ['auto', null],
   ]) {
     await page.selectOption('[data-engine]', pick);
-    await settleBackend(page);
+    await settleBackend(page, problems, `picking ${pick}`);
     const state = await resultState(page);
     const drawn = await canvasColours(page);
     seen.push(`${pick} on ${state.backend} in ${drawn.colours} colours`);
@@ -802,7 +925,7 @@ async function checkMissingWebGpu(browser, origin, problems) {
     });
     await page.waitForSelector('.monaco-editor', { timeout: EDITOR_TIMEOUT });
     await settleResult(page);
-    await settleBackend(page);
+    await settleBackend(page, problems);
     const state = await resultState(page);
     const said = await page.evaluate(
       () => JSON.parse(document.querySelector('[data-playground]').dataset.copy).gpuNoWebgpu,
@@ -904,7 +1027,7 @@ async function checkUniformBlocks(page, problems) {
   const seen = [];
   for (const engine of ['webgl2', 'webgpu']) {
     await page.selectOption('[data-engine]', engine);
-    await settleBackend(page);
+    await settleBackend(page, problems);
     const state = await resultState(page);
     if (state.backend !== engine) {
       problems.push(`two uniform blocks did not draw on ${engine}: ${state.note}`);
@@ -939,7 +1062,7 @@ async function checkUniformBlocks(page, problems) {
   }
   await page.evaluate(() => document.querySelector('[data-playground]').__playground.freeze(null));
   await page.selectOption('[data-engine]', 'auto');
-  await settleBackend(page);
+  await settleBackend(page, problems);
   console.log(`  two uniform blocks: ${seen.join(', ')}`);
 }
 
@@ -988,7 +1111,7 @@ async function checkNestedUniform(page, problems) {
   const seen = [];
   for (const engine of ['webgl2', 'webgpu']) {
     await page.selectOption('[data-engine]', engine);
-    await settleBackend(page);
+    await settleBackend(page, problems);
     const state = await resultState(page);
     const drawn = await canvasColours(page);
     if (state.backend !== engine || drawn.colours < 2)
@@ -1025,7 +1148,7 @@ async function checkNestedUniform(page, problems) {
   seen.push(`CPU ${cpu} colours`);
   await page.evaluate(() => document.querySelector('[data-playground]').__playground.freeze(null));
   await page.selectOption('[data-engine]', 'auto');
-  await settleBackend(page);
+  await settleBackend(page, problems);
   console.log(`  nested uniform: ${seen.join(', ')}, ambient reaches the frame`);
 }
 
@@ -1093,12 +1216,82 @@ async function checkStorageTextures(page, problems) {
  *  the file and line of its call, the way a host's printed line is (surface §66). */
 const firstDiff = (a, b) => a.findIndex((x, i) => x !== b[i]);
 
+// A compute kernel that logs, and a vertex entry beside it. The Playground runs a compute
+// module that host.ts can call through host.ts, which shows no kernel console line and hides
+// the engine control; a file with a vertex entry of its own is run by the site's runner, which
+// dispatches the kernel on both engines. The check supplies the module, so an edit to the
+// `gpu-console` example cannot change what it reads.
+const CONSOLE_KERNEL = `"use typeshade";
+
+class Sample {
+  value: f32;
+  scaled: vec2;
+}
+
+declare const xs: storage<array<f32>>;
+declare const out: storage<array<f32>, "read_write">;
+
+function doubled(v: f32): f32 {
+  const s = v * 2;
+  if (s > 10) {
+    console.warn("large value", s);
+  }
+  return s;
+}
+
+@compute([64])
+export function main(gid: builtin<"global_invocation_id">): void {
+  if (gid.x >= xs.length) {
+    return;
+  }
+  const x = xs[gid.x];
+  const sample: Sample = { value: x, scaled: vec2(x, x * 0.5) };
+  console.log("i =", gid.x, sample, x > 1, mat2x2(1, 0, 0, x));
+  console.table(mat2x2(1, 0, 0, x));
+  out[gid.x] = doubled(x);
+}
+
+interface Clip {
+  pos: builtin<"position">;
+}
+
+@vertex
+export function vs(i: builtin<"vertex_index">): Clip {
+  return { pos: vec4(0., 0., 0., 1.) };
+}
+`;
+
+const ARRAY_LENGTH_KERNEL = `"use typeshade";
+
+declare const src: storage<array<f32>>;
+declare const dst: storage<array<f32>, "read_write">;
+
+@compute([64, 1, 1])
+export function scale_all(gid: builtin<"global_invocation_id">): void {
+  if (gid.x >= src.length) {
+    return;
+  }
+  dst[gid.x] = src[gid.x] * 2.;
+}
+
+interface Clip {
+  pos: builtin<"position">;
+}
+
+@vertex
+export function vs(i: builtin<"vertex_index">): Clip {
+  return { pos: vec4(0., 0., 0., 1.) };
+}
+`;
+
 /** The `file:line` of each line of `source` that holds `needle`, as the editor numbers it. */
 const linesWith = (source, needle, file = 'gpu-console.shade.ts') =>
   source.split('\n').flatMap((text, i) => (text.includes(needle) ? [`${file}:${i + 1}`] : []));
 
 async function checkConsole(page, problems) {
-  await pickExample(page, 'gpu-console');
+  await pickExample(page, 'hello');
+  await typeSource(page, CONSOLE_KERNEL);
+  await settleResult(page);
   const linesOn = async (backend) => {
     await plottedPixels(page, backend).catch(() => undefined);
     await page
@@ -1123,7 +1316,7 @@ async function checkConsole(page, problems) {
   // The example's console.table of a matrix (changes/0019) is drawn as a table, not one line.
   const tables = () =>
     page.evaluate(() => document.querySelectorAll('[data-console] li table').length);
-  const calls = linesWith(await sourceOf(page), 'console.');
+  const calls = linesWith(await sourceOf(page), 'console.', 'hello.shade.ts');
   const gpuLines = await linesOn('webgpu');
   const gpuTables = await tables();
   await page.selectOption('[data-engine]', 'cpu');
@@ -1448,21 +1641,27 @@ async function checkBindings(page, problems) {
     { timeout: 30_000 },
   );
   const cpuNote = (await page.textContent('[data-canvas-note]')).trim();
-  const cpuColours = await page.evaluate(() => {
-    const node = document.querySelector('[data-canvas]');
-    const data = node.getContext('2d').getImageData(0, 0, node.width, node.height).data;
-    const set = new Set();
-    for (let i = 0; i < data.length; i += 4)
-      if (data[i + 3] > 0) set.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
-    return set.size;
-  });
+  const readCpuColours = () =>
+    page.evaluate(() => {
+      const node = document.querySelector('[data-canvas]');
+      const data = node.getContext('2d').getImageData(0, 0, node.width, node.height).data;
+      const set = new Set();
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i + 3] > 0) set.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+      return set.size;
+    });
+  let cpuColours = await readCpuColours();
+  for (let attempt = 0; attempt < 20 && cpuColours < 2; attempt += 1) {
+    await page.waitForTimeout(500);
+    cpuColours = await readCpuColours();
+  }
   if (/unbound|uniform or a storage/.test(cpuNote))
     problems.push(`the CPU oracle still has no value for the uniform: ${cpuNote}`);
   if (cpuColours < 2)
     problems.push(`the CPU oracle drew hello-uniform-struct in ${cpuColours} colour(s)`);
   console.log(`  uniform on the CPU: hello-uniform-struct in ${cpuColours} colours, "${cpuNote}"`);
   await page.selectOption('[data-engine]', 'auto');
-  await settleBackend(page);
+  await settleBackend(page, problems);
 
   // A texture and a sampler, and the two overrides beside them.
   await pickExample(page, 'textured-quad');
@@ -1471,14 +1670,14 @@ async function checkBindings(page, problems) {
   if (textured.backend === 'none' || checker.colours < 2)
     problems.push(`textured-quad did not draw its texture: ${textured.note}`);
   await page.selectOption('[data-texture-source="tex"]', 'solid');
-  await settleBackend(page);
+  await settleBackend(page, problems);
   const solid = await canvasColours(page);
   if (solid.colours >= checker.colours)
     problems.push(
       `a solid texture drew as many colours as the checker: ${checker.colours} and ${solid.colours}`,
     );
   await page.selectOption('[data-texture-source="tex"]', 'checker');
-  await settleBackend(page);
+  await settleBackend(page, problems);
   console.log(
     `  texture: textured-quad on ${textured.backend}, ${checker.colours} colours from the checker, ${solid.colours} from a solid colour`,
   );
@@ -1486,7 +1685,7 @@ async function checkBindings(page, problems) {
   await page.fill('[data-override="tint"]', '0');
   await page.press('[data-override="tint"]', 'Enter');
   await page.waitForTimeout(AFTER_EDIT);
-  await settleBackend(page);
+  await settleBackend(page, problems);
   await openTab(page, 'glslFragment');
   const pinned = (await page.innerText('[data-output]')).trim();
   await openTab(page, 'result');
@@ -1506,8 +1705,12 @@ async function checkBindings(page, problems) {
     `  override: tint 0 pinned in the GLSL, ${checker.colours} colours to ${dimmed.colours}`,
   );
 
-  // A compute entry: dispatched on WebGPU and on the oracle, and what it wrote shown twice.
-  await pickExample(page, 'array-length');
+  // A compute entry beside a vertex entry of its own: dispatched on WebGPU and on the oracle,
+  // and what it wrote shown twice. The module is the check's own, so that the example it
+  // stands for can change without changing what is read here.
+  await pickExample(page, 'hello');
+  await typeSource(page, ARRAY_LENGTH_KERNEL);
+  await settleResult(page);
   for (const engine of ['auto', 'cpu']) {
     if (engine === 'cpu') {
       await page.selectOption('[data-engine]', 'cpu');
@@ -1534,6 +1737,24 @@ async function checkBindings(page, problems) {
     );
   }
   await page.selectOption('[data-engine]', 'auto');
+
+  // The same example by its own name is "pending" in the compiler's example.json (`0145 M4.7`),
+  // so no generated host.ts stands in for the one it waits for: the site's runner dispatches it,
+  // the host.ts tab holds a note, and no frame runs (compiler change 0145, decision D-a).
+  await pickExample(page, 'array-length');
+  const waiting = await hostReport(page);
+  if (waiting.hosted) problems.push('array-length is run by a generated host.ts');
+  if (!(await page.isVisible('[data-engine]')))
+    problems.push('array-length shows no engine control, so no site runner draws it');
+  const waitingRows = await page.evaluate(
+    () => document.querySelector('[data-result="dst"]')?.textContent ?? '',
+  );
+  if (!/\[0\]/.test(waitingRows) || !/\[1\]/.test(waitingRows))
+    problems.push(`the site showed no rows for dst of array-length: "${waitingRows.slice(0, 80)}"`);
+  console.log(
+    `  compute: array-length (pending) run by the site, dst ${waitingRows.split('\n')[0]}`,
+  );
+  await openTab(page, 'result');
 
   // A value the reader set survives an edit that keeps its field.
   await pickExample(page, 'hillshade-twin');
@@ -1870,6 +2091,9 @@ async function checkRoute(browser, origin, route) {
           `the source column is ${shape.source.height}px tall and the result column ${shape.result.height}px`,
         );
       }
+      console.log(
+        `  shape: tabs ${shape.tabs.top}-${shape.tabs.bottom}, canvas ${shape.canvas.top}-${shape.canvas.bottom} (${shape.canvas.height}px tall), editor ${shape.editor.top}-${shape.editor.bottom}, viewport ${shape.viewport}px`,
+      );
       if (shape.canvas.bottom > shape.viewport) {
         problems.push(
           `the canvas ends at ${shape.canvas.bottom}px, below the first ${shape.viewport}px screen`,
@@ -1908,7 +2132,15 @@ async function checkRoute(browser, origin, route) {
             .length,
         };
       });
-      const wantedTabs = ['result', 'wgsl', 'glslVertex', 'glslFragment', 'reflection', 'console'];
+      const wantedTabs = [
+        'result',
+        'wgsl',
+        'glslVertex',
+        'glslFragment',
+        'module',
+        'reflection',
+        'console',
+      ];
       if (strip.names.join(',') !== wantedTabs.join(','))
         problems.push(
           `the result column's tabs are ${strip.names.join(', ')}, not ${wantedTabs.join(', ')}`,
@@ -2234,7 +2466,8 @@ async function checkRoute(browser, origin, route) {
         );
       await page.selectOption('[data-example]', 'hello');
       await page.waitForTimeout(AFTER_EDIT);
-      const sample = await sourceOf(page);
+      const sample = SERVICE_SAMPLE;
+      await typeSource(page, sample);
 
       // ── a vector times a scalar ─────────────────────────────────────────────────────────
       // typeshade/typeshade#19 broadcasts a vector against a scalar, so `vec4(…) * 2.` is a
@@ -2336,9 +2569,9 @@ async function checkRoute(browser, origin, route) {
       for (const wanted of [
         '@compute @workgroup_size(64)',
         'fn reduce_windows',
-        'output[idx] = sum;',
+        /output\[idx\] = sum\w*;/,
       ]) {
-        if (!computeWgsl.includes(wanted)) {
+        if (!(wanted instanceof RegExp ? wanted.test(computeWgsl) : computeWgsl.includes(wanted))) {
           problems.push(
             `the compute example's WGSL is missing ${wanted}:\n    ${computeWgsl.slice(0, 300)}`,
           );
@@ -2390,7 +2623,7 @@ async function checkRoute(browser, origin, route) {
           .getLinesContent()
           .findIndex((line) => line.includes('export function vs('));
         if (at < 0) return null;
-        const declared = model.getLineContent(at + 1).indexOf('i: u32');
+        const declared = model.getLineContent(at + 1).indexOf('i: builtin');
         if (declared < 0) return null;
         // On the name itself, where a reader's pointer is; one column past it is the `:`, and
         // typeshade/typeshade#56 records that a position past a name's end falls back to
@@ -2402,7 +2635,7 @@ async function checkRoute(browser, origin, route) {
       });
       if (hovered === null)
         problems.push(
-          'the sample no longer declares vs(i: u32), so hover had nothing to ask about',
+          'the sample no longer declares vs(i: builtin<"vertex_index">), so hover had nothing to ask about',
         );
       else {
         await page.waitForSelector('.monaco-hover', { timeout: 4_000 }).catch(() => {});
@@ -2539,9 +2772,9 @@ async function checkRoute(browser, origin, route) {
       const jumped = await page.evaluate(async () => {
         const editor = window.monaco.editor.getEditors()[0];
         const lines = editor.getModel().getLinesContent();
-        const declaredAt = lines.findIndex((line) => /^class (\w+)/.test(line));
+        const declaredAt = lines.findIndex((line) => /^(?:class|interface) (\w+)/.test(line));
         if (declaredAt < 0) return null;
-        const name = lines[declaredAt].match(/^class (\w+)/)[1];
+        const name = lines[declaredAt].match(/^(?:class|interface) (\w+)/)[1];
         const usedAt = lines.findIndex(
           (line, index) => index !== declaredAt && line.includes(`): ${name}`),
         );
@@ -2582,9 +2815,12 @@ async function checkRoute(browser, origin, route) {
       const referenced = await page.evaluate(async () => {
         const editor = window.monaco.editor.getEditors()[0];
         const lines = editor.getModel().getLinesContent();
-        const declaredAt = lines.findIndex((line) => /^class (\w+)/.test(line));
+        const declaredAt = lines.findIndex((line) => /^(?:class|interface) (\w+)/.test(line));
         if (declaredAt < 0) return null;
-        editor.setPosition({ lineNumber: declaredAt + 1, column: 'class '.length + 2 });
+        editor.setPosition({
+          lineNumber: declaredAt + 1,
+          column: lines[declaredAt].indexOf(' ') + 2,
+        });
         editor.focus();
         // The peek command, dispatched the same way, so the widget is what opens.
         editor.trigger('check', 'editor.action.referenceSearch.trigger', null);
@@ -2675,11 +2911,14 @@ async function checkRoute(browser, origin, route) {
         const editor = window.monaco.editor.getEditors()[0];
         const model = editor.getModel();
         const lines = model.getLinesContent();
-        const declaredAt = lines.findIndex((line) => /^class (\w+)/.test(line));
+        const declaredAt = lines.findIndex((line) => /^(?:class|interface) (\w+)/.test(line));
         if (declaredAt < 0) return null;
-        const name = lines[declaredAt].match(/^class (\w+)/)[1];
+        const name = lines[declaredAt].match(/^(?:class|interface) (\w+)/)[1];
         const before = (model.getValue().match(new RegExp(`\\b${name}\\b`, 'g')) ?? []).length;
-        editor.setPosition({ lineNumber: declaredAt + 1, column: 'class '.length + 2 });
+        editor.setPosition({
+          lineNumber: declaredAt + 1,
+          column: lines[declaredAt].indexOf(' ') + 2,
+        });
         editor.focus();
         const action = editor.getAction('editor.action.rename');
         if (!action) return { noAction: true };
@@ -2860,8 +3099,19 @@ async function checkRoute(browser, origin, route) {
               .replace(/\s+/g, ' ')
               .trim(),
           }));
-          drawn.push({ id, ...state, ...seen });
+          const host = await hostReport(page).catch(() => ({
+            hosted: true,
+            errors: [`host.ts reported neither a result nor an error within 40 s`],
+          }));
+          drawn.push({
+            id,
+            ...state,
+            ...seen,
+            hosted: host.hosted,
+            hostErrors: host.errors,
+          });
         }
+        problems.push(...hostErrorProblems(drawn));
         if (SHARDED) {
           tally.drawn.push(...drawn);
           console.log(`  examples, part ${SHARD_K} of ${SHARD_N}: ${drawn.length} drawn`);
@@ -2893,7 +3143,7 @@ async function checkRoute(browser, origin, route) {
             const model = window.monaco.editor.getModels()[0];
             // One number in the pass: the wave count the three sines run at, which is an edit
             // a reader could make by eye and see in the picture.
-            const next = model.getValue().replaceAll('* 10. +', '* 3. +');
+            const next = model.getValue().replace(/\* 10\.? \+/g, '* 3. +');
             const changed = next !== model.getValue();
             model.setValue(next);
             return changed;
@@ -2952,6 +3202,13 @@ async function checkRoute(browser, origin, route) {
 
     // A failure that is only the CDN leaves the page's own script clean.
     cdnOnly = problems.length > 0 && realErrors.length === 0 && cdnFailures.length > 0 && !mounted;
+  } catch (error) {
+    problems.push(
+      `the check crashed: ${String(error.stack ?? error)
+        .split('\n')
+        .slice(0, 4)
+        .join(' | ')}`,
+    );
   } finally {
     await page.close();
   }
@@ -3006,7 +3263,7 @@ async function checkSeeded(browser, origin) {
       await openTab(page, 'result');
       const edited = await page.evaluate(() => {
         const model = window.monaco.editor.getModels()[0];
-        const next = model.getValue().replaceAll('* 10. +', '* 3. +');
+        const next = model.getValue().replace(/\* 10\.? \+/g, '* 3. +');
         const changed = next !== model.getValue();
         model.setValue(next);
         return changed;
@@ -3042,6 +3299,13 @@ async function checkSeeded(browser, origin) {
     const realErrors = pageErrors.filter((message) => !/ResizeObserver|Canceled/.test(message));
     for (const message of realErrors) problems.push(`the page threw: ${message}`);
     cdnOnly = problems.length > 0 && realErrors.length === 0 && cdnFailures.length > 0 && !mounted;
+  } catch (error) {
+    problems.push(
+      `the check crashed: ${String(error.stack ?? error)
+        .split('\n')
+        .slice(0, 4)
+        .join(' | ')}`,
+    );
   } finally {
     await page.close();
   }
@@ -3084,16 +3348,16 @@ async function checkWorkspace(browser, origin) {
       const tabs = await page.$$eval('[data-file-tab]', (nodes) =>
         nodes.map((node) => node.getAttribute('data-file-tab')),
       );
-      if (!tabs.includes('lib/noise.shade.ts'))
+      if (!tabs.includes('noise.shade.ts'))
         problems.push(`the imported file has no tab: ${tabs.join(', ')}`);
 
       // An edit to the imported file is an edit to the program.
       const before = await wgslPane(page);
-      await page.click('[data-file-tab="lib/noise.shade.ts"]');
+      await page.click('[data-file-tab="noise.shade.ts"]');
       const shows = await page.evaluate(() =>
         window.monaco.editor.getEditors()[0]?.getModel()?.uri.toString(),
       );
-      if (!shows?.endsWith('/lib/noise.shade.ts'))
+      if (!shows?.endsWith('/noise.shade.ts'))
         problems.push(`the imported file's tab did not put that file in the editor: ${shows}`);
       const edited = await page.evaluate(() => {
         const model = window.monaco.editor.getEditors()[0].getModel();
@@ -3102,7 +3366,7 @@ async function checkWorkspace(browser, origin) {
         model.setValue(next);
         return true;
       });
-      if (!edited) problems.push('the check found nothing to edit in lib/noise.shade.ts');
+      if (!edited) problems.push('the check found nothing to edit in noise.shade.ts');
       await page.waitForTimeout(AFTER_EDIT);
       await settleResult(page).catch(() => {});
       const after = await wgslPane(page);
@@ -3119,24 +3383,26 @@ async function checkWorkspace(browser, origin) {
       await page.click(
         '[data-file-tab="imported-noise.shade.ts"], [data-file-tab="hello.shade.ts"]',
       );
-      await page.evaluate(() => {
+      const usesNewFile = await page.evaluate(() => {
         const model = window.monaco.editor.getModels()[0];
-        model.setValue(
-          model
-            .getValue()
-            .replace(
-              'import { fbm } from "./lib/noise.shade.ts";',
-              'import { fbm } from "./lib/noise.shade.ts";\nimport { wave } from "./lib/extra.shade.ts";',
-            )
-            .replace(/return vec4\(/, 'return wave(0.0, 0.0) * vec4('),
-        );
+        const text = model
+          .getValue()
+          .replace(
+            'import { fbm } from "./noise.shade.ts";',
+            'import { fbm } from "./noise.shade.ts";\nimport { wave } from "./lib/extra.shade.ts";',
+          )
+          .replace('cover), 1)', 'cover) * wave(vo.uv.x, U.time), 1)');
+        model.setValue(text);
+        return text.includes('wave(vo.uv.x, U.time)');
       });
+      if (!usesNewFile)
+        problems.push('the check found no colour to scale by the new file in imported-noise');
       await page.waitForTimeout(AFTER_EDIT);
       await settleResult(page).catch(() => {});
       const status = (await page.textContent('[data-status]'))?.trim() ?? '';
       const diagnostics = (await page.textContent('[data-diagnostics]'))?.trim() ?? '';
       const withImport = await wgslPane(page);
-      if (!/fn wave/.test(withImport))
+      if (!WAVE_IN_WGSL.test(withImport))
         problems.push(
           `the main file's import of a new file did not compile (${status}): ${diagnostics.slice(0, 300)}`,
         );
@@ -3166,6 +3432,13 @@ async function checkWorkspace(browser, origin) {
     }
     const realErrors = pageErrors.filter((message) => !/ResizeObserver|Canceled/.test(message));
     for (const message of realErrors) problems.push(`the page threw: ${message}`);
+  } catch (error) {
+    problems.push(
+      `the check crashed: ${String(error.stack ?? error)
+        .split('\n')
+        .slice(0, 4)
+        .join(' | ')}`,
+    );
   } finally {
     await page.close();
   }
@@ -3289,18 +3562,10 @@ async function checkNames(browser, origin) {
       await page.press('[data-file-tabs] input', 'Enter');
       await page.waitForSelector('[data-file-tab="lib/wave.shade.ts"]');
       await page.click('[data-file-tab="waves.shade.ts"]');
-      await page.evaluate(() => {
+      await page.evaluate((text) => {
         const model = window.monaco.editor.getModels()[0];
-        model.setValue(
-          model
-            .getValue()
-            .replace(
-              '"use typeshade";\n',
-              '"use typeshade";\nimport { wave } from "./lib/wave.shade.ts";\n',
-            )
-            .replace(/return vec4\(/, 'return wave(0.0, 0.0) * vec4('),
-        );
-      });
+        model.setValue(text);
+      }, waveUser('./lib/wave.shade.ts'));
       await page.waitForTimeout(AFTER_EDIT);
       await page.dblclick('[data-file-tab="lib/wave.shade.ts"]');
       await page.fill('[data-file-tabs] input', 'lib/ripple');
@@ -3319,7 +3584,7 @@ async function checkNames(browser, origin) {
         problems.push(
           `after the renames the program reports: ${afterImports.join(' | ').slice(0, 300)}`,
         );
-      else if (!/fn wave/.test(await wgslPane(page)))
+      else if (!WAVE_IN_WGSL.test(await wgslPane(page)))
         problems.push('the renamed import did not reach the emitted WGSL');
 
       // The link carries the name into a second tab.
@@ -3337,7 +3602,7 @@ async function checkNames(browser, origin) {
       const editedTabs = await tabsOf(edited);
       if (editedTabs[0] !== 'main.shade.ts')
         problems.push(`an old #code= link of edited code opened the main tab as ${editedTabs[0]}`);
-      if (!/fn wave/.test(await wgslPane(edited)))
+      if (!WAVE_IN_WGSL.test(await wgslPane(edited)))
         problems.push('an old #code= link with its files did not compile');
       console.log(
         `  picked: ${picked[0]}; renamed: waves.shade.ts with ${rows.length} diagnostic(s) back; import rewritten: ${note}; reopened: ${reopened[0]}, ${oldTabs[0]}, ${editedTabs[0]}`,
@@ -3346,6 +3611,13 @@ async function checkNames(browser, origin) {
     for (const { pageErrors } of pages)
       for (const message of pageErrors.filter((m) => !/ResizeObserver|Canceled/.test(m)))
         problems.push(`the page threw: ${message}`);
+  } catch (error) {
+    problems.push(
+      `the check crashed: ${String(error.stack ?? error)
+        .split('\n')
+        .slice(0, 4)
+        .join(' | ')}`,
+    );
   } finally {
     for (const { page } of pages) await page.close();
   }
@@ -3421,13 +3693,13 @@ async function checkMultipass(browser, origin) {
       );
       // The link carries the graph once the workspace is edited, and the WGSL tab shows the
       // pass's own module while its tab is open.
-      await page.click('[data-file-tab="passes/trail.shade.ts"]');
+      await page.click('[data-file-tab="trail.shade.ts"]');
       await page.evaluate(() => {
         const model = window.monaco.editor.getEditors()[0].getModel();
         model.setValue(model.getValue().replace('0.96', '0.9'));
       });
       await page.waitForTimeout(AFTER_EDIT);
-      if (!/[#&]passes=trail:passes\/trail\.shade\.ts/.test(page.url()))
+      if (!/[#&]passes=trail:trail\.shade\.ts/.test(page.url()))
         problems.push(`the link does not carry the pass graph: ${page.url().slice(-120)}`);
       const wgsl = await wgslPane(page);
       // The program itself holds no 0.9; the pass's fade, as edited above, does.
@@ -3450,8 +3722,8 @@ async function checkMultipass(browser, origin) {
         parsed?.main !== 'feedback-trail.shade.ts' ||
         !text.includes('feedback-trail.shade.ts') ||
         parsed?.passes?.[0]?.name !== 'trail' ||
-        parsed?.passes?.[0]?.file !== 'passes/trail.shade.ts' ||
-        !text.includes('passes/trail.shade.ts') ||
+        parsed?.passes?.[0]?.file !== 'trail.shade.ts' ||
+        !text.includes('trail.shade.ts') ||
         !text.includes('.vscode/extensions.json') ||
         !/\b0\.9\b/.test(text)
       )
@@ -3516,6 +3788,13 @@ async function checkMultipass(browser, origin) {
       report.push('vscode uri carries the link');
     }
     for (const message of errorsOf(opened)) problems.push(`the page threw: ${message}`);
+  } catch (error) {
+    problems.push(
+      `the check crashed: ${String(error.stack ?? error)
+        .split('\n')
+        .slice(0, 4)
+        .join(' | ')}`,
+    );
   } finally {
     await page.close();
   }
@@ -3627,7 +3906,16 @@ async function checkHostTs(browser, origin) {
         problems.push(
           `the host.ts tab does not hold host-compute's host:\n    ${host.slice(0, 200)}`,
         );
-      if ((await frames(page)).length > 0) problems.push('picking a host example ran its host.ts');
+      // The Result tab is host.ts's frame, so picking the example runs it at once, in a frame
+      // sandboxed to scripts alone, and the Run control reads as Stop while it runs.
+      await page.waitForSelector('iframe[data-host-frame]', { timeout: 30_000 }).catch(() => {});
+      const autoFrames = await frames(page);
+      if (autoFrames.length !== 1 || autoFrames[0] !== 'allow-scripts')
+        problems.push(
+          `picking a host example made ${autoFrames.length} frame(s), sandboxed as ${autoFrames.join(', ') || 'nothing'}`,
+        );
+      if ((await page.getAttribute('[data-run-host]', 'aria-pressed')) !== 'true')
+        problems.push('the Run control is not pressed while the picked host example runs');
 
       // A type error in host.ts comes back as a marker on its own model, checked against the
       // host view of the module: `k` is a number to the host.
@@ -3645,13 +3933,22 @@ async function checkHostTs(browser, origin) {
         .catch(() => false);
       const errors = await hostErrors(page);
       if (!marked) problems.push('a type error in host.ts brought back no marker');
+      const returnsValues = '  return { values: ys };';
       const clean = host.replace(
-        '  return ys;',
+        returnsValues,
         "  console.log('host says', ys[3]);\n" +
           '  const specialized = await runSpecialized();\n' +
           "  console.log('specialized says', specialized.direct[3], specialized.values[3]);\n" +
-          '  return ys;',
+          returnsValues,
       );
+      if (clean === host)
+        problems.push(
+          `the check found no \`${returnsValues.trim()}\` in host-compute's host.ts to add its console lines before`,
+        );
+      if (!host.includes('{ k: 2.5, xs, ys }'))
+        problems.push(
+          "the check found no `{ k: 2.5, xs, ys }` in host-compute's host.ts to mistype",
+        );
       await setHostText(page, clean);
       const cleared = await page
         .waitForFunction(
@@ -3670,14 +3967,14 @@ async function checkHostTs(browser, origin) {
         );
       const logLine = clean.split('\n').findIndex((line) => line.includes('host says')) + 1;
 
-      // Run: a frame sandboxed to scripts alone, whose console line reaches the Console tab.
+      // An edit of host.ts runs it again once the typing settles: a frame sandboxed to scripts
+      // alone, whose console line reaches the Console tab.
       await page.waitForTimeout(AFTER_EDIT);
-      await page.click('[data-run-host]');
       await page.waitForSelector('iframe[data-host-frame]', { timeout: 30_000 }).catch(() => {});
       const sandbox = await frames(page);
       if (sandbox.length !== 1 || sandbox[0] !== 'allow-scripts')
         problems.push(
-          `Run made ${sandbox.length} frame(s), sandboxed as ${sandbox.join(', ') || 'nothing'}`,
+          `the edited host.ts made ${sandbox.length} frame(s), sandboxed as ${sandbox.join(', ') || 'nothing'}`,
         );
       const lines = await page
         .waitForFunction(
@@ -3717,11 +4014,12 @@ async function checkHostTs(browser, origin) {
       const runUrl = page.url();
       if (!/[#&]host=/.test(runUrl)) problems.push('the link does not carry the edited host.ts');
 
-      // Stop removes the frame.
+      // Stop removes the frame: the Run control is Stop while the frame is up.
       await page.click('[data-run-host]');
       if ((await frames(page)).length > 0) problems.push('Stop left the frame in place');
 
-      // The link opens host.ts as it was written, and runs nothing until Run.
+      // The link opens host.ts as it was written, and runs nothing until Run: a host.ts that
+      // a link brought is not trusted, so the page asks for Run under the frame instead.
       const linked = await open(runUrl.split('#')[1]);
       await linked.waitForTimeout(3_000);
       const before = await frames(linked);
@@ -3737,15 +4035,14 @@ async function checkHostTs(browser, origin) {
         .catch(() => false);
       if (!ran) problems.push('Run on a linked host.ts printed nothing');
 
-      // A run that draws nothing shows its value: Run from the Result tab brings the Console
-      // tab to the front once run() returns. loop-fuse is the owner's report (2026-10-13):
+      // A run that draws nothing shows its value: the run of the Result tab puts it in the
+      // Console tab and on the line under the frame once run() returns. loop-fuse is the owner's report (2026-10-13):
       // its run() resolves to the three scopes' values, and the Result tab showed an empty
       // frame. A run that draws keeps the Result tab, where its picture is.
       const shownAfterRun = async (id, pattern) => {
         await pickExample(page, id);
         await page.click('[data-target="result"]');
         await page.waitForTimeout(AFTER_EDIT);
-        await page.click('[data-run-host]');
         const row = await page
           .waitForFunction(
             (source) =>
@@ -3773,9 +4070,9 @@ async function checkHostTs(browser, origin) {
       };
       const fused = await shownAfterRun('loop-fuse', /run\(\).*reduce: \{ sum: /);
       if (!fused.row) problems.push("loop-fuse's run() returned nothing to the Console tab");
-      if (fused.tab !== 'console' || !fused.visible)
+      if (!(fused.tab === 'console' && fused.visible) && !/^run\(\)/.test(fused.under))
         problems.push(
-          `loop-fuse's run() value is not on screen after Run: the ${fused.tab} tab is shown`,
+          `loop-fuse's run() value is not on screen after the run: the ${fused.tab} tab is shown and the line under the frame reads "${fused.under}"`,
         );
       // host-set-unique (compiler change 0080): two kernel functions collect into the host's
       // own Set and Map, and the Console tab shows their entries in insertion order.
@@ -3791,11 +4088,17 @@ async function checkHostTs(browser, origin) {
       if (!/^run\(\) \d/.test(drawn.under))
         problems.push(`host-helper's run() value is not under its frame: "${drawn.under}"`);
 
-      // A kernel function has no program entries. Run must call it and show the image it wrote.
-      await pickExample(page, 'kernel-image-invert');
-      await page.click('[data-target="result"]');
-      await page.click('[data-run-host]');
-      const imageReturned = await page
+      // A file of the reader's own, which no example stands behind, gets the starter written
+      // from its module. A kernel function has no program entries: Run must call it and show
+      // the image it wrote.
+      const kernelSource = readFileSync(
+        'vendor/shader-dsl/examples/gallery/kernel-image-invert/kernel-image-invert.shade.ts',
+        'utf8',
+      );
+      const own = await open('blank=1');
+      await typeSource(own, kernelSource);
+      await own.click('[data-target="result"]');
+      const imageReturned = await own
         .waitForFunction(
           () =>
             /run\(\).*width: 128, height: 96/.test(
@@ -3806,9 +4109,10 @@ async function checkHostTs(browser, origin) {
         )
         .then(() => true)
         .catch(() => false);
-      if (!imageReturned) problems.push('kernel-image-invert did not return its image dimensions');
+      if (!imageReturned)
+        problems.push('a kernel of the reader did not return its image dimensions');
       else {
-        const frame = await (await page.$('iframe[data-host-frame]'))?.contentFrame();
+        const frame = await (await own.$('iframe[data-host-frame]'))?.contentFrame();
         const image = await frame?.$eval('canvas', (canvas) => {
           const { width, height } = canvas;
           const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data;
@@ -3828,14 +4132,51 @@ async function checkHostTs(browser, origin) {
           return { width, height, wrong };
         });
         if (!image || image.width !== 128 || image.height !== 96 || image.wrong !== 0)
-          problems.push(`kernel-image-invert drew the wrong image: ${JSON.stringify(image)}`);
+          problems.push(`a kernel of the reader drew the wrong image: ${JSON.stringify(image)}`);
         if (
-          (await page.$eval('[data-target="result"]', (tab) =>
+          (await own.$eval('[data-target="result"]', (tab) =>
             tab.getAttribute('aria-selected'),
           )) !== 'true'
         )
-          problems.push('kernel-image-invert left the Result tab after drawing');
+          problems.push('a kernel of the reader left the Result tab after drawing');
       }
+
+      // The host.ts tab of an example the compiler records as pending or none holds a note and
+      // no generated host.ts; an example that is "run" holds its own file. The picker's whole
+      // list is held to this by scripts/playground-host-default.test.ts.
+      const NOTE = '[data-host-waits]';
+      const noteOf = async (id) => {
+        await pickExample(page, id);
+        await page.click('[data-file-tab="host.ts"]');
+        await page.waitForTimeout(AFTER_EDIT);
+        return {
+          note: (await page.isVisible(NOTE)) ? ((await page.textContent(NOTE)) ?? '') : '',
+          editorShown: await page.isVisible('[data-editor]'),
+          text: await hostText(page),
+          runShown: await page.isVisible('[data-run-host]'),
+          frames: (await frames(page)).length,
+        };
+      };
+      for (const [id, pattern] of [
+        ['hello', /waits for compiler work \(0138 milestone 5\)/],
+        ['array-length', /waits for compiler work \(0145 M4\.7\)/],
+        ['hello-camera', /has no host\.ts.*no entry point/],
+      ]) {
+        const shown = await noteOf(id);
+        if (!pattern.test(shown.note))
+          problems.push(`the host.ts tab of '${id}' holds the note "${shown.note.slice(0, 120)}"`);
+        if (shown.editorShown || shown.text !== '' || shown.runShown || shown.frames > 0)
+          problems.push(
+            `'${id}' has a note and also a host.ts: editor ${shown.editorShown}, text ${shown.text.length} characters, Run ${shown.runShown}, ${shown.frames} frame(s)`,
+          );
+      }
+      const ownHost = await noteOf('host-compute');
+      if (
+        ownHost.note !== '' ||
+        !ownHost.editorShown ||
+        !ownHost.text.includes('export async function run')
+      )
+        problems.push('the host.ts tab of host-compute does not hold its own host.ts');
       await page.click('[data-run-host]');
       console.log(
         `  host.ts tab: ${tabs.slice(0, 2).join(', ')}; type error marked: ${errors[0] ?? 'none'}; frame sandbox: ${sandbox.join(', ')}; console: ${printed.join(' | ').slice(0, 200)}; linked frames before Run: ${before.length}; loop-fuse after Run: ${fused.tab} tab, ${fused.row.slice(0, 60)}; host-set-unique: ${collected.row.slice(0, 90)}; host-helper after Run: ${drawn.tab} tab, "${drawn.under}" under the frame`,
@@ -3844,6 +4185,13 @@ async function checkHostTs(browser, origin) {
     for (const { pageErrors } of pages)
       for (const message of pageErrors.filter((m) => !/ResizeObserver|Canceled/.test(m)))
         problems.push(`the page threw: ${message}`);
+  } catch (error) {
+    problems.push(
+      `the check crashed: ${String(error.stack ?? error)
+        .split('\n')
+        .slice(0, 4)
+        .join(' | ')}`,
+    );
   } finally {
     for (const { page } of pages) await page.close();
   }

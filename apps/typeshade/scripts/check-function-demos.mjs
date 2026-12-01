@@ -71,7 +71,7 @@ try {
           `${demo.name}: wrong backend`,
         );
         assert.equal(
-          await figure.locator('.live-axes span').count(),
+          await figure.locator('.live-axes > span').count(),
           4,
           `${demo.name}: missing plot bounds`,
         );

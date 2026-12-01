@@ -49,8 +49,10 @@ output tabs are Result, WGSL, GLSL vertex, GLSL fragment, Reflection and Console
 All 76 examples marked `"renderable": true` at the pin have a `@vertex` entry, and their
 fragment entries read values that the vertex entry writes. Rule 8.24 keeps such a fragment entry
 `never` in the host view. Its drawing is the open design question of `typeshade/typeshade#204`.
-For these examples, `scripts/playground-host-default.ts` writes a starter host.ts that only logs
-the entry names. Its comment cites Rule 8.20; the rule that applies is Rule 8.24.
+The compiler records these examples as `"host": "pending"` in `example.json`. The Playground
+writes no host.ts for an example in that state: the host.ts tab holds a note that names what the
+file waits for (compiler change 0145, decision D-a), and the site runner draws the picture.
+`scripts/playground-host-default.ts` writes a starter only for a file that is no example.
 
 ### Inputs are guessed or fixed
 

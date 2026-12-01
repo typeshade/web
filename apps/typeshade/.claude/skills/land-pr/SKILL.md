@@ -16,7 +16,7 @@ Stop at the first step that fails, say which one and why, and leave the pull req
    down the head commit (`headRefOid`, `head.sha`) and what the pull request says it does.
 
 2. **Confirm it is green and merges cleanly.**
-   - Every required check (`build`) has passed on that head commit. `gh pr checks N`, or
+   - Every required check of the root `.github/workflows/ci.yml` (`site (typeshade)`, which also runs the browser checks) has passed on that head commit. `gh pr checks N`, or
      `gh pr view N --json statusCheckRollup`; MCP `pull_request_read` with `get_check_runs`
      and `get_status`. A check that ran on an older commit counts for nothing. A pending check
      is waited for. A red one is fixed on the branch, never bypassed.

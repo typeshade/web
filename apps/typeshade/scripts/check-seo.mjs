@@ -1,5 +1,5 @@
 // The metadata every built page must carry, and the URL form the site links itself by.
-// Runs over dist/ after the build (bun run qa:seo, also in deploy.yml). Any failure exits 1.
+// Runs over dist/ after the build (bun run qa:seo, also in the `site` job of the root ci.yml). Any failure exits 1.
 //
 // Usage: node scripts/check-seo.mjs [dist-dir]
 import { readdirSync, readFileSync, statSync } from 'node:fs';
