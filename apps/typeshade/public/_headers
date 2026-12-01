@@ -10,3 +10,10 @@
 # The fonts keep their names across builds and change only when scripts/build-fonts.py runs.
 /fonts/*
   Cache-Control: public, max-age=604800
+# The home pages point agents to the site's machine-readable resources (RFC 8288, RFC 9727
+# section 3): the API catalog, the OpenAPI description, the API's documentation, llms.txt and
+# the page's Markdown copy (docs/markdown-for-agents.md at the repository root).
+/
+  Link: </.well-known/api-catalog>; rel="api-catalog", </openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json", <https://github.com/typeshade/web/blob/main/apps/typeshade/docs/cloudflare.md#what-serves-what>; rel="service-doc"; type="text/html", </llms.txt>; rel="describedby"; type="text/plain", </index.md>; rel="alternate"; type="text/markdown"
+/ko/
+  Link: </.well-known/api-catalog>; rel="api-catalog", </openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json", <https://github.com/typeshade/web/blob/main/apps/typeshade/docs/cloudflare.md#what-serves-what>; rel="service-doc"; type="text/html", </llms.txt>; rel="describedby"; type="text/plain", </ko/index.md>; rel="alternate"; type="text/markdown"
