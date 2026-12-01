@@ -1,10 +1,10 @@
 {
   "slug": "transpose64",
-  "source": "2d68237e51d0dd17a488e6f60bded1d6b7f94111d0a8d8334a1922cfc3ee8c1d",
+  "source": "986049b6322641618f1559672d30670b53df790d6c78115dec1390acb270eec2",
   "texts": {
     "summary": "에뮬레이션된 배정밀도 행렬의 전치입니다.",
     "targets.wgsl": "`transpose(m)`로 생성합니다.",
     "targets.glsl": "`transpose(m)`로 생성합니다.",
-    "targets.cpu": "오라클이 f64로 계산합니다."
+    "targets.cpu": "오라클에는 이 함수의 구현이 없습니다."
   }
 }
