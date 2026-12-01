@@ -676,6 +676,18 @@ export function operationModel(name: string): OperationModel | undefined {
       })),
       related: ['array'],
     },
+    structuredClone: {
+      cases: [
+        [1, 2, 3],
+        [0, 0.5, 1],
+        [-1, -1, -1],
+      ].map((v) => ({
+        input: `structuredClone(array(${v.map((x) => (Number.isInteger(x) ? `${x}.` : String(x))).join(', ')}))`,
+        output: show(v),
+        grid: [v],
+      })),
+      related: ['array', 'fill'],
+    },
     select: {
       cases: cases(
         [
