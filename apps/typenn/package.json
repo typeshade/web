@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node ../../scripts/markdown-pages.mjs dist --origin https://nn.typeshade.dev",
     "prebuild": "npm run sync:typenn",
     "preview": "astro preview",
     "sync:typenn": "node scripts/sync-typenn-runtime.mjs",

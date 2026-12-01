@@ -7,7 +7,7 @@
     "dev": "astro dev",
     "check": "astro check",
     "prebuild": "node scripts/prepare.mjs",
-    "build": "astro build",
+    "build": "astro build && node ../../scripts/markdown-pages.mjs dist --origin https://cv.typeshade.dev",
     "preview": "astro preview",
     "test:links": "node --test --test-name-pattern=\"all generated pages\" site.test.mjs",
     "test:integration": "node --test site.test.mjs",

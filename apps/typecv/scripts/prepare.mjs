@@ -115,7 +115,7 @@ await writeFile(
 );
 await writeFile(
   path.join(website, "public/robots.txt"),
-  "User-agent: *\nAllow: /\nSitemap: https://cv.typeshade.dev/sitemap.xml\n",
+  "User-agent: *\nContent-Signal: ai-train=no, search=yes, ai-input=yes\nAllow: /\nSitemap: https://cv.typeshade.dev/sitemap.xml\n",
 );
 await writeFile(
   path.join(website, "public/sitemap.xml"),

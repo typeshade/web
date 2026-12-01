@@ -32,6 +32,8 @@ same data (The gallery, below).
 | `/data/issues/` (GET)                        | the Worker: whether the issue dialog takes reports here               |
 | `/data/issues/` (POST)                       | the Worker: opens the dialog's issue on GitHub, answers its number    |
 | `/data/issue-images/<name>`                  | the Worker: an image an issue shows, from R2                          |
+| `/.well-known/api-catalog`                   | the Worker: the RFC 9727 catalog that points to `/openapi.json`       |
+| `/openapi.json`                              | static: the OpenAPI description of the read-only `/data/` routes      |
 | `/s/<id>/`                                   | the Worker: a redirect to the share's page at `#share=<id>`           |
 | `/guide/examples/<id>/`, `/ko/...` built     | the static page, through the Worker                                   |
 | `/guide/examples/<id>/`, `/ko/...` not built | the Worker: the template page, filled in from the release (see below) |
@@ -322,6 +324,10 @@ bunx wrangler d1 execute typeshade --remote \
 names carry their content hash (`/_astro/`, Pagefind's fragments and index), and a week for the
 fonts. Everything else keeps the asset handler's default, `max-age=0, must-revalidate`, so a
 page is never older than the last deploy.
+
+It also gives the home pages, `/` and `/ko/`, a `Link` header for agent discovery (RFC 8288,
+RFC 9727 section 3). The header points to `/.well-known/api-catalog`, `/openapi.json`, this
+file's "What serves what" table on GitHub, `/llms.txt` and the page's Markdown copy.
 
 ## Publishing a release
 
