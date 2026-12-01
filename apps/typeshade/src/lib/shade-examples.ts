@@ -15,18 +15,16 @@
 // renderable, twinOf) is a JSON block in a comment after the directive, `/* @example {…} */`,
 // and the registry is every file in the directory, sorted by id. This reads the same block
 // with the same rules, and each file is compiled from its bytes.
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { compile } from '../../vendor/shader-dsl/src/index.ts';
 import type { ModuleDecl } from '../../vendor/shader-dsl/src/core/ir/nodes.ts';
 import { shortBlurb } from './blurb.ts';
 import { shadeTileCopy } from './example-copy.ts';
+import { EXAMPLES_DIR, orderedExampleDirs, readGroups } from './example-index.ts';
 
-const EXT = '.shade.ts';
-const examplesDir = path.resolve(process.cwd(), 'vendor/shader-dsl/examples');
 const REGISTRY = 'vendor/shader-dsl/examples/_shade.ts';
-/** The block every file carries, matched the way the registry matches it: the first one wins. */
-const EXAMPLE_BLOCK = /\/\*\s*@example\s*([\s\S]*?)\*\//;
+const examplesDir = EXAMPLES_DIR;
 
 /** One `.shade.ts` example as a page shows it. */
 export interface ShadeExample {
@@ -35,7 +33,13 @@ export interface ShadeExample {
   readonly title: string;
   /** The registry's own sentence about it, in English. */
   readonly blurb: string;
+  /** The module, as a path relative to the compiler's `examples/` directory. */
   readonly file: string;
+  /** The group of `examples/groups.json` the example is in. */
+  readonly group: string;
+  /** Whether a `host.ts` runs it: `run` runs as written in the Playground, `pending` waits on
+   *  a compiler milestone, `none` has no host. */
+  readonly host: 'run' | 'pending' | 'none';
   /** Has a GLSL ES 3.00 form, so a browser with no WebGPU can still draw it. */
   readonly renderable: boolean;
   /** The `fn()` registry example this file is the source-language twin of, where it has one.
@@ -43,61 +47,77 @@ export interface ShadeExample {
   readonly twinOf?: string;
   /** The passes drawn before this file each frame, in draw order (compiler change 0026). */
   readonly passes?: readonly { readonly name: string; readonly file: string }[];
+  /** A step of the learning path: its part's name and its number, 1 to 17. */
+  readonly part?: string;
+  readonly step?: number;
 }
 
+/** One group of `examples/groups.json`, in the compiler's order. */
+export interface ShadeGroupInfo {
+  readonly id: string;
+  readonly title: string;
+  readonly order: number;
+}
+
+function fail(file: string, what: string): never {
+  throw new Error(`[shade] ${file} ${what}`);
+}
+
+function readSpec(file: string, spec: Record<string, unknown>): Omit<ShadeExample, 'id' | 'file'> {
+  const text = (key: string): string => {
+    const value = spec[key];
+    if (typeof value !== 'string' || value === '') return fail(file, `has no string '${key}'`);
+    return value;
+  };
+  if (typeof spec.renderable !== 'boolean') fail(file, `has no boolean 'renderable'`);
+  if (spec.twinOf !== undefined && typeof spec.twinOf !== 'string')
+    fail(file, `'twinOf' is not a string`);
+  const passes = spec.passes;
+  if (
+    passes !== undefined &&
+    (!Array.isArray(passes) ||
+      !passes.every(
+        (p: unknown) =>
+          typeof p === 'object' &&
+          p !== null &&
+          typeof (p as Record<string, unknown>).name === 'string' &&
+          typeof (p as Record<string, unknown>).file === 'string',
+      ))
+  )
+    fail(file, `'passes' is not a list of { name, file }`);
+  const host = spec.host ?? 'none';
+  if (host !== 'run' && host !== 'pending' && host !== 'none')
+    fail(file, `'host' is not run, pending or none`);
+  return {
+    title: text('title'),
+    blurb: text('blurb'),
+    group: text('group'),
+    host,
+    renderable: spec.renderable as boolean,
+    ...(spec.twinOf ? { twinOf: spec.twinOf as string } : {}),
+    ...(passes ? { passes: passes as { name: string; file: string }[] } : {}),
+    ...(typeof spec.part === 'string' ? { part: spec.part } : {}),
+    ...(typeof spec.step === 'number' ? { step: spec.step } : {}),
+  };
+}
+
+/** The groups of `examples/groups.json`, in the compiler's order. */
+export const shadeGroupInfo: readonly ShadeGroupInfo[] = readGroups();
+
 function readRegistry(): readonly ShadeExample[] {
-  const ids = readdirSync(examplesDir)
-    .filter((n) => n.endsWith(EXT))
-    .map((n) => n.slice(0, -EXT.length))
-    .sort();
-  return ids.map((id) => {
-    const file = `${id}${EXT}`;
-    const block = EXAMPLE_BLOCK.exec(readFileSync(path.join(examplesDir, file), 'utf8'));
-    if (!block)
-      throw new Error(
-        `[shade] ${file} carries no @example block, so ${REGISTRY} does not register it`,
-      );
-    let spec: Record<string, unknown>;
-    try {
-      spec = JSON.parse(block[1] ?? '') as Record<string, unknown>;
-    } catch (error) {
-      throw new Error(
-        `[shade] ${file}'s @example block is not JSON: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-    const text = (key: string): string => {
-      const value = spec[key];
-      if (typeof value !== 'string' || value === '')
-        throw new Error(`[shade] ${file}'s @example block has no string '${key}'`);
-      return value;
-    };
-    if (typeof spec.renderable !== 'boolean')
-      throw new Error(`[shade] ${file}'s @example block has no boolean 'renderable'`);
-    if (spec.twinOf !== undefined && typeof spec.twinOf !== 'string')
-      throw new Error(`[shade] ${file}'s 'twinOf' is not a string`);
-    const passes = spec.passes;
-    if (
-      passes !== undefined &&
-      (!Array.isArray(passes) ||
-        !passes.every(
-          (p: unknown) =>
-            typeof p === 'object' &&
-            p !== null &&
-            typeof (p as Record<string, unknown>).name === 'string' &&
-            typeof (p as Record<string, unknown>).file === 'string',
-        ))
-    )
-      throw new Error(`[shade] ${file}'s 'passes' is not a list of { name, file }`);
-    return {
-      id,
-      title: text('title'),
-      blurb: text('blurb'),
-      file,
-      renderable: spec.renderable,
-      ...(spec.twinOf ? { twinOf: spec.twinOf } : {}),
-      ...(passes ? { passes: passes as { name: string; file: string }[] } : {}),
-    };
-  });
+  const out: ShadeExample[] = orderedExampleDirs().map((e) => ({
+    id: e.id,
+    file: e.file,
+    ...readSpec(`${e.dir}/example.json`, e.manifest as Record<string, unknown>),
+  }));
+  const known = new Set(shadeGroupInfo.map((g) => g.id));
+  for (const e of out) {
+    if (!known.has(e.group)) fail(e.file, `names the group '${e.group}', which groups.json lacks`);
+  }
+  const ids = out.map((e) => e.id);
+  const twice = ids.filter((id, i) => ids.indexOf(id) !== i);
+  if (twice.length > 0) throw new Error(`[shade] ids in two places: ${twice.join(', ')}`);
+  return out;
 }
 
 export const shadeExampleList: readonly ShadeExample[] = readRegistry();
@@ -149,180 +169,31 @@ export function shadeFileModule(file: string): ModuleDecl {
   return module;
 }
 
-/** The groups the gallery and the Playground's picker show, by what each file is there for.
- *  The compiler files them all under one category, `source`, because to it they are one
- *  corpus written on the other authoring surface; a reader looking for inheritance or for a
- *  texture wants them apart. The first two groups hold the source twins of the registry's
- *  cartographic and screen-space examples, which the gallery listed first, so a reader finds
- *  each one where its original was; the registry's compute example has its twin in `compute`.
+/** The groups the gallery and the Playground's picker show: the compiler's own, from
+ *  `examples/groups.json`, in its order. The learning path is read step by step and holds
+ *  every step, so it is the first group a page shows; the others hold their examples by id.
  *  Each group's heading is copy and lives in the dictionaries under `examples.shade.groups`. */
 export const SHADE_GROUPS = [
-  {
-    key: 'cartographic',
-    ids: [
-      'hillshade-twin',
-      'fp64-deep-zoom-twin',
-      'fp64-checker-plane-twin',
-      'fp64-loran-twin',
-      'fp64-rtc-twin',
-    ],
-  },
-  {
-    key: 'screen',
-    ids: [
-      'plasma-twin',
-      'voronoi-twin',
-      'julia-twin',
-      'mandelbrot-twin',
-      'domain-warp-twin',
-      'tunnel-twin',
-      'ocean-twin',
-      'starfield-twin',
-      'kaleidoscope-twin',
-      'fp64-julia-twin',
-      'fp64-burning-ship-twin',
-      'fp64-newton-twin',
-      'fp64-mandelbrot-de-twin',
-      'fp64-clock-twin',
-      'fp64-cancellation-twin',
-      'fp64-sine-sweep-twin',
-      'gradient-twin',
-    ],
-  },
-  {
-    key: 'stages',
-    ids: [
-      'hello',
-      'hello-vsout',
-      'hello-vsin',
-      'bare-position',
-      'twin-structs',
-      'id-pick',
-      'clip-planes',
-    ],
-  },
-  {
-    key: 'resources',
-    ids: [
-      'hello-uniform',
-      'hello-uniform-struct',
-      'hello-camera',
-      'textured-quad',
-      'array-length',
-      'storage-texture',
-      'shadow-compare',
-      'cube-env',
-      'cube-array-gather',
-      'msaa-resolve',
-      'uniform-array',
-      'sample-branch',
-    ],
-  },
-  {
-    key: 'values',
-    ids: [
-      'module-const',
-      'palette-const',
-      'array-literal-ramp',
-      'convert-grid',
-      'normal-matrix',
-      'fp64-lane-stripes',
-      'bitfield-bands',
-      'block-scope',
-      'pick-composite',
-      'cutout',
-      'default-args',
-      'optional-values',
-      'optional-fields',
-      'null-values',
-      'reference-parameters',
-      'bit-bump',
-      'bool-select',
-      'integer-math',
-      'packing-bitcast',
-      'packed-bytes',
-      'closures',
-      'higher-order',
-      'inferred-returns',
-      'array-methods',
-      'loops-over-data',
-      'path-tracer',
-    ],
-  },
-  {
-    key: 'classes',
-    ids: [
-      'capsule-corp-namek-class',
-      'ray-class',
-      'orbit-inout',
-      'particle-step',
-      'shape-inheritance',
-      'mixin-surface',
-      'generic-helpers',
-      'generic-class',
-      'tuple-and-brand',
-      'class-syntax',
-      'rng-method',
-      'class-builder',
-      'class-parts',
-      'rt-renderer-class',
-    ],
-  },
-  {
-    key: 'imports',
-    ids: ['imported-noise'],
-  },
-  {
-    key: 'passes',
-    ids: ['separable-blur', 'feedback-trail'],
-  },
-  {
-    key: 'compute',
-    ids: [
-      'private-state',
-      'workgroup-scratch',
-      'workgroup-reduce',
-      'atomic-histogram',
-      'subgroup-reduce',
-      'gpu-console',
-      'compute-sync',
-      'compute-reduction-twin',
-      'workgroup-tile-2d',
-      'workgroup-override',
-    ],
-  },
-  {
-    key: 'kernels',
-    ids: [
-      'loop-kernel',
-      'loop-reduction',
-      'loop-struct-array',
-      'loop-on-cpu',
-      'kernel-array-methods',
-      'kernel-push',
-      'kernel-set-unique',
-      'kernel-image-invert',
-    ],
-  },
-] as const;
+  shadeGroupInfo.find((g) => g.id === 'path'),
+  ...shadeGroupInfo.filter((g) => g.id !== 'path'),
+]
+  .filter((g): g is ShadeGroupInfo => g !== undefined)
+  .map((g) => ({
+    key: g.id as ShadeGroupKey,
+    ids: shadeExampleList.filter((e) => e.group === g.id).map((e) => e.id),
+  }));
 
-export type ShadeGroupKey = (typeof SHADE_GROUPS)[number]['key'];
-
-// Every id in exactly one group, checked against the registry in both directions, so a file
-// added upstream stops the build here instead of going missing from the gallery.
+/** The ids of `examples/groups.json`. A group the compiler adds stops the build here, so its
+ *  heading is written in every language before a page shows it. */
+export const SHADE_GROUP_KEYS = ['path', 'works', 'precision', 'feature', 'inspired'] as const;
+export type ShadeGroupKey = (typeof SHADE_GROUP_KEYS)[number];
 {
-  const grouped = SHADE_GROUPS.flatMap((g) => g.ids as readonly string[]);
-  const seen = new Set<string>();
-  const twice = grouped.filter((id) => (seen.has(id) ? true : (seen.add(id), false)));
-  const ungrouped = shadeExampleIds.filter((id) => !seen.has(id));
-  const unknown = grouped.filter((id) => !shadeExampleIds.includes(id));
-  const parts = [
-    twice.length > 0 ? `in two groups: ${twice.join(', ')}` : '',
-    ungrouped.length > 0 ? `registered with no group: ${ungrouped.join(', ')}` : '',
-    unknown.length > 0 ? `in a group with no registration: ${unknown.join(', ')}` : '',
-  ].filter(Boolean);
-  if (parts.length > 0)
-    throw new Error(`[shade] SHADE_GROUPS and ${REGISTRY} disagree (${parts.join('; ')})`);
+  const have = shadeGroupInfo.map((g) => g.id).sort();
+  const want = [...SHADE_GROUP_KEYS].sort();
+  if (have.join() !== want.join())
+    throw new Error(
+      `[shade] groups.json has ${have.join(', ')}; SHADE_GROUP_KEYS has ${want.join(', ')}`,
+    );
 }
 
 /** What the compiler appends to a source twin's title. The site shows a twin in the place of

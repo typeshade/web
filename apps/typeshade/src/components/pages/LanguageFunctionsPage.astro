@@ -32,7 +32,7 @@ const headings = [
   <TypeShadeCode code={`function mix(a: vec4, b: vec4, amount: f32): vec4 {\n  return a + (b - a) * amount\n}`} />
   <ConceptDoc locale={locale} rows={content.paramsTable.slice(1)} columns={content.paramsTable[0]} />
   <p><Rich text={content.paramsRefP} locale={locale} /></p>
-  <TypeShadeCode code={`function swap(@inout a: f32, @inout b: f32): void {\n  const t = a\n  a = b\n  b = t\n}\n\nfunction add(a: f32, b: f32, @out c: f32): void {\n  c = a + b\n}\n\nfunction spread(x: f32, y: f32): f32 {\n  let lo = x\n  let hi = y\n  if (lo > hi) {\n    swap(lo, hi)\n  }\n  let s: f32\n  add(hi, -lo, s)\n  return s\n}`} />
+  <TypeShadeCode code={`function swap(a: f32, b: f32): [f32, f32] {\n  return [b, a]\n}\n\nclass Ray {\n  origin: vec2\n  dir: vec2\n}\n\nfunction advance(r: Ray, t: f32): void {\n  r.origin = r.origin + r.dir * t\n}\n\nfunction spread(x: f32, y: f32, o: vec2, d: vec2): f32 {\n  let lo = x\n  let hi = y\n  if (lo > hi) {\n    [lo, hi] = swap(lo, hi)\n  }\n  const ray = new Ray()\n  ray.origin = o\n  ray.dir = d\n  advance(ray, hi - lo)\n  return ray.origin.x\n}`} />
 
   <h2 id="helper">{content.helper}</h2>
   <p>{content.helperP}</p>

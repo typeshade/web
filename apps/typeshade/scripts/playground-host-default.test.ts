@@ -9,7 +9,10 @@ import {
 } from '../src/scripts/playground-host-service.ts';
 
 const uri = 'file:///kernel-image-invert.shade.ts';
-const source = readFileSync('vendor/shader-dsl/examples/kernel-image-invert.shade.ts', 'utf8');
+const source = readFileSync(
+  'vendor/shader-dsl/examples/gallery/kernel-image-invert/kernel-image-invert.shade.ts',
+  'utf8',
+);
 const read = (file: string) => (file === uri ? source : undefined);
 
 test('an image kernel gets a callable, type-checked host instead of an empty entry list', async () => {
@@ -43,7 +46,8 @@ test('a different storage format keeps the fallback instead of displaying bytes 
 test('only a module whose starter calls an entry hands the Result tab to host.ts', () => {
   const example = (id: string): boolean => {
     const file = `file:///${id}.shade.ts`;
-    const text = readFileSync(`vendor/shader-dsl/examples/${id}.shade.ts`, 'utf8');
+    // Each example sits in a directory of its own: gallery/<id>/ (compiler change 0145).
+    const text = readFileSync(`vendor/shader-dsl/examples/gallery/${id}/${id}.shade.ts`, 'utf8');
     const reads = (asked: string) => (asked === file ? text : undefined);
     const calls = hostCallable(file, reads);
     expect(hostStarter(file, reads).includes('program.entries')).toBe(!calls);
@@ -54,7 +58,9 @@ test('only a module whose starter calls an entry hands the Result tab to host.ts
   expect(example('bare-position')).toBe(true);
   // A fragment entry that reads its vertex entry's output (Rule 8.24).
   expect(example('null-values')).toBe(false);
-  // A compute entry and a kernel loop whose bindings the starter cannot write.
-  expect(example('array-length')).toBe(false);
+  // A compute entry whose bindings are plain typed arrays: since change 0138 the host face of a
+  // storage array is the typed array alone, so the starter writes one and calls the entry.
+  expect(example('array-length')).toBe(true);
+  // A kernel loop whose bindings the starter cannot write.
   expect(example('loop-kernel')).toBe(false);
 });

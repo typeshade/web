@@ -21,19 +21,22 @@ export function createPlaygroundModel(locale: Locale, seed?: string, runtime = f
   interface Entry {
     id: string;
     source: string;
+    dir: string;
     imports: readonly string[];
     passes?: readonly { readonly name: string; readonly file: string }[];
     title: string;
     description: string;
     defaults: ReturnType<typeof twinUniformDefaults>;
-    /** A host example's host.ts. */
+    /** The host.ts of a host example or a step of the learning path. */
     host?: string;
   }
   const all: Entry[] = playgroundExamples().map((example) => ({
     id: example.id,
     source: example.source,
+    dir: example.dir,
     imports: example.imports,
     ...(example.passes ? { passes: example.passes } : {}),
+    ...(example.host !== undefined ? { host: example.host } : {}),
     title: shade.titles[example.id]!,
     description: shade.descriptions[example.id]!,
     // Where a source twin's uniform fields start: its `fn()` original's values, the frame its
@@ -46,10 +49,12 @@ export function createPlaygroundModel(locale: Locale, seed?: string, runtime = f
   // the editor opens the module as the main file and host.ts in the tab beside it. Their words
   // are the examples page's, under `examples.host`.
   const host = copyFor(locale).examples.host;
+  const hostExampleIds = new Set<string>(hostExamples.map((example) => example.id));
   all.push(
     ...hostExamples.map((example) => ({
       id: example.id,
       source: example.shadeSource,
+      dir: '',
       imports: [],
       host: example.hostSource,
       title: host.titles[example.id]!,
@@ -116,7 +121,7 @@ export function fs(): Color {
             key: 'host',
             heading: host.h,
             tiles: examples
-              .filter((example) => example.host !== undefined)
+              .filter((example) => hostExampleIds.has(example.id))
               .map((example) => ({ ...example, still: false })),
           },
         ])

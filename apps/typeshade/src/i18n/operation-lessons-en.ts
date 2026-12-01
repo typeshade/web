@@ -695,6 +695,14 @@ export const operationLessons = {
     caution:
       'Both arrays must have the same fixed length. The combining function decides the output element type.',
   },
+  structuredClone: {
+    meaning:
+      'StructuredClone gives a deep copy of a struct that is no class, or of an array with a size. The result is a new object that no other name holds.',
+    use: "Use it when a function must change an object without changing the caller's: copy first, then write to the copy.",
+    try: 'Each case copies an array of three numbers. The copy holds the same values, and writing to it leaves the original alone.',
+    caution:
+      'A struct and an array are objects, so assigning one to a second name shares it; only the copy is separate. An instance of a class is not supported yet and is refused with TS8099.',
+  },
   select: {
     meaning:
       'Selection chooses the false or true value from a condition, component by component when the condition is a vector.',

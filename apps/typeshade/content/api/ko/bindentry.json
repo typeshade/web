@@ -1,11 +1,11 @@
 {
   "slug": "bindentry",
-  "source": "4360965f2c4a45b9bfe9d0ca86b6ca6d67d64ed5d5e05ae4e4812c7342f0cebc",
+  "source": "6b62c9b104b98fe613c5428c9dfd3f77df88d07beae79e88dbfd2c7997c3ff4c",
   "texts": {
     "summary": "리플렉션된 바인드 그룹 안의 리소스 슬롯 하나입니다. 하나의 WGSL @group(G) @binding(B) var<space> name: T 선언이 가진 모양이거나, GLSL ES 3.00 백엔드가 이를 위해 생성하는 샘플러 유니폼 또는 std140 블록의 모양입니다.",
     "description": "`name`은 선언 자신의 식별자입니다. 셰이더 코드는 이 이름을 통해 리소스를 읽습니다(`field_view.foo`). GLSL 호스트가 구조체 바인딩을 연결할 때는 이름 대신 `structName`이 필요합니다. GLSL의 블록 문법은 `layout(std140) uniform <StructName> { … } <name>;`이므로, `getUniformBlockIndex`는 구조체의 타입 이름을 받습니다(`field_view`라는 이름의 바인딩이라면 `'FieldView'`). 여기에 `name`을 넘겨도 링크에는 실패하지 않습니다. 블록은 오류 없이 GL의 기본 바인딩 지점 0에 놓이고, 그곳에 묶인 다른 대상과 겹칩니다.\n\n`group`과 `binding`은 GLSL 백엔드에서만 메타데이터입니다. 생성된 GLSL에는 바인딩 한정자가 없으므로, GLSL 호스트는 모든 항목을 링크 시점에 이름으로 찾고, 바인딩 지점이나 텍스처 유닛을 이 숫자를 바탕으로 직접 할당합니다. GLSL에는 네임스페이스가 하나뿐이고 그룹이 없으므로, 모듈이 둘 이상의 그룹을 선언한 호스트는 할당하는 지점에 `group`을 합칩니다(예: `group * 8 + binding`). 그래야 두 그룹의 binding 0이 충돌하지 않습니다.",
     "members.name": "바인딩을 작성한 이름입니다. 호스트는 이 이름으로 바인딩합니다(규칙 11.10).",
-    "members.emittedGlsl": "바인딩의 GLSL 표기입니다. `emitted`와 다를 때만 있습니다(제안 0070, D3). GLSL 호스트는 `emittedGlsl ?? emitted`를 읽습니다.",
+    "members.emittedGlsl": "바인딩의 GLSL 표기이며, 항상 있습니다. 두 대상이 이름을 같게 표기하는 경우에는 `emitted`와 같습니다. GLSL 호스트는 `emittedGlsl`을 읽습니다(제안 0151).",
     "members.emitted": "생성된 텍스트에 쓰인 바인딩 이름입니다(규칙 11.10). 대상 언어가 작성한 그대로 쓸 수 있으면 `name`과 같습니다.",
     "members.owner": "리소스를 누가 소유하는지 나타냅니다. 모듈이 리소스를 선언하고 호스트가 이 리플렉션으로 바인드 그룹을 만들면 `'module'`입니다. 호스트 환경이 리소스를 소유하고 호스트 자신의 레이아웃이 기준이면 `'host'`입니다. 이 값은 항상 설정됩니다. `bindGroups`에는 호스트가 소유한 바인딩도 들어갑니다. 호스트는 자신이 소유한 바인딩을 알아야 하지만, 그 바인딩을 위해 할당하면 안 됩니다.",
     "members.glslSpelling": "GLSL ES 3.00이 호스트가 소유한 구조체 바인딩을 표기하는 방식입니다. `owner`가 `'host'`이고 바인딩의 타입이 구조체일 때만 있습니다. 모듈이 소유한 블록은 항상 std140 블록이며, WGSL은 경우와 관계없이 표기가 하나입니다. `'std140-block'`은 유니폼 버퍼를 블록 인덱스에 묶는다는 뜻입니다. `'loose'`는 멤버가 기본 유니폼 블록에 펼쳐져 있고, 각 멤버를 필드 이름으로 `glUniform*`을 호출해 따로 설정한다는 뜻입니다(`uniforms`의 레이아웃에는 선언 순서대로 여전히 모두 나열됩니다).",

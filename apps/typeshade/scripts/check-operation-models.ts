@@ -91,6 +91,7 @@ for (const entry of languageEntries().filter((e) => e.kind === 'function')) {
       'none',
       'sum',
       'zip',
+      'structuredClone',
       'array',
       'fill',
     ].includes(name)
@@ -107,6 +108,7 @@ for (const entry of languageEntries().filter((e) => e.kind === 'function')) {
         type = 'array<f32,3>';
         expression = expression.replace(/\bxs\b/, 'array(1.,2.,3.)');
       }
+      if (name === 'structuredClone') type = 'array<f32,3>';
       if (name === 'array') type = c.output.startsWith('[[') ? 'array<vec2,2>' : 'array<f32,3>';
       if (name === 'fill') type = c.output.startsWith('[[') ? 'array<vec2,2>' : 'array<f32,3>';
       if (name === 'quantizeToF16') type = 'f32';

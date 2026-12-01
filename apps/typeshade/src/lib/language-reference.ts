@@ -38,8 +38,7 @@ import {
   TYPE_DOCS,
   WGSL_BUILTIN_NAMES,
 } from '../../vendor/shader-dsl/src/language-service/index.ts';
-// The attribute types of an entry's inputs and outputs (`builtin<N>`, `location<I, T>`), with
-// the refused type form of a parameter qualifier (`inout<T>`, `out<T>`, change 0137). The
+// The attribute types of an entry's inputs and outputs (`builtin<N>`, `location<I, T>`). The
 // language service's index does not re-export the table, so it is read from the module that
 // defines it. A stage is an attribute on the function declaration (change 0130), so the stage
 // calls of change 0111 have no table at this pin.
@@ -153,6 +152,8 @@ const FAMILY_OF: Readonly<Record<string, LanguageFamily>> = {
   mat4x4f: 'constructors',
   array: 'resources',
   fill: 'resources',
+  // A deep copy of a struct or an array (change 0142): a new object, as a constructor makes one.
+  structuredClone: 'constructors',
   uniform: 'resources',
   storage: 'resources',
 };
@@ -476,7 +477,8 @@ function mergeParameters(overloads: readonly LanguageOverload[]): LanguageParame
 
 // ── the CPU oracle's two tables ───────────────────────────────────────────────────────────
 
-/** `BUILTINS` and `GPU_STUBS` in src/core/cpu-runtime.ts: the builtin ids the oracle runs in
+/** `BUILTINS` in src/core/cpu-runtime/builtin-tables.ts and `GPU_STUBS` in
+ *  src/core/cpu-runtime/gpu-stubs.ts: the builtin ids the oracle runs in
  *  f64, and the GPU-only ones it stands in for. src/lib/api.ts reads the same pair as
  *  `oracleBuiltins` and `oracleStubs` for its Targets table; they are read again here rather
  *  than imported from it, for the reason src/lib/builtin-table.ts gives for repeating its own
@@ -484,33 +486,41 @@ function mergeParameters(overloads: readonly LanguageOverload[]): LanguageParame
  *  page's data should not come out of a patched module. Both tables are object literals with
  *  identifier keys, so the names come off the AST with nothing evaluated. */
 function oracleTables(): { builtins: ReadonlySet<string>; stubs: ReadonlySet<string> } {
-  const file = 'src/core/cpu-runtime.ts';
-  const abs = path.resolve(process.cwd(), ROOT, file);
-  const source = ts.createSourceFile(file, readFileSync(abs, 'utf8'), ts.ScriptTarget.ES2022, true);
   const out = new Map<string, Set<string>>();
-  const visit = (node: ts.Node): void => {
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      (node.name.text === 'BUILTINS' || node.name.text === 'GPU_STUBS') &&
-      node.initializer &&
-      ts.isObjectLiteralExpression(node.initializer)
-    ) {
-      const names = new Set<string>();
-      for (const p of node.initializer.properties) {
-        if (p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)))
-          names.add(p.name.text);
+  const read = (file: string): void => {
+    const abs = path.resolve(process.cwd(), ROOT, file);
+    const source = ts.createSourceFile(
+      file,
+      readFileSync(abs, 'utf8'),
+      ts.ScriptTarget.ES2022,
+      true,
+    );
+    const visit = (node: ts.Node): void => {
+      if (
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        (node.name.text === 'BUILTINS' || node.name.text === 'GPU_STUBS') &&
+        node.initializer &&
+        ts.isObjectLiteralExpression(node.initializer)
+      ) {
+        const names = new Set<string>();
+        for (const p of node.initializer.properties) {
+          if (p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)))
+            names.add(p.name.text);
+        }
+        out.set(node.name.text, names);
       }
-      out.set(node.name.text, names);
-    }
-    ts.forEachChild(node, visit);
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
   };
-  visit(source);
+  read('src/core/cpu-runtime/builtin-tables.ts');
+  read('src/core/cpu-runtime/gpu-stubs.ts');
   const builtins = out.get('BUILTINS');
   const stubs = out.get('GPU_STUBS');
   if (!builtins?.size || !stubs?.size) {
     throw new Error(
-      `[language-reference] ${file} no longer keeps the oracle's names in BUILTINS and GPU_STUBS`,
+      `[language-reference] src/core/cpu-runtime/ no longer keeps the oracle's names in BUILTINS and GPU_STUBS`,
     );
   }
   return { builtins, stubs };

@@ -1,5 +1,12 @@
 {
   "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    // The compiler under vendor/ is type-checked through the files the site imports from it, and
+    // at the pin 9 of its imports name a type without `type` (src/compiler/ts/object-share.ts,
+    // context/field-tables.ts and others). Its own tsconfig does not enable this flag. Remove
+    // the line when the compiler writes those imports as type-only imports.
+    "verbatimModuleSyntax": false
+  },
   "include": [".astro/types.d.ts", "src/**/*"],
   "exclude": ["dist", "vendor"]
 }

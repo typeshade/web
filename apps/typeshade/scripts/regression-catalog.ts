@@ -85,16 +85,22 @@ for (const revision of revisions) {
       throw new Error(`${e.id}: the program's directives and its declared features disagree`);
     cases.push({ ...e, wgsl: pack.wgsl, shader: sha(pack.wgsl), bindings: bindingsOf(pack) });
   }
+  // The host runtime moved from src/core/host-runtime.ts to src/runtime/host/runtime.ts
+  // (compiler change 0138); each build reads the one its own tree has.
+  const hostRuntime = ['src/runtime/host/runtime.ts', 'src/core/host-runtime.ts'].find((f) =>
+    existsSync(path.join(root, f)),
+  );
+  if (!hostRuntime) throw new Error(`no host runtime in ${root}`);
   const face = hostFace(APPLICATION_SOURCE, {
     fileName: 'applications.shade.ts',
     fuse: true,
-    runtime: path.join(root, 'src/core/host-runtime.ts'),
+    runtime: path.join(root, hostRuntime),
   });
   if (!face.code || face.diagnostics.some((d: { category: string }) => d.category === 'error'))
     throw new Error(JSON.stringify(face.diagnostics));
   const projected = hostFace(PROJECTION_SOURCE, {
     fileName: 'fields.shade.ts',
-    runtime: path.join(root, 'src/core/host-runtime.ts'),
+    runtime: path.join(root, hostRuntime),
   });
   if (
     !projected.code ||

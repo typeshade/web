@@ -93,15 +93,32 @@ export const SHADE_STILL_EXAMPLES = [
  *  src/lib/example-pages.ts holds this table against the registry in both directions,
  *  so an example added upstream stops the build here instead of shipping a blank picture.
  *
- *  The five reasons, each the refusal src/lib/hero-shader.ts already raises:
+ *  The six reasons, each the refusal src/lib/hero-shader.ts already raises:
  *   - `no-glsl`      the registry marks it as having no GLSL ES 3.00 form that links
  *   - `control`      a control kind src/lib/shader-runtime.ts has no packer for
  *   - `texture`      a texture the page has no data for; only the fp64 guard is supplied
  *   - `uniform`      a uniform field that is neither one of the three the runtime fills by
  *                    itself nor covered by a source twin's controls
  *   - `vertex-buffer` vertex attributes read from a buffer, which a page that draws one
- *                    fullscreen triangle and binds no vertex buffer cannot fill */
+ *                    fullscreen triangle and binds no vertex buffer cannot fill
+ *   - `host`         a step of the learning path, which its own `host.ts` runs and the
+ *                    page's canvas does not */
 export const NO_STILL_REASONS = {
+  // The steps of the learning path (change 0145) are run by their own host.ts: the module has
+  // no vertex stage of its own for the page's canvas to draw.
+  'first-color': 'host',
+  'uv-gradient': 'host',
+  'moving-wave': 'host',
+  'sdf-shapes': 'host',
+  'tile-pattern': 'host',
+  fractal: 'host',
+  palette: 'host',
+  'bouncing-balls': 'host',
+  'double-array': 'host',
+  'image-blur': 'host',
+  'parallel-sum': 'host',
+  histogram: 'host',
+  'ray-tracer': 'host',
   'hello-vsin': 'vertex-buffer',
   // A bare uniform has a GLSL ES 3.00 form since compiler change 0127. The page still has no
   // value for `scale`, so the reason is the uniform, not the missing GLSL.
@@ -138,7 +155,14 @@ export const NO_STILL_REASONS = {
 };
 
 /** The reason keys above, so a dictionary can be held to one sentence for each. */
-export const NO_STILL_REASON_KEYS = ['no-glsl', 'control', 'texture', 'uniform', 'vertex-buffer'];
+export const NO_STILL_REASON_KEYS = [
+  'no-glsl',
+  'control',
+  'texture',
+  'uniform',
+  'vertex-buffer',
+  'host',
+];
 
 export const STILLS = [
   // The gradient pass and the deep zoom, drawn at the aspect their own pages use. The ids are

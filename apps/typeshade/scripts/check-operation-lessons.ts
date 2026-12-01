@@ -19,7 +19,7 @@ const functions = languageEntries().filter((e) => e.kind === 'function');
 const names = functions
   .filter((e) => e.name in operationLessons || constructorLesson(e.name))
   .map((e) => e.name);
-assert.equal(names.length + FUNCTION_DEMOS.length + 1, functions.length, 'function coverage');
+assert.equal(names.length + FUNCTION_DEMOS.length, functions.length, 'function coverage');
 for (const entry of functions)
   assert(
     entry.name in functionLessons || names.includes(entry.name),

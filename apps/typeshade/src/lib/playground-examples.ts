@@ -4,227 +4,114 @@
 // from the browser half would pull `node:fs` into the page bundle. The sources are read here
 // instead, in Astro's front matter, and travel to the page as JSON.
 //
-// The ids below are the curated order, the same hand-written half `examples/_order.ts` keeps
-// for the compiler's own example registry. An id that names no file, or a file no id names,
-// fails the build with both directions reported, so this list cannot drift into a stale copy
-// of the directory.
+// The list is the compiler's own: every directory of `examples/gallery/` and `examples/path/`,
+// in the order src/lib/example-index.ts gives, so a new example reaches the Playground when the
+// pin moves and none can be left out or listed twice.
 //
 // An example can import another shader file (Rule 3.9): `imported-noise` imports
-// `lib/noise.shade.ts`, which is not an example of its own, since the scan below reads the
-// directory's top level. Each example carries the files it imports, and the page carries their
+// `noise.shade.ts`, which sits in its directory and is not an example of its own. Each example
+// carries the files it imports, named relative to its own directory, and the page carries their
 // text, so the language worker reads them the way `compile()` reads them through `readDocument`.
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+// A step of the learning path also carries its `host.ts`, which the Playground runs as written.
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import {
   isRelativeSpecifier,
   resolveRelativeSpecifier,
 } from '../../vendor/shader-dsl/src/compiler/ts/specifier.ts';
+import { EXAMPLES_DIR, orderedExampleDirs } from './example-index.ts';
 
-// Astro bundles this front matter into a chunk under dist/, so the path is resolved from the
-// project root the way src/lib/api.ts and src/lib/guide.ts resolve theirs, and not from
-// import.meta.url.
-const examplesDir = path.resolve(process.cwd(), 'vendor/shader-dsl/examples');
+const examplesDir = EXAMPLES_DIR;
 
-/** Every TypeShade example the Playground offers, in the order the gallery groups them:
- *  cartographic passes, screen-space effects, stages, resources, values and control flow,
- *  classes and generics, imports, several passes, module state and compute, then loops that
- *  run as kernels. The
- *  same order as `SHADE_GROUPS` in src/lib/shade-examples.ts, which is where their words live;
- *  the list is repeated here because this module reads the directory with `fs` alone and
- *  imports nothing of the compiler but the rule a specifier resolves by. */
-export const playgroundExampleIds = [
-  'hillshade-twin',
-  'fp64-deep-zoom-twin',
-  'fp64-checker-plane-twin',
-  'fp64-loran-twin',
-  'fp64-rtc-twin',
-  'plasma-twin',
-  'voronoi-twin',
-  'julia-twin',
-  'mandelbrot-twin',
-  'domain-warp-twin',
-  'tunnel-twin',
-  'ocean-twin',
-  'starfield-twin',
-  'kaleidoscope-twin',
-  'fp64-julia-twin',
-  'fp64-burning-ship-twin',
-  'fp64-newton-twin',
-  'fp64-mandelbrot-de-twin',
-  'fp64-clock-twin',
-  'fp64-cancellation-twin',
-  'fp64-sine-sweep-twin',
-  'gradient-twin',
-  'hello',
-  'hello-vsout',
-  'hello-vsin',
-  'bare-position',
-  'twin-structs',
-  'id-pick',
-  'clip-planes',
-  'hello-uniform',
-  'hello-uniform-struct',
-  'hello-camera',
-  'textured-quad',
-  'array-length',
-  'storage-texture',
-  'shadow-compare',
-  'cube-env',
-  'cube-array-gather',
-  'msaa-resolve',
-  'uniform-array',
-  'sample-branch',
-  'module-const',
-  'palette-const',
-  'array-literal-ramp',
-  'convert-grid',
-  'normal-matrix',
-  'fp64-lane-stripes',
-  'bitfield-bands',
-  'block-scope',
-  'pick-composite',
-  'cutout',
-  'default-args',
-  'optional-values',
-  'null-values',
-  'optional-fields',
-  'reference-parameters',
-  'bit-bump',
-  'bool-select',
-  'integer-math',
-  'packing-bitcast',
-  'packed-bytes',
-  'closures',
-  'higher-order',
-  'inferred-returns',
-  'array-methods',
-  'loops-over-data',
-  'path-tracer',
-  'ray-class',
-  'orbit-inout',
-  'particle-step',
-  'shape-inheritance',
-  'mixin-surface',
-  'generic-helpers',
-  'generic-class',
-  'tuple-and-brand',
-  'class-syntax',
-  'capsule-corp-namek-class',
-  'rng-method',
-  'class-builder',
-  'class-parts',
-  'rt-renderer-class',
-  'imported-noise',
-  'separable-blur',
-  'feedback-trail',
-  'private-state',
-  'workgroup-scratch',
-  'workgroup-reduce',
-  'atomic-histogram',
-  'subgroup-reduce',
-  'gpu-console',
-  'compute-sync',
-  'compute-reduction-twin',
-  'workgroup-tile-2d',
-  'workgroup-override',
-  'loop-kernel',
-  'loop-reduction',
-  'loop-struct-array',
-  'loop-on-cpu',
-  'kernel-array-methods',
-  'kernel-push',
-  'kernel-set-unique',
-  'kernel-image-invert',
-] as const;
+/** Every TypeShade example the Playground offers, in the order the gallery shows them: the
+ *  learning path step by step, then each group of the gallery in the compiler's order
+ *  (src/lib/example-index.ts, the same scan src/lib/shade-examples.ts reads). */
+const directories = orderedExampleDirs();
+export const playgroundExampleIds: readonly string[] = directories.map((e) => e.id);
 
-export type PlaygroundExampleId = (typeof playgroundExampleIds)[number];
+export type PlaygroundExampleId = string;
 
 /** One example as the page carries it: the id its words are keyed by, its source text, and the
  *  files it imports. */
 export interface PlaygroundExample {
   readonly id: PlaygroundExampleId;
   readonly source: string;
-  /** The shader files the example imports, directly or through another, by their path in the
-   *  examples directory (`lib/noise.shade.ts`), in the order the imports are written. Its
-   *  passes and what they import are listed here too, since the page carries them the same way. */
+  /** The example's directory under the compiler's examples (`gallery/imported-noise`). */
+  readonly dir: string;
+  /** The shader files the example imports, directly or through another, by their path relative
+   *  to the example's own directory (`noise.shade.ts`), in the order the imports are written.
+   *  Its passes and what they import are listed here too, since the page carries them the same
+   *  way. */
   readonly imports: readonly string[];
   /** The passes drawn before the example's own file each frame, in draw order (compiler change
-   *  0026): each pass's name and its file under `passes/`. */
+   *  0026): each pass's name and its file, relative to the example's directory. */
   readonly passes?: readonly { readonly name: string; readonly file: string }[];
+  /** The `host.ts` that runs the module, where the example has one: a step of the learning
+   *  path does (change 0145). */
+  readonly host?: string;
 }
 
-const fileFor = (id: string): string => path.join(examplesDir, `${id}.shade.ts`);
-
-/** The files of the examples directory `name` imports, directly or through another, each once,
+/** The files of the example's directory `name` imports, directly or through another, each once,
  *  resolved by the compiler's own rule (`resolveRelativeSpecifier`), so the page carries the
  *  file `compile()` would read. TypeScript's pre-processor finds the specifiers, so an import
  *  quoted in a comment or a string is not one. A specifier that names no file throws: the
  *  compiler's registry does not compile such an example either. */
-function importsOf(name: string, text: string, seen = new Set<string>()): string[] {
+function importsOf(dir: string, name: string, text: string, seen = new Set<string>()): string[] {
   for (const { fileName: specifier } of ts.preProcessFile(text, true, true).importedFiles) {
     if (!isRelativeSpecifier(specifier)) continue;
     const imported = resolveRelativeSpecifier(name, specifier);
     if (imported === undefined || seen.has(imported)) continue;
-    const onDisk = path.join(examplesDir, imported);
+    const onDisk = path.join(examplesDir, dir, imported);
     if (!existsSync(onDisk))
       throw new Error(`[playground] ${name} imports "${specifier}", and ${onDisk} is no file`);
     seen.add(imported);
-    importsOf(imported, readFileSync(onDisk, 'utf8'), seen);
+    importsOf(dir, imported, readFileSync(onDisk, 'utf8'), seen);
   }
   return [...seen];
 }
 
-/** The passes an example's `@example` block names (compiler change 0026), or undefined. The
- *  compiler's registry has already refused a list of any other shape. */
-function passesOf(source: string): { name: string; file: string }[] | undefined {
-  const block = /\/\*\s*@example\s*([\s\S]*?)\*\//.exec(source);
-  if (!block) return undefined;
-  const spec = JSON.parse(block[1] ?? '{}') as { passes?: { name: string; file: string }[] };
-  return spec.passes?.map(({ name, file }) => ({ name, file }));
-}
-
-/** The examples, in curated order, with their sources. Throws when the list and the directory
- *  disagree, so an example added upstream is noticed at the next pin. */
+/** The examples, in curated order, with their sources. */
 export function playgroundExamples(): readonly PlaygroundExample[] {
-  const onDisk = readdirSync(examplesDir)
-    .filter((name) => name.endsWith('.shade.ts'))
-    .map((name) => name.slice(0, -'.shade.ts'.length))
-    .sort();
-
-  const listed = new Set<string>(playgroundExampleIds);
-  const missing = playgroundExampleIds.filter((id) => !onDisk.includes(id));
-  const unlisted = onDisk.filter((id) => !listed.has(id));
-  if (missing.length > 0 || unlisted.length > 0) {
-    const parts = [
-      missing.length > 0 ? `named here with no file: ${missing.join(', ')}` : '',
-      unlisted.length > 0 ? `in the directory with no id here: ${unlisted.join(', ')}` : '',
-    ].filter(Boolean);
-    throw new Error(
-      `[playground] src/lib/playground-examples.ts and ${examplesDir} disagree (${parts.join('; ')})`,
+  return directories.map((e) => {
+    const source = readFileSync(path.join(examplesDir, e.file), 'utf8');
+    // A manifest names each pass by its path under the examples directory; the page keeps the
+    // name the module's own imports use, relative to the example's directory.
+    const passes = (e.manifest.passes as { name: string; file: string }[] | undefined)?.map(
+      ({ name, file }) => ({ name, file: path.posix.relative(e.dir, file) }),
     );
-  }
-
-  return playgroundExampleIds.map((id) => {
-    const source = readFileSync(fileFor(id), 'utf8');
-    const passes = passesOf(source);
-    const seen = new Set<string>(importsOf(`${id}.shade.ts`, source));
+    const seen = new Set<string>(importsOf(e.dir, `${e.id}.shade.ts`, source));
     for (const pass of passes ?? []) {
       seen.add(pass.file);
-      importsOf(pass.file, readFileSync(path.join(examplesDir, pass.file), 'utf8'), seen);
+      importsOf(
+        e.dir,
+        pass.file,
+        readFileSync(path.join(examplesDir, e.dir, pass.file), 'utf8'),
+        seen,
+      );
     }
-    return { id, source, imports: [...seen], ...(passes ? { passes } : {}) };
+    return {
+      id: e.id,
+      source,
+      dir: e.dir,
+      imports: [...seen],
+      ...(passes ? { passes } : {}),
+      ...(e.hostFile ? { host: readFileSync(path.join(examplesDir, e.hostFile), 'utf8') } : {}),
+    };
   });
 }
 
-/** The text of every file `examples` import, by its path in the examples directory: what the
- *  page hands the language worker to read an import through. */
+/** The text of every file `examples` import. A file is named relative to the directory of the
+ *  example that imports it, so two examples that each carry a `noise.shade.ts` would collide
+ *  here; the page keeps the first and the Playground opens one example at a time. */
 export function playgroundLibrary(
-  examples: readonly Pick<PlaygroundExample, 'imports'>[],
+  examples: readonly Pick<PlaygroundExample, 'id' | 'imports'>[],
 ): Readonly<Record<string, string>> {
   const files: Record<string, string> = {};
-  for (const name of examples.flatMap((example) => example.imports))
-    files[name] ??= readFileSync(path.join(examplesDir, name), 'utf8');
+  const dirs = new Map(directories.map((e) => [e.id, e.dir]));
+  for (const example of examples)
+    for (const name of example.imports)
+      files[name] ??= readFileSync(path.join(examplesDir, dirs.get(example.id)!, name), 'utf8');
   return files;
 }
 
