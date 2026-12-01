@@ -170,7 +170,7 @@ const RAN_FLOOR = 69;
 const AGREE_UNITS = 6;
 const CPU_PAINTED_FLOOR = 61;
 const AGREE_FLOOR = 54;
-// The check runs in parts, one CI job each (deploy.yml), since the two walks over the picker
+// The check runs in parts, one CI job each (the `typeshade-browser` job of the root ci.yml), since the two walks over the picker
 // below take most of its time. PLAYGROUND_SHARD=k/n draws every n-th example from the k-th and
 // compares the engines on those; part 1 also runs the Playground's other steps and the seeded
 // and no-WebGPU pages, and part 3 (the last, when there are fewer) the Korean route. The floors
@@ -368,6 +368,57 @@ async function settleResult(page) {
     null,
     { timeout: 30_000 },
   );
+}
+
+/** What host.ts reported for the example the picker shows now: the error lines of the Console
+ *  tab's host block, and the line under the frame when it reads as an error. A host that
+ *  returns shows `run() ...` there; one that animates reports nothing, so a frame that has
+ *  stood for `ANIMATE_GRACE` ms with no report counts as settled. */
+async function hostReport(page) {
+  const handle = await page.waitForFunction(
+    (grace) => {
+      const root = document.querySelector('[data-playground]');
+      if (root?.dataset.result !== 'host') return { hosted: false, errors: [] };
+      const errors = [...document.querySelectorAll('[data-console-block="host"] li.error')].map(
+        (li) =>
+          [...li.children]
+            .filter((part) => !part.classList.contains('tier'))
+            .map((part) => (part.textContent ?? '').trim())
+            .filter(Boolean)
+            .join(' '),
+      );
+      const line = document.querySelector('[data-host-result]');
+      const shown =
+        line && !line.hidden ? (line.textContent ?? '').replace(/\s+/g, ' ').trim() : '';
+      if (shown && !shown.startsWith('run()') && !errors.includes(shown)) errors.push(shown);
+      if (errors.length > 0 || shown.startsWith('run()')) return { hosted: true, errors, shown };
+      const seen = document.querySelector('iframe[data-host-frame]');
+      if (!seen) {
+        window.__hostFrameSince = undefined;
+        return false;
+      }
+      window.__hostFrameSince ??= Date.now();
+      if (Date.now() - window.__hostFrameSince > grace) return { hosted: true, errors, shown };
+      return false;
+    },
+    ANIMATE_GRACE,
+    { timeout: 40_000, polling: 100 },
+  );
+  return handle.jsonValue();
+}
+const ANIMATE_GRACE = 3_000;
+
+/** The error lines that host.ts left for each example. */
+function hostErrorProblems(rows) {
+  const failing = rows.filter((row) => row.hostErrors?.length > 0);
+  console.log(
+    `  host.ts: ${rows.filter((row) => row.hosted).length} of ${rows.length} examples run a host, ${failing.length} report an error`,
+  );
+  const lines = failing.map(
+    (row) => `host.ts of '${row.id}' reports an error: ${row.hostErrors.join(' | ')}`,
+  );
+  for (const line of lines) console.log(`    ${line}`);
+  return lines;
 }
 
 /** The editor's document version, which moves on every change to the file. */
@@ -2860,8 +2911,19 @@ async function checkRoute(browser, origin, route) {
               .replace(/\s+/g, ' ')
               .trim(),
           }));
-          drawn.push({ id, ...state, ...seen });
+          const host = await hostReport(page).catch(() => ({
+            hosted: true,
+            errors: [`host.ts reported neither a result nor an error within 40 s`],
+          }));
+          drawn.push({
+            id,
+            ...state,
+            ...seen,
+            hosted: host.hosted,
+            hostErrors: host.errors,
+          });
         }
+        problems.push(...hostErrorProblems(drawn));
         if (SHARDED) {
           tally.drawn.push(...drawn);
           console.log(`  examples, part ${SHARD_K} of ${SHARD_N}: ${drawn.length} drawn`);

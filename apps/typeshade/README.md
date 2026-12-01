@@ -47,11 +47,11 @@ The important concept to understand first is **`"use typeshade"`**. It is the bo
 
 ## Repository layout
 
-| Path                   | Purpose                                               |
-| ---------------------- | ----------------------------------------------------- |
-| `apps/typeshade/`      | TypeShade site, examples, and generated reference      |
-| `apps/typeshade/vendor/shader-dsl/` | Pinned compiler and language implementation |
-| `.github/`             | Workspace CI and repository automation                |
+| Path                                | Purpose                                           |
+| ----------------------------------- | ------------------------------------------------- |
+| `apps/typeshade/`                   | TypeShade site, examples, and generated reference |
+| `apps/typeshade/vendor/shader-dsl/` | Pinned compiler and language implementation       |
+| `.github/`                          | Workspace CI and repository automation            |
 
 The documentation site is built with Astro and served by a Cloudflare Worker, which also serves the examples the compiler has added since the last build and opens on GitHub the issues readers file on the site ([docs/cloudflare.md](docs/cloudflare.md)). The compiler is vendored as a git submodule so examples and generated API documentation can be checked against a pinned compiler revision.
 
@@ -87,7 +87,7 @@ In a Claude Code session, `scripts/commit-gate.mjs` runs the checks that read on
 
 On a pull request, CI also checks what a compiler bump owes the site. The check runs `scripts/downstream-impact.ts` from the pinned compiler. It fails while a page, a component or a script still names an export or a file that the new pin removes. It also fails while a compiler change proposal that the new pin implements names this site and `compiler-changes.md` does not record its id. It also fails while a compiler `LINT.ThenChange(//typeshade.github.io/…)` target has not changed with its block. The site's own `LINT.IfChange` pairs are checked by the compiler's `scripts/ifchange.ts`. The compiler's `AGENTS.md` describes the convention.
 
-A pull request that changes only documents (`.md` files outside `content/`, `src/` and `public/`) runs the build and the checks above, which read documents, and skips the browser checks and the preview, which open `dist/` and read none. The `change scope` job in `deploy.yml` decides from the diff, and the required check, `build`, passes on the build alone. A push to `main` runs everything.
+The root workflow `.github/workflows/ci.yml` runs these checks. Its `scope` job selects the apps from the changed paths, so a change under `apps/typeshade/` checks this site. The `site (typeshade)` job builds and reads `dist/`. The `typeshade-browser` and `typeshade-browser-floors` jobs then open `dist/` in Chromium (`check:playground`, `check:live`, `check:function-demos`). A docs-only change outside this app runs none of them.
 
 ## Status
 
