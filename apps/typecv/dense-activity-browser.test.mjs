@@ -513,10 +513,9 @@ test('the lab visualizes real fusion events, replaces temporary points and clear
     );
     await page.getByRole('button', { name: '설정', exact: true }).click();
     assert.equal(
-      await page
-        .getByRole('checkbox', { name: '실행 기록과 결과 파일 모두 보내기', exact: true })
-        .isChecked(),
-      false,
+      await page.getByRole('checkbox', { name: /실행 기록.*보내기/ }).count(),
+      0,
+      'the Korean lab has no sharing control either',
     );
     const koreanPreset = page.getByLabel('Dense MVS 조합');
     await page.waitForFunction(
