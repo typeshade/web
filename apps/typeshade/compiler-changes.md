@@ -525,7 +525,7 @@ id first, then the pull request that did the work.
   record where the `pow` record of Rule 11.2 stands and that milestone 3 of 0138 comes first.
   Nothing changes on the site. Recorded in #61.
 - 0142 (stage 1), 0143, 0145 (the learning path) and 0150, with the pin `df9dd3ab` (#63; the pin
-  moved 1462 compiler commits, from `42550b11`):
+  moved 1828 compiler commits, 395 of them on the first-parent line, from `42550b11`):
   - 0142: objects are references and `@inout` and `@out` are removed. The lowering rows, the
     functions page, the kernel-function, fuse and struct copy and the glossary say that an object
     parameter a function writes is the caller's object and that a number, a vector or a matrix is
@@ -547,8 +547,9 @@ id first, then the pull request that did the work.
     (en and ko); `Resident` and `resident()` no longer appear in the copy (change 0138). The
     other rules that changed at this pin were read and left as they were.
 - Owed at `df9dd3ab`, accepted proposals that name this site, not handled in #63:
-  - 0142 (stages 2 and 3): the reference pages for Rules 8.8, 8.23 and 8.25 are generated, and
-    the `TS8074` and `TS8099` refusals are not yet implemented; owed, when they are.
+  - 0142 (stages 2 and 3): the reference pages for Rules 8.8, 8.23 and 8.25 are generated.
+    `TS8074` and `TS8099` are "not supported yet" refusals at this pin, and stages 2 and 3 lift
+    them; owed, when they do.
   - 0144: the host-call, kernel-function, fuse and runtime pages (en and ko) say where a call's
     scratch and a made array live (the arena); owed.
   - 0146: each page that says WebGL2 has no atomics, no workgroup memory or no storage buffer;
