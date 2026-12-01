@@ -10,23 +10,25 @@
 // host.ts and each module it imports, as CommonJS, which a `require` of a few lines below runs.
 //
 // The run contract: host.ts runs top to bottom; then `animate(canvas)` is called when it exports
-// one, else `run(...)`. A compiler host example (`examples/hosts/`) and a learning-path compute
-// step (`examples/path/`) get the inputs their `_drive.ts` calls them with, from the same
-// `INPUTS`. Any other `run` with no required parameter is called with no arguments, so its
-// defaults hold; any other `run` gets the canvas. What `run` resolves to is shown in the Console
+// one, else `run(...)`. A compiler example that the workspace opened (`examples/hosts/`,
+// `examples/path/` and the rest of the compiler's gallery) gets the arguments that the compiler's
+// `RUN_CALLS` (`examples/run-calls.ts`) records for its id, the one table the compiler's own
+// harnesses call `run` from. This file keeps no copy of it. Any other `run`, a reader's own or one
+// with an id not in the table, is called with no arguments when it declares no parameter, so its
+// defaults hold, and with the canvas otherwise. What `run` resolves to is shown in the Console
 // tab, beside every console line and every error host.ts gives, each with the line of host.ts it
 // came from.
 import * as runtime from '../../vendor/shader-dsl/src/runtime.ts';
 import * as internal from '../../vendor/shader-dsl/src/runtime-internal.ts';
 import * as fuse from '../../vendor/shader-dsl/src/fuse.ts';
 import { INPUTS } from '../../vendor/shader-dsl/examples/hosts/_reference.ts';
-import { INPUTS as PATH_INPUTS } from '../../vendor/shader-dsl/examples/path/_reference.ts';
+import { RUN_CALLS } from '../../vendor/shader-dsl/examples/run-calls.ts';
 
 /** What the page writes into the frame. */
 export interface FramePlan {
   readonly host: { readonly code: string; readonly lines: readonly number[] };
   readonly modules: Readonly<Record<string, string>>;
-  /** The compiler host example the workspace opened, whose inputs `run` gets. */
+  /** The compiler example the workspace opened, whose `RUN_CALLS` entry gives `run` its arguments. */
   readonly example?: string;
 }
 
@@ -168,27 +170,6 @@ function requireModule(specifier: string): unknown {
 
 // ── The run ────────────────────────────────────────────────────────────────────────────────
 
-/** The arguments the compiler's `_drive.ts` files call each example's `run` with. */
-const DRIVE: Readonly<Record<string, (canvas: HTMLCanvasElement) => unknown[]>> = {
-  'host-draw': (canvas) => [canvas, INPUTS.draw.times],
-  'host-compute': () => [INPUTS.compute.n],
-  'host-kernel': () => [INPUTS.kernel.n],
-  'host-resident': () => [INPUTS.resident.n, INPUTS.resident.steps],
-  'host-helper': (canvas) => [canvas, INPUTS.helper.cursor],
-  'host-program': () => [INPUTS.program.size, INPUTS.program.size, INPUTS.program.times],
-  'loop-fuse': () => [
-    Float32Array.from(INPUTS.fuse.a),
-    Float32Array.from(INPUTS.fuse.b),
-    Float32Array.from(INPUTS.fuse.c),
-  ],
-  'host-set-unique': () => [INPUTS.collect.n],
-  // The learning path's compute steps, as `examples/path/_drive.ts` calls them.
-  'double-array': () => [PATH_INPUTS.double.count],
-  'image-blur': () => [PATH_INPUTS.blur.width, PATH_INPUTS.blur.height],
-  'parallel-sum': () => [PATH_INPUTS.sum.count],
-  histogram: () => [PATH_INPUTS.histogram.count],
-};
-
 /** `host-program` reads its frame back as RGBA bytes; the canvas shows them. */
 function paintPixels(canvas: HTMLCanvasElement, pixels: Uint8Array, size: number): void {
   const surface = canvas.getContext('2d');
@@ -233,8 +214,11 @@ async function start(): Promise<void> {
     } else if (typeof host.run === 'function') {
       post({ kind: 'started', call: 'run' });
       const run = host.run as (...args: unknown[]) => unknown;
-      const args =
-        (plan.example && DRIVE[plan.example]?.(canvas)) || (run.length === 0 ? [] : [canvas]);
+      const call =
+        plan.example !== undefined && Object.hasOwn(RUN_CALLS, plan.example)
+          ? RUN_CALLS[plan.example]
+          : undefined;
+      const args = call ? call(canvas) : run.length === 0 ? [] : [canvas];
       const result = await run(...args);
       const size = INPUTS.program.size;
       if (
