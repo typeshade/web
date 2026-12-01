@@ -471,16 +471,9 @@ cards takes the column. A third measure needs a reason.
 - **Empty.** A tile whose example has nothing the page can draw shows Ant's Empty instead of a
   bare grey frame: a 40px outlined mark at one 1.5px stroke in tertiary text, and one 12px
   secondary sentence under it saying why there is no picture.
-- **Issue dialog.** Every "Report a problem" link opens it on the page it is on, the way the
-  search dialog opens: Ant's Modal, a 520px elevated card over the dimmed page, 10vh down on a
-  wide screen and a gutter down on a phone. It holds a title, a description the reader may
-  leave empty, and one box under it that takes images from a button, a paste or a drop, shown
-  as 46px thumbnails a reader can take out; then one line saying that anyone can read the
-  report, and Cancel and Send at the foot. The page's address and, on a page that holds a
-  Playground, its program go along; the program shows as a chip that comes out the same way.
-  Sent, the dialog thanks the reader and keeps only Close. Its words are about the report
-  alone. The Worker files the report on GitHub as an issue; where it cannot, the link is
-  followed to GitHub's own form and no dialog opens (docs/cloudflare.md, Issues).
+- **Report a problem.** Every "Report a problem" link goes to GitHub's own new-issue form for
+  the repository the page's text is written in. The site files nothing itself: its Workers only
+  read (docs/cloudflare.md, The Workers only read).
 - **Dropdowns.** The version menu, the language menu and the mobile panel are `details`
   elements. The version's summary is one of the header's 32px controls, with the row's radius
   and its 0.04 hover fill; it keeps the mono face and tabular figures at the row's 14px,

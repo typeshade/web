@@ -6,7 +6,6 @@
 //                      first: the built template /gallery/ filled in
 // /<id>/, /ko/<id>/    an entry's old page: a redirect to the entry in the Playground
 // /stills/<id>.<ext>   an approved entry's still, from R2 (galleryStillPath)
-// /review/             the maintainer's queue, behind Cloudflare Access (worker/gallery-review.ts)
 // /sitemap.xml, /robots.txt
 // a file (a name with a dot, /_astro/...): the build's, as the site serves it
 // anything else        a redirect to the same path on typeshade.dev
@@ -26,9 +25,8 @@ import {
   type GallerySort,
 } from '../src/lib/gallery-data.ts';
 import { findEntry, listEntries, type GalleryRow } from './gallery-store.ts';
-import { review, type ReviewEnv } from './gallery-review.ts';
 
-export interface Env extends ReviewEnv {
+export interface Env {
   readonly ASSETS: Fetcher;
   readonly DATA: R2Bucket;
   readonly DB: D1Database;
@@ -231,7 +229,7 @@ async function notFound(env: Env, url: URL): Promise<Response> {
   });
 }
 
-/** An approved entry's still. A pending one's is the review page's alone. */
+/** An approved entry's still. A still of an entry that is not approved is never served. */
 async function still(env: Env, id: string): Promise<Response> {
   const row = await findEntry(env.DB, id);
   const object = row?.still ? await env.DATA.get(galleryStillKey(id)).catch(() => null) : null;
@@ -259,13 +257,12 @@ function sitemap(): Response {
   );
 }
 
-const ROBOTS = `User-agent: *\nDisallow: /review/\n\nSitemap: ${GALLERY_ORIGIN}/sitemap.xml\n`;
+const ROBOTS = `User-agent: *\nAllow: /\n\nSitemap: ${GALLERY_ORIGIN}/sitemap.xml\n`;
 
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;
-    if (path === '/review' || path.startsWith('/review/')) return review(request, url, env);
     if (request.method !== 'GET' && request.method !== 'HEAD')
       return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
     const list = LIST.exec(path);
@@ -282,12 +279,6 @@ export default {
     if (path === '/robots.txt')
       return new Response(ROBOTS, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     if (path === '/sitemap.xml') return sitemap();
-    // The issue dialog asks whether reports are taken here, and they are not: its links go to
-    // GitHub's own form. The site's Worker takes them only from typeshade.dev.
-    if (path === '/data/issues/')
-      return new Response(JSON.stringify({ open: false }), {
-        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
-      });
     // The notice, and anything else the pages ask the site for, answers there, with CORS.
     if (path.startsWith('/data/') || path.startsWith('/s/'))
       return Response.redirect(`${SITE}${path}${url.search}`, 307);
