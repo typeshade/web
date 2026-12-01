@@ -70,8 +70,10 @@ reports, and whether a subgroup holds consecutive lanes, which `reduction-subgro
 depends on. A float reduction is not measured here: its result depends on the fold order, which
 the compiler's Rule 7.2 fixes, and a subgroup fold would need that rule amended first.
 
-Reports are voluntary and unverified. Maintainers export them with
-`bun scripts/benchmark-data.ts export` and read `subgroupSummary` per adapter. A software
+Reports are voluntary and unverified. Since 2026-12-01 the site collects none: a reader
+downloads the record and shares the file. Maintainers read `subgroupSummary` per adapter from
+those files with `bun scripts/benchmark-data.ts analyze`, and the records stored before then
+with `bun scripts/benchmark-data.ts export` until they expire. A software
 renderer (SwiftShader) runs a barrier as a thread switch and says nothing about a GPU.
 
 ## Validation record

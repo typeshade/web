@@ -2,7 +2,6 @@ import { ViewerBoundary, ViewerDiagnostics } from './ViewerBoundary';
 import {
   Button,
   Card,
-  Checkbox,
   Drawer,
   Input,
   InputNumber,
@@ -132,7 +131,6 @@ import {
   denseLine,
   kltLine,
   denseRecord,
-  runRecordProblem,
   type RunRecord,
   type RunRecordDense,
 } from '../lib/run-record';
@@ -153,14 +151,6 @@ import {
 } from '../lib/sift-quality';
 import { videoSampleFps } from '../lib/video-sampling';
 import { keyframeGateMode, type KeyframeGateMode } from '../lib/keyframe-gate';
-import {
-  planFiles,
-  postRecord,
-  resultFilesAvailable,
-  type ResultFilePayload,
-  type SendState,
-} from '../lib/send-record';
-import { resultFileSources } from '../lib/result-file-sources';
 import {
   densePly,
   denseMeshPly,
@@ -732,21 +722,7 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
   const [complete, setComplete] = useState(false);
   const [viewerState, setViewerState] = useState<ViewerState>({ status: 'initializing' });
   const [record, setRecord] = useState<RunRecord>();
-  const [consent, setConsent] = useState(false);
   const [note, setNote] = useState('');
-  const [sendState, setSendState] = useState<SendState>({ status: 'idle' });
-  // One opt-in covers the record and all available artifacts; always off on a fresh page.
-  const [filesAvailable, setFilesAvailable] = useState(false);
-  // A record to send by consent, once the page has rendered the run's results: `run` holds the
-  // state of the render it started in, so the result files must be built in a later render.
-  const [autoSend, setAutoSend] = useState<RunRecord>();
-  useEffect(() => {
-    let live = true;
-    void resultFilesAvailable().then((available) => live && setFilesAvailable(available));
-    return () => {
-      live = false;
-    };
-  }, []);
   const [benchmarkRunning, setBenchmarkRunning] = useState(false);
   const benchmarkStopRef = useRef(false);
   /**
@@ -921,10 +897,8 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
     setSample(loaded);
     setAlignment(undefined);
   };
-  const consentRef = useRef(false);
   const noteRef = useRef('');
   const adapterRef = useRef<any>(null);
-  consentRef.current = consent && filesAvailable;
   noteRef.current = note;
   useEffect(() => {
     fetch('/sample/index.json')
@@ -987,10 +961,8 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
   /** The dense MVS's messages of the last run (5.3). The points are the full arrays of the
    *  export. The viewer draws a subset of them (section 6). */
   const denseRef = useRef<{ depth: any[]; points: any[] }>({ depth: [], points: [] });
-  const depthArtifacts = useRef(new Map<string, Blob | string>());
   const denseRunRef = useRef(0);
   const clearDense = () => {
-    depthArtifacts.current.clear();
     denseRef.current = { depth: [], points: [] };
     denseRunRef.current++;
     mvDense.current.clear();
@@ -1270,9 +1242,7 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
     setSelectedIndex(0);
     setFrameStep(0);
     setRecord(undefined);
-    setSendState({ status: 'idle' });
-    // A note belongs to one run: a new run or input starts with an empty note, or the record that
-    // is sent at once (consent on) would carry the last run's note.
+    // A note belongs to one run: a new run or input starts with an empty note.
     setNote('');
     noteRef.current = '';
     clearMulti();
@@ -1321,73 +1291,6 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
         tags: undefined,
         crossInliers: undefined,
       })),
-    );
-  }
-  async function sendRecord(current: RunRecord | undefined = record) {
-    if (!current || !consent || !filesAvailable) return;
-    const problem = runRecordProblem(current);
-    if (problem) {
-      setSendState({ status: 'failed', message: 'Invalid record field: ' + problem });
-      return;
-    }
-    setSendState({ status: 'sending' });
-    try {
-      const files = await planFiles(resultFiles(current));
-      const fileProblem = files
-        ? runRecordProblem({ ...current, files: files.entries })
-        : undefined;
-      if (fileProblem)
-        throw new Error(
-          ko
-            ? '첨부 파일 수 또는 전체 크기가 전송 한도를 넘었습니다.'
-            : 'The attachments exceed the file count or total size limit.',
-        );
-      setSendState(
-        await postRecord(current, ko, files, (done, total) =>
-          setSendState({ status: 'sending', progress: { done, total } }),
-        ),
-      );
-    } catch (error) {
-      setSendState({ status: 'failed', message: String(error) });
-    }
-  }
-  useEffect(() => {
-    if (!autoSend || autoSend !== record) return;
-    setAutoSend(undefined);
-    void sendRecord(autoSend);
-  });
-  /** The files that exist for this run, as the lab's downloads make them. */
-  function resultFiles(current: RunRecord | undefined = record): ResultFilePayload[] {
-    const components = mvModels.current.size
-      ? [...mvModels.current].map(([index, scene]) => ({
-          index,
-          scene,
-          points: mvDense.current.get(index)?.points,
-          mesh: mvDense.current.get(index)?.mesh,
-        }))
-      : reconstruction
-        ? [{ index: 0, scene: reconstruction, points: denseRef.current.points, mesh: denseMesh }]
-        : [];
-    // Keep the completed export context even if the displayed component changes during sending.
-    const context = {
-      source,
-      assumedFocalRatio: runFocal.current,
-      diagnostics,
-      unregistered,
-      analysisFrames: runFrames.map(({ pixels: _pixels, image: _image, ...frame }) => frame),
-      sourceCamera: (view: Scene['views'][number]) => {
-        const frame = runFrames.find((candidate) => candidate.id === view.id);
-        return frame
-          ? cameraInSourcePixels(view.camera, frame, {
-              width: frame.sourceWidth ?? frame.width,
-              height: frame.sourceHeight ?? frame.height,
-            })
-          : view.camera;
-      },
-      runRecord: current,
-    };
-    return resultFileSources(components, [...depthArtifacts.current], (scene) =>
-      reconstructionJson({ ...context, scene }),
     );
   }
   function saveRecord() {
@@ -1710,9 +1613,7 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
     if (busy || !rows.length) return false;
     clearMultiResult();
     setRecord(undefined);
-    setSendState({ status: 'idle' });
-    // A note belongs to one run: a new run or input starts with an empty note, or the record that
-    // is sent at once (consent on) would carry the last run's note.
+    // A note belongs to one run: a new run or input starts with an empty note.
     setNote('');
     noteRef.current = '';
     const abort = new AbortController();
@@ -1862,13 +1763,9 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
         setMvActivity(message as MultiVideoActivity);
         board = touchStages(board, performance.now());
       }
-      if (message.type === 'denseArtifact') {
-        depthArtifacts.current.set(
-          message.name,
-          typeof message.data === 'string' ? message.data : new Blob([message.data]),
-        );
-        return;
-      }
+      // Depth archives were kept only to send them with the record; the collector closed on
+      // 2026-12-01, so the page drops them.
+      if (message.type === 'denseArtifact') return;
       if (message.type === 'features' && current)
         setOverlay({ frame: current, points: message.points });
       if (message.type === 'graph') {
@@ -2345,7 +2242,6 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
         dense: denseRun ? { blocks: denseBlocks, chunks: denseChunks } : undefined,
       });
       setRecord(built);
-      if (consentRef.current) setAutoSend(built);
       return true;
     } catch (error) {
       window.clearInterval(ticker);
@@ -2400,7 +2296,6 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
           },
         });
         setRecord(built);
-        if (consentRef.current) setAutoSend(built);
       }
       return false;
     } finally {
@@ -2432,9 +2327,7 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
     const videoSource: VideoSource | undefined = sourceRun || benchmark ? 'source' : undefined;
     setRecord(undefined);
     setAlignment(undefined);
-    setSendState({ status: 'idle' });
-    // A note belongs to one run: a new run or input starts with an empty note, or the record that
-    // is sent at once (consent on) would carry the last run's note.
+    // A note belongs to one run: a new run or input starts with an empty note.
     setNote('');
     noteRef.current = '';
     const abort = new AbortController();
@@ -2519,13 +2412,9 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
       if (message.id !== id || signal.aborted) return;
       armTimeout();
       lastEventAt.current = performance.now();
-      if (message.type === 'denseArtifact') {
-        depthArtifacts.current.set(
-          message.name,
-          typeof message.data === 'string' ? message.data : new Blob([message.data]),
-        );
-        return;
-      }
+      // Depth archives were kept only to send them with the record; the collector closed on
+      // 2026-12-01, so the page drops them.
+      if (message.type === 'denseArtifact') return;
       if (message.type === 'preparing' && isGpuPreparationPhase(message.phase)) {
         stage = 'preparing ' + message.phase;
         setPreparation((previous) => previous && { ...previous, phase: message.phase });
@@ -2939,8 +2828,6 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
         note: noteRef.current,
       });
       setRecord(built);
-      // Consent given before the run sends the record as soon as it exists.
-      if (consentRef.current) setAutoSend(built);
       return true;
     } catch (error) {
       const mainThread = watch.stop();
@@ -2984,7 +2871,6 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
           note: noteRef.current,
         });
         setRecord(built);
-        if (consentRef.current) setAutoSend(built);
       }
       return false;
     } finally {
@@ -3518,67 +3404,16 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
       </Tooltip>
     </div>
   );
-  const sharingControl = (
-    <div className="run-record-consent lab-sharing-control">
-      <Checkbox
-        checked={consent}
-        disabled={!filesAvailable}
-        onChange={(event) => setConsent(event.target.checked)}
-        aria-describedby="lab-sharing-help"
-      >
-        {ko ? '실행 기록과 결과 파일 모두 보내기' : 'Send run record and all result files'}
-      </Checkbox>
-      <span id="lab-sharing-help" className="lab-sharing-help">
-        {!filesAvailable
-          ? ko
-            ? '현재 전송 서버를 사용할 수 없습니다.'
-            : 'Sharing is currently unavailable.'
-          : ko
-            ? '완료·실패 시 자동 전송 · 깊이맵·입력 프레임·점군 포함'
-            : 'Automatically after completion or failure. Includes depth maps, input frames and point clouds.'}
-      </span>
-      <span className="run-record-consent-status">
-        {sendState.status === 'sent'
-          ? (sendState.files?.failed.length
-              ? ko
-                ? '일부 파일 미전송 · '
-                : 'Some files not sent · '
-              : ko
-                ? '보냄 ✓ '
-                : 'Sent ✓ ') + sendState.id.slice(-8)
-          : sendState.status === 'sending'
-            ? ko
-              ? '보내는 중…'
-              : 'Sending…'
-            : sendState.status === 'failed'
-              ? ko
-                ? '전송 실패'
-                : 'Not sent'
-              : ''}
-      </span>
-    </div>
-  );
   const recordControls = (
     <details className="lab-record-panel lab-panel">
-      <summary>
-        {ko ? '실행 기록과 공유' : 'Run record and sharing'}{' '}
-        <span>
-          {consent
-            ? ko
-              ? '자동 전송 켜짐'
-              : 'Automatic sharing on'
-            : ko
-              ? '선택 사항'
-              : 'Optional'}
-        </span>
-      </summary>
+      <summary>{ko ? '실행 기록' : 'Run record'}</summary>
       {record && (
         <details id="run-record" className="run-record">
           <summary>{ko ? '기록 보기' : 'View the record'}</summary>
           <p className="field-help">
             {ko
-              ? '기록에는 GPU 이름, 브라우저 정보, 화면 크기, 프레임 수와 해상도, 설정, 결과 수치, 단계별 시간, 실행한 GPU 계산 이름과 계산별 GPU 시간, GPU의 기능 목록과 계산 한도가 들어갑니다. 실패하면 오류 메시지도 들어갑니다. 영상, 이미지, 파일 이름, IP 주소는 들어가지 않습니다. 아래 JSON은 실행 기록입니다. 전송을 선택하면 복원 파일·깊이맵·입력 프레임도 함께 보냅니다.'
-              : 'A record holds the GPU adapter strings, the browser user agent, screen size, input frame count and resolution, options, result counts, per-stage timings, the chunk measurements of the long kernels with the time budget, the names and GPU time of the kernels that ran, and the feature list and compute limits of the GPU adapter. A failed run also carries the error and the last kernel. It holds no video, image, file name or IP address. The JSON below is the run record. Sharing also attaches the reconstruction files, depth maps and input frames.'}
+              ? '기록에는 GPU 이름, 브라우저 정보, 화면 크기, 프레임 수와 해상도, 설정, 결과 수치, 단계별 시간, 실행한 GPU 계산 이름과 계산별 GPU 시간, GPU의 기능 목록과 계산 한도가 들어갑니다. 실패하면 오류 메시지도 들어갑니다. 영상, 이미지, 파일 이름, IP 주소는 들어가지 않습니다. 아래 JSON이 실행 기록입니다. 기록은 내려받거나 복사할 수 있습니다.'
+              : 'A record holds the GPU adapter strings, the browser user agent, screen size, input frame count and resolution, options, result counts, per-stage timings, the chunk measurements of the long kernels with the time budget, the names and GPU time of the kernels that ran, and the feature list and compute limits of the GPU adapter. A failed run also carries the error and the last kernel. It holds no video, image, file name or IP address. The JSON below is the run record. You can download or copy it.'}
           </p>
           <p className="run-record-summary">
             {record.gpu.description || record.gpu.architecture || record.gpu.vendor || 'GPU'} ·{' '}
@@ -3611,24 +3446,6 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
                 });
               }}
             />
-            <Button
-              type="primary"
-              disabled={
-                !consent ||
-                !filesAvailable ||
-                sendState.status === 'sending' ||
-                (sendState.status === 'sent' && !sendState.files?.failed.length)
-              }
-              onClick={() => void sendRecord()}
-            >
-              {sendState.status === 'sent' && sendState.files?.failed.length
-                ? ko
-                  ? '새 기록으로 재전송'
-                  : 'Resend as a new record'
-                : ko
-                  ? '기록·결과 보내기'
-                  : 'Send record and results'}
-            </Button>
             <Button onClick={saveRecord}>{ko ? 'JSON 다운로드' : 'Download JSON'}</Button>
             <Tooltip title={ko ? '복사' : 'Copy'}>
               <Button
@@ -3638,36 +3455,8 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
               />
             </Tooltip>
           </Space>
-          <p className="run-record-status" role="status">
-            {sendState.status === 'sent'
-              ? (ko ? '보냄: ' : 'Sent: ') +
-                sendState.id +
-                (sendState.files
-                  ? (ko ? ' · 파일 ' : ' · files ') +
-                    sendState.files.stored.length +
-                    (sendState.files.failed.length
-                      ? (ko ? ', 못 보냄: ' : ', not stored: ') +
-                        sendState.files.failed
-                          .map((file) => file.name + ' (' + file.reason + ')')
-                          .join(', ')
-                      : '')
-                  : '')
-              : sendState.status === 'failed'
-                ? (ko ? '보내지 못했습니다: ' : 'Not sent: ') + sendState.message
-                : sendState.status === 'sending'
-                  ? (ko ? '보내는 중…' : 'Sending…') +
-                    (sendState.progress
-                      ? (ko ? ' 파일 ' : ' files ') +
-                        sendState.progress.done +
-                        '/' +
-                        sendState.progress.total
-                      : '')
-                  : ko
-                    ? '아직 보내지 않았습니다.'
-                    : 'Not sent yet.'}
-          </p>
           <details>
-            <summary>{ko ? '보낼 JSON' : 'JSON to be sent'}</summary>
+            <summary>{ko ? '기록 JSON' : 'Record JSON'}</summary>
             <pre>{JSON.stringify(record, null, 2)}</pre>
           </details>
         </details>
@@ -3713,7 +3502,6 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
             </Tooltip>
             {runActions}
           </div>
-          {sharingControl}
         </div>
       </div>
       {(busy || complete || !!status) && (

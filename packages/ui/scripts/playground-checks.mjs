@@ -84,18 +84,6 @@ export async function checkPlayground(page, base, site) {
       assert.ok(await page.locator("[data-numbers-field]").isVisible());
       await page.locator("[data-opt-minify]").uncheck();
       assert.ok(await page.locator("[data-numbers-field]").isHidden());
-      const submit = page.locator("[data-submit]");
-      await submit.click();
-      const dialog = page.locator("[data-submit-dialog]");
-      assert.ok(await dialog.isVisible());
-      assert.ok(
-        await page
-          .locator("#playground-submit-title")
-          .evaluate((el) => el === document.activeElement),
-      );
-      await page.keyboard.press("Escape");
-      await dialog.waitFor({ state: "hidden" });
-      assert.ok(await submit.evaluate((el) => el === document.activeElement));
       const fileAction = page.locator("[data-new-file]");
       await fileAction.focus();
       const tipId = await fileAction.getAttribute("aria-describedby");
@@ -163,10 +151,6 @@ export async function checkPlayground(page, base, site) {
     );
   }
   if (site === "typeshade") {
-    // Exercise only dialog presentation. No report or gallery submission leaves the browser.
-    await page.route("**/data/issues/", (route) =>
-      route.fulfill({ json: { open: true } }),
-    );
     await page.goto(base + "/");
     await page
       .locator("[data-search-open]")
@@ -176,21 +160,15 @@ export async function checkPlayground(page, base, site) {
     await page.locator(".search-dialog input").waitFor();
     await page.keyboard.press("Escape");
     await page.locator(".search-dialog").waitFor({ state: "hidden" });
+    // Report a problem is GitHub's own new-issue form, with no dialog in front of it.
     const report = page
-      .locator("a[data-report]")
-      .filter({ visible: true })
+      .locator(
+        '.site-footer a[href^="https://github.com/"][href$="/issues/new"]',
+      )
       .first();
-    await report.click();
-    const dialog = page.locator("[data-issue-dialog]");
-    await dialog.waitFor();
-    assert.ok(
-      await page
-        .locator("#issue-title")
-        .evaluate((el) => el === document.activeElement),
+    assert.equal(
+      await report.getAttribute("href"),
+      "https://github.com/typeshade/typeshade/issues/new",
     );
-    await page.locator("[data-issue-cancel]").click();
-    await dialog.waitFor({ state: "hidden" });
-    assert.ok(await report.evaluate((el) => el === document.activeElement));
-    await page.unroute("**/data/issues/");
   }
 }

@@ -43,58 +43,12 @@ export function inlineNodes(text: string): Node[] {
   return nodes;
 }
 
-/** A short link (/s/<id>) to the page at `path` with `fragment`, which the Worker stores in D1.
- *  Undefined where there is no Worker, or it refuses: the caller keeps the long link. */
-export async function shortLink(path: string, fragment: string): Promise<string | undefined> {
-  try {
-    const res = await fetch('/data/shares/', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ path, fragment }),
-    });
-    if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) return undefined;
-    const { url } = (await res.json()) as { url?: unknown };
-    return typeof url === 'string' ? url : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** The fragment a short link stores (/data/shares/<id>/), which the Playground opens for
- *  `#share=<id>`. Undefined where there is no Worker or no such share. */
+/** The fragment a short link made before 2026-12-01 stores (/data/shares/<id>/), which the
+ *  Playground opens for `#share=<id>`. Undefined where there is no Worker or no such share. */
 export async function fetchShare(id: string): Promise<string | undefined> {
   if (!/^[A-Za-z0-9_-]{8,43}$/.test(id)) return undefined;
   const share = await get<{ fragment?: unknown }>(`/data/shares/${id}/`);
   return typeof share?.fragment === 'string' ? share.fragment : undefined;
-}
-
-/** What became of a gallery submission: queued (or already queued), refused for the day, or
- *  not sent at all (no Worker, a refusal, the network). */
-export type SubmitOutcome = 'sent' | 'already' | 'limit' | 'failed';
-
-/** Sends the page at `path` with `fragment` to the gallery under `title`, with the still of its
- *  canvas in base64 where the Playground took one, and it waits there for the maintainer's
- *  approval (worker/index.ts). */
-export async function submitToGallery(entry: {
-  readonly path: string;
-  readonly fragment: string;
-  readonly title: string;
-  readonly author: string;
-  readonly locale: DataLocale;
-  readonly still?: string;
-}): Promise<SubmitOutcome> {
-  try {
-    const res = await fetch('/data/gallery/', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify(entry),
-    });
-    if (res.status === 429) return 'limit';
-    if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) return 'failed';
-    return res.status === 201 ? 'sent' : 'already';
-  } catch {
-    return 'failed';
-  }
 }
 
 /** The notice over every page (worker/migrations/0005_notices.sql). */

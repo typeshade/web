@@ -3,7 +3,7 @@
   "info": {
     "title": "TypeShade site data",
     "version": "1.0.0",
-    "description": "Read-only JSON that typeshade.dev publishes about its shader examples, compiler releases, gallery and site notice. Responses allow any origin (CORS) and may be cached for up to a minute. The site's other `/data/` routes (shares, gallery submissions, issue reports, benchmark records) serve its own pages and are not part of this API."
+    "description": "Read-only JSON that typeshade.dev publishes about its shader examples, compiler releases, gallery and site notice. Responses allow any origin (CORS) and may be cached for up to a minute. The site's other `/data/` routes (opening existing short links, the images earlier issue reports show) serve its own pages and are not part of this API. The site takes no writes: any method other than GET or HEAD answers 405."
   },
   "externalDocs": {
     "description": "What serves what on typeshade.dev",

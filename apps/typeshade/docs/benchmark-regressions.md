@@ -153,6 +153,11 @@ revision and corresponding retained validation contract before deployment.
 
 ## Reporting
 
+Since 2026-12-01 the page sends no record. The shared sender `src/lib/benchmarks/send-record.ts`
+and the automatic submission after Run were removed when the Worker became read-only
+([benchmarks.md](benchmarks.md), [cloudflare.md](cloudflare.md)). Local inspection and JSON
+download remain. The rest of this section describes the reporting as it ran until then.
+
 The reporting design follows TypeCV main `6c90d02`, especially
 `website/src/lib/send-record.ts`, `run-record.ts` and `website/worker.mjs`. TypeShade provides its
 own shared sender, `src/lib/benchmarks/send-record.ts`. It validates

@@ -16,6 +16,19 @@ controls with one unified workload and four section charts. Its protocol and val
 recorded in [benchmark-unification.md](benchmark-unification.md). The original protocol and
 validation below describe the retained schema-1 reports.
 
+## Read-only since 2026-12-01
+
+The owner made the site's Worker read-only on 2026-12-01 ([cloudflare.md](cloudflare.md)).
+The benchmark page now sends nothing. A run keeps its record in the browser, where the reader
+can inspect it and download it as JSON. The notice below Run, the automatic submission, the
+Retry sending button and the shared sender `src/lib/benchmarks/send-record.ts` were removed.
+The Worker takes no `POST /data/benchmarks/records/`. Records stored before that date stay in
+D1 until the daily cron deletes them at expiry. `export` below reads them until then.
+`check:benchmarks` asserts that the page makes no request other than `GET` or `HEAD`.
+
+The sections on collection, consent and rate limits below describe the behaviour before
+2026-12-01. They remain as the record of the earlier reports.
+
 ## Scope
 
 - Versioned experiment definitions, compiled shader fixtures and independent result checks.
@@ -88,6 +101,8 @@ revision; WebGL render timings are a future suite.
 
 ## Collection and retention
 
+This section describes the collector as it ran until 2026-12-01.
+
 The page starts no experiment or POST on load. The visitor selects Run to start work and
 send its record automatically. A small notice below Run explains this action and links to
 the collection details. Completion, failure, unsupported WebGPU and cancellation each attempt
@@ -117,9 +132,10 @@ No new binding, secret, account login or public raw-record endpoint is required.
 
 ## Maintainer commands
 
-Run the collector locally with D1 migration `0008_benchmarks.sql`. `check:benchmarks` applies
-all migrations to a temporary local database, starts Wrangler, then removes that database.
-It does not submit to production.
+`check:benchmarks` applies all migrations to a temporary local database, starts Wrangler to
+serve the built page, runs the instrument, then removes that database. It sends no record.
+Export reads the records stored before 2026-12-01 until they expire. A downloaded record
+goes straight to `analyze`.
 
 1. Run `bun run build`.
 2. Run `PLAYWRIGHT_CHROMIUM=/path/to/chromium bun run check:benchmarks`.

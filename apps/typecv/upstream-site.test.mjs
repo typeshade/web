@@ -192,9 +192,6 @@ test('3D empty-state contrast meets WCAG in English and Korean at desktop and mo
             ],
     });
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.route('**/api/config/', (route) =>
-      route.fulfill({ contentType: 'application/json', body: '{"files":true}' }),
-    );
     const url = `http://127.0.0.1:${server.address().port}`;
     for (const [route, locale] of [['/lab/', 'English'], ['/ko/lab/', 'Korean']]) {
       await page.setViewportSize({ width: 1440, height: 900 });
@@ -266,9 +263,6 @@ test('public UI runs real CPU/WebGPU verification, handles missing GPU and fits 
     const page = await browser.newPage(),
       errors = [],
       requested = [];
-    await page.route('**/api/config/', (route) =>
-      route.fulfill({ contentType: 'application/json', body: '{"files":true}' }),
-    );
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('request', (r) => requested.push(new URL(r.url()).pathname));
     const url = `http://127.0.0.1:${server.address().port}`;
@@ -570,20 +564,14 @@ test('public UI runs real CPU/WebGPU verification, handles missing GPU and fits 
     assert.ok(boundedStages.every((stage) => stage.dispatches >= stage.submissions));
     assert.ok(boundedStages.some((stage) => stage.dispatches > stage.submissions));
     assert.equal(sfmStages.find((stage) => stage.operation === 'runTotal').reusedDevice, false);
-    // The run record: shown with its exact JSON, sent only after consent, validated like the collector.
-    const posted = [];
-    await page.route('**/api/records/**', async (route) => {
-      if (route.request().method() !== 'PUT') posted.push(route.request().postDataJSON());
-      await route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          id: '20260101000000000-deadbeef',
-          receivedAt: '2026-01-01T00:00:00Z',
-        }),
-      });
-    });
-    // The record waits folded under the run buttons; open it to read and send.
+    // The run record: shown with its exact JSON and validated like the stored records. The page
+    // sends nothing: the collector accepts no records since 2026-12-01.
+    const apiRequests = [];
+    const onApiRequest = (request) => {
+      if (new URL(request.url()).pathname.startsWith('/api/')) apiRequests.push(request.url());
+    };
+    page.on('request', onApiRequest);
+    // The record waits folded under the run buttons; open it to read it.
     await openRecord(page);
     const shownRecord = JSON.parse(await page.locator('.run-record details pre').textContent());
     assert.equal(
@@ -636,24 +624,17 @@ test('public UI runs real CPU/WebGPU verification, handles missing GPU and fits 
       /Time budget 250 ms\n(.|\n)*scorePairModels: \d+ chunks?, longest \d+ ms, [\d.e-]+ ms\/unit/,
     );
     assert.ok(!JSON.stringify(shownRecord).includes('data:image'));
-    assert.ok(await page.getByRole('button', { name: /Send record/ }).isDisabled());
-    // One visible opt-in controls both the record and every available result file, off by default.
-    const filesBox = page.getByRole('checkbox', { name: /Send run record and all result files/ });
-    assert.equal(await filesBox.isChecked(), false);
-    assert.ok(await filesBox.isEnabled());
-    await openRecord(page);
-    await page.locator('.run-record-consent .ant-checkbox-input').first().check();
-    await page.getByRole('button', { name: /Send record/ }).click();
-    await page.waitForFunction(() =>
-      /Sent: 20260101000000000-deadbeef/.test(
-        document.querySelector('.run-record-status')?.textContent ?? '',
-      ),
-    );
-    assert.equal(posted.length, 1);
-    assert.equal(runRecordProblem(posted[0]), undefined);
     // The adapter identity reaches the record; SwiftShader reports its vendor and architecture.
-    assert.ok(posted[0].gpu.vendor || posted[0].gpu.architecture, JSON.stringify(posted[0].gpu));
-    await page.unroute('**/api/records/**');
+    assert.ok(
+      shownRecord.gpu.vendor || shownRecord.gpu.architecture,
+      JSON.stringify(shownRecord.gpu),
+    );
+    // Download and copy remain; there is no send control and no request to the collector.
+    assert.equal(await page.getByRole('button', { name: 'Download JSON', exact: true }).count(), 1);
+    assert.equal(await page.getByRole('button', { name: /Send record/ }).count(), 0);
+    assert.equal(await page.getByRole('checkbox', { name: /Send run record/ }).count(), 0);
+    assert.deepEqual(apiRequests, []);
+    page.off('request', onApiRequest);
     assert.deepEqual(await page.evaluate(() => window.__workerViewerStates), ['ready']);
     assert.equal(
       await page.evaluate(
@@ -1693,25 +1674,6 @@ test('the run record and the export of one run name the same sample and count th
       const status = await page.locator('.lab-status').textContent();
       assert.match(status, /completed/, status);
     };
-    // A later run that sends its record and files: the files are that run's, not the run before.
-    const posted = [],
-      puts = {};
-    await page.route('**/api/config/', (route) =>
-      route.fulfill({ contentType: 'application/json', body: '{"files":true}' }),
-    );
-    await page.route('**/api/records/**', async (route) => {
-      const request = route.request();
-      if (request.method() === 'PUT') puts[request.url().split('/').pop()] = request.postData();
-      else posted.push(request.postDataJSON());
-      await route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          id: '20260101000000000-deadbeef',
-          receivedAt: '2026-01-01T00:00:00Z',
-        }),
-      });
-    });
     await page.goto(url + '/lab/?fps=1');
     await sparseOnly(page);
     // Select one card, then another, then run.
@@ -1745,8 +1707,8 @@ test('the run record and the export of one run name the same sample and count th
     );
     await page.getByRole('button', { name: 'Run', exact: true }).click();
     await finished();
-    // A note belongs to its run (owner's records 9381919f and 01e8c7f2): the next run, sent at
-    // once with consent on, must not carry it.
+    // A note belongs to its run (owner's records 9381919f and 01e8c7f2): the next run must not
+    // carry it.
     await page.evaluate(() => {
       document.querySelector('#run-record').open = true;
     });
@@ -1757,30 +1719,12 @@ test('the run record and the export of one run name the same sample and count th
     await page.waitForFunction(() =>
       /Source video ready/.test(document.querySelector('.lab-status')?.textContent ?? ''),
     );
-    // Consent and the files box are set before the run: the record and its files are sent at its end.
-    await openRecord(page);
-    await page.locator('.run-record-consent .ant-checkbox-input').first().check();
     await page.getByRole('button', { name: 'Run', exact: true }).click();
     await finished();
-    await page.waitForFunction(() =>
-      /Sent: /.test(document.querySelector('.run-record-status')?.textContent ?? ''),
-    );
-    const sent = posted.at(-1);
-    assert.equal(sent.input.name, 'First card sample');
-    assert.equal(sent.note, '');
-    assert.equal(sent.input.frames, 5);
-    assert.ok(
-      puts['typecv-reconstruction.json'],
-      JSON.stringify({
-        files: Object.keys(puts),
-        status: await page.locator('.run-record-status').textContent(),
-        record: sent.files,
-      }),
-    );
-    const sentExport = JSON.parse(puts['typecv-reconstruction.json']);
-    assert.equal(sentExport.source, 'First card sample');
-    assert.equal(sentExport.analysisFrames.length, 5);
-    assert.equal(sentExport.views.length, sent.result.registeredViews);
+    const next = JSON.parse(await page.locator('.run-record details pre').textContent());
+    assert.equal(next.input.name, 'First card sample');
+    assert.equal(next.note, '');
+    assert.equal(next.input.frames, 5);
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

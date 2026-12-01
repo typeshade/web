@@ -37,21 +37,10 @@ test('the lab visualizes real fusion events, replaces temporary points and clear
       args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
     });
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
-    const uploaded = new Map();
-    let sentRecord;
-    await page.route('**/api/config/', (route) =>
-      route.fulfill({ contentType: 'application/json', body: '{"files":true}' }),
-    );
-    await page.route('**/api/records/**', async (route) => {
-      const request = route.request();
-      if (request.method() === 'PUT')
-        uploaded.set(request.url().split('/').pop(), request.postDataBuffer());
-      else sentRecord = request.postDataJSON();
-      await route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: '{"id":"20261023000000000-deadbeef"}',
-      });
+    // The collector accepts no records since 2026-12-01: the lab must not call it.
+    const apiRequests = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/api/')) apiRequests.push(request.url());
     });
     const errors = [];
     page.on('pageerror', (error) => errors.push(String(error)));
@@ -166,25 +155,12 @@ test('the lab visualizes real fusion events, replaces temporary points and clear
     await page.waitForFunction(
       () => document.querySelector('.sfm-map .viewer')?.dataset.state === 'ready',
     );
-    const sharing = page.getByRole('checkbox', {
-      name: 'Send run record and all result files',
-      exact: true,
-    });
-    assert.equal(await sharing.count(), 1);
-    assert.equal(await sharing.isChecked(), false);
-    assert.equal(await sharing.isVisible(), true);
+    assert.equal(
+      await page.getByRole('checkbox', { name: /Send run record/ }).count(),
+      0,
+      'the lab has no sharing control',
+    );
     assert.equal(await page.locator('.lab-record-panel input[type=checkbox]').count(), 0);
-    for (const width of [1400, 390]) {
-      await page.setViewportSize({ width, height: 900 });
-      const buttonBox = await page.getByRole('button', { name: 'Run', exact: true }).boundingBox();
-      const shareBox = await page.locator('.lab-sharing-control').boundingBox();
-      assert.ok(shareBox.y >= buttonBox.y + buttonBox.height);
-      assert.ok(shareBox.x >= 0 && shareBox.x + shareBox.width <= width);
-      if (process.env.TYPECV_SHARING_SCREENSHOT_DIR)
-        await page.screenshot({
-          path: path.join(process.env.TYPECV_SHARING_SCREENSHOT_DIR, `sharing-${width}.png`),
-        });
-    }
     await page.setViewportSize({ width: 1400, height: 900 });
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const preset = page.getByLabel('Dense MVS combination');
@@ -474,22 +450,13 @@ test('the lab visualizes real fusion events, replaces temporary points and clear
     assert.equal(await run.isEnabled(), true);
 
     await page.setViewportSize({ width: 1400, height: 900 });
-    await page.locator('.lab-record-panel').evaluate((el) => (el.open = true));
-    await page.locator('#run-record').evaluate((el) => (el.open = true));
-    assert.equal(sentRecord, undefined, 'unchecked sharing sends nothing automatically');
-    await sharing.check();
-    await page.getByRole('button', { name: 'Send record and results', exact: true }).click();
-    await page.waitForFunction(() =>
-      /Sent:.*files 5/.test(document.querySelector('.run-record-status')?.textContent ?? ''),
+    assert.equal(
+      await page.getByRole('button', { name: 'Send record and results' }).count(),
+      0,
+      'the record panel has no send button',
     );
-    assert.ok(sentRecord.files.some((f) => f.name === 'typecv-depths-c000-0000.tar.gz'));
-    assert.deepEqual(uploaded.get('typecv-depths-c000-0000.tar.gz'), Buffer.from([31, 139, 8, 0]));
-    assert.equal(JSON.parse(uploaded.get('typecv-depths-c000.json').toString()).complete, true);
-    await page.locator('.run-record-consent .ant-checkbox-input').first().uncheck();
-    await page.locator('.lab-record-panel').evaluate((el) => (el.open = false));
+    assert.deepEqual(apiRequests, [], 'a completed run sends nothing');
 
-    // One opt-in before the next run automatically sends both record and available files.
-    await sharing.check();
     // The same control stops Dense MVS gracefully and retains the sparse map and worker.
     const starts = await page.evaluate(() => window.__runStarts);
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -505,15 +472,7 @@ test('the lab visualizes real fusion events, replaces temporary points and clear
     );
     assert.equal(await page.locator('.sfm-map .viewer').getAttribute('data-points'), '3');
     assert.equal(await page.evaluate(() => window.__denseWorker.cancelledDense), true);
-    await page.waitForFunction(() =>
-      /Sent:.*files 2/.test(document.querySelector('.run-record-status')?.textContent ?? ''),
-    );
-    assert.equal(
-      sentRecord.files.length,
-      2,
-      'the next run sends its available results without stale depth archives',
-    );
-    await sharing.uncheck();
+    assert.deepEqual(apiRequests, [], 'a cancelled run sends nothing');
     assert.equal(await page.evaluate(() => !!window.__denseWorker.terminated), false);
     assert.equal(await run.isEnabled(), true);
     const benchmarkRecord = JSON.parse(await page.locator('.run-record details pre').textContent());
@@ -554,10 +513,9 @@ test('the lab visualizes real fusion events, replaces temporary points and clear
     );
     await page.getByRole('button', { name: '설정', exact: true }).click();
     assert.equal(
-      await page
-        .getByRole('checkbox', { name: '실행 기록과 결과 파일 모두 보내기', exact: true })
-        .isChecked(),
-      false,
+      await page.getByRole('checkbox', { name: /실행 기록.*보내기/ }).count(),
+      0,
+      'the Korean lab has no sharing control either',
     );
     const koreanPreset = page.getByLabel('Dense MVS 조합');
     await page.waitForFunction(

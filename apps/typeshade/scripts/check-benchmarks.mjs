@@ -1,4 +1,5 @@
-// End-to-end instrument check: real WGSL, Run authorization and local Wrangler D1.
+// End-to-end instrument check: real WGSL on the page the local Wrangler Worker serves. The page
+// sends nothing: a record stays in the browser until the reader downloads it.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
@@ -62,7 +63,7 @@ try {
   let posts = 0;
   let workerLoads = 0;
   page.on('request', (r) => {
-    if (r.url().includes('/data/benchmarks/') && r.method() === 'POST') posts++;
+    if (r.method() !== 'GET' && r.method() !== 'HEAD') posts++;
     if (/regression\.worker-.*\.js/.test(r.url())) workerLoads++;
   });
   const root = page.locator('[data-benchmarks]');
@@ -78,15 +79,13 @@ try {
   };
   await page.goto(`${url}/benchmarks/`);
   assert.equal(await root.count(), 1);
-  for (const name of ['run', 'stop', 'submission-notice', 'send', 'profile', 'progress'])
+  for (const name of ['run', 'stop', 'download', 'profile', 'progress'])
     assert.equal(await root.locator(`[data-${name}]`).count(), 1);
-  assert(await root.locator('[data-send]').isDisabled());
+  for (const name of ['send', 'send-status', 'submission-notice'])
+    assert.equal(await root.locator(`[data-${name}]`).count(), 0);
+  assert(await root.locator('[data-download]').isDisabled());
   assert.equal(await root.locator('input[type="checkbox"]').count(), 0);
   assert.equal(await root.locator('[data-run]').textContent(), 'Run');
-  assert.equal(
-    await root.locator('[data-run]').getAttribute('aria-describedby'),
-    'benchmark-submission',
-  );
   assert.equal(posts, 0);
   assert.equal(workerLoads, 0);
   const first = await run();
@@ -133,11 +132,6 @@ try {
         .filter((r) => r.id === id && r.build === 'candidate')
         .every((r) => r.status === 'passed'),
     );
-  await page.waitForFunction(() =>
-    document.querySelector('[data-send-status]').textContent.startsWith('Results received.'),
-  );
-  assert.equal(posts, 1);
-  assert(await root.locator('[data-send]').isDisabled());
   assert.equal(first.metadata.webgl.state, 'available');
   for (const id of ['transfer-upload', 'transfer-readback', 'submission-separate'])
     assert(
@@ -154,37 +148,7 @@ try {
     assert.equal(await root.locator('[data-case]').count(), 34);
     if (metric === 'readback') assert.equal(await root.locator('[data-bars]:visible').count(), 1);
   }
-  assert.equal(posts, 1);
-  assert((await root.locator('[data-send-status]').textContent()).includes(first.id));
-  const retry = await page.evaluate(
-    async (r) =>
-      (
-        await fetch('/data/benchmarks/records/', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ consent: true, record: r }),
-        })
-      ).status,
-    first,
-  );
-  assert.equal(retry, 200);
-  const invalid = structuredClone(first);
-  invalid.digest = 'bad';
-  assert.equal(
-    await page.evaluate(
-      async (r) =>
-        (
-          await fetch('/data/benchmarks/records/', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ consent: true, record: r }),
-          })
-        ).status,
-      invalid,
-    ),
-    400,
-  );
-  assert.equal((await fetch(`${url}/data/benchmarks/records/`)).status, 405);
+  assert.equal(posts, 0);
   const downloadPromise = page.waitForEvent('download');
   await root.locator('[data-download]').click();
   const download = await downloadPromise;
@@ -193,36 +157,17 @@ try {
   assert.deepEqual(JSON.parse(readFileSync(path.join(scratch, 'download.json'), 'utf8')), first);
   mkdirSync('shots/benchmarks', { recursive: true });
   await checkRegressions(page, url);
-  // One report and receipt for cancellation; a failed send can retry the same ID.
+  // A stopped run keeps its partial record for download and draws no chart.
   await page.goto(`${url}/benchmarks/`);
-  await page.route('**/data/benchmarks/records/', (route) =>
-    route.fulfill({ status: 503, contentType: 'application/json', body: '{"code":"unavailable"}' }),
-  );
   await root.locator('[data-profile]').selectOption('extended');
-  const previousPosts = posts;
   await root.locator('[data-run]').click();
   await page.waitForFunction(() => document.querySelector('[data-progress]').value > 0);
   await root.locator('[data-stop]').click();
-  await page.waitForFunction(() =>
-    document.querySelector('[data-send-status]').textContent.includes('could not be sent'),
-  );
   const stopped = await record();
   assert.equal(stopped.status, 'cancelled');
-  assert.equal(posts, previousPosts + 1);
   assert.equal(await root.locator('[data-bars]:visible').count(), 0);
-  await page.unrouteAll();
-  await root.locator('[data-send]').click();
-  await page.waitForFunction(() =>
-    document.querySelector('[data-send-status]').textContent.startsWith('Results received.'),
-  );
-  assert((await root.locator('[data-send-status]').textContent()).includes(stopped.id));
-  assert.equal(posts, previousPosts + 2);
-  // Repeated visual runs use receipts without consuming the collector's hourly quota.
-  await page.route('**/data/benchmarks/records/', (route) => {
-    const body = route.request().postDataJSON();
-    assert.equal(body.consent, true);
-    return route.fulfill({ json: { id: body.record.id, receivedAt: new Date().toISOString() } });
-  });
+  assert(!(await root.locator('[data-download]').isDisabled()));
+  assert.equal(posts, 0);
   // Both locales and themes render the same four charts at mobile and desktop widths.
   const measurements = [];
   for (const locale of ['', '/ko']) {
@@ -296,13 +241,6 @@ try {
               footer: rect('.site-footer'),
               controls: rect('[data-controls]'),
               run: rect('[data-run]'),
-              notice: {
-                ...rect('[data-submission-notice]'),
-                size: getComputedStyle(document.querySelector('[data-submission-notice]')).fontSize,
-                belowButton:
-                  document.querySelector('[data-submission-notice]').getBoundingClientRect().top >=
-                  document.querySelector('[data-run]').getBoundingClientRect().bottom,
-              },
               charts: [...document.querySelectorAll('[data-section]')].map((el) => ({
                 section: el.dataset.section,
                 width: el.getBoundingClientRect().width,
@@ -313,17 +251,16 @@ try {
           { locale, width, theme },
         );
         assert(measurement.run.height >= 44);
-        assert(measurement.notice.belowButton);
-        assert.equal(measurement.notice.size, '14px');
         measurements.push(measurement);
       }
   }
   assert(measurements.every((r) => r.document <= r.width));
+  assert.equal(posts, 0);
   assert.deepEqual(errors, []);
   writeFileSync('shots/benchmarks/measurements.json', JSON.stringify(measurements, null, 2));
   writeFileSync('shots/benchmarks/instrument-record.json', JSON.stringify(first, null, 2));
   console.log(
-    'unified benchmarks: one run/report, 68 quick / 204 extended checks, four section charts, every original experiment, the subgroup cases, correctness probes, automatic submission, retry and localized layouts passed.',
+    'unified benchmarks: one run/report, 68 quick / 204 extended checks, four section charts, every original experiment, the subgroup cases, correctness probes, cancellation, download, no outgoing record and localized layouts passed.',
   );
 } finally {
   await browser?.close();

@@ -110,5 +110,5 @@ for retention, migration and maintainer commands, and
 
 `bun run check:benchmark-catalog` checks the retained original fixtures against their compiler.
 `bun run check:regression-catalog` checks the unified workload against both exact builds.
-After `bun run build`, `bun run check:benchmarks` runs the instrument, consent flow and local
-D1 collector in Chromium. Set `PLAYWRIGHT_CHROMIUM` when Chromium is installed outside Playwright.
+After `bun run build`, `bun run check:benchmarks` runs the instrument in Chromium and checks that
+the page keeps its record local and sends nothing. Set `PLAYWRIGHT_CHROMIUM` when Chromium is installed outside Playwright.

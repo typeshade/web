@@ -6,17 +6,10 @@
 //                         the site's words for it (scripts/publish-examples.ts writes it)
 // /data/examples/<id>/    one example: its file, its emitted WGSL and GLSL, its page meta
 // /data/releases/         the releases the database records, newest first
-// /data/benchmarks/records/ POST: stores a consented, validated benchmark report privately in D1
-// /data/shares/           POST: stores a Playground link's page and fragment in D1 and answers
-//                         its short link
 // /data/shares/<id>/      one short link's page and fragment, its views and when it was made and
 //                         last opened; the Playground opens #share=<id> from it
 // /data/notice/           the notice over every page, or null (worker/migrations/0005)
-// /data/gallery/          GET: the approved gallery entries; POST: sends a share in, pending,
-//                         with a still of its canvas (worker/gallery.ts serves the gallery)
-// /data/issues/           GET: whether the issue dialog takes reports here; POST: opens one as
-//                         an issue on GitHub for a reader with no account there (worker/github.ts)
-// /data/issue-images/<n>  an image an issue shows, which the dialog sent with it
+// /data/gallery/          the approved gallery entries (worker/gallery.ts serves the gallery)
 // /s/<id>/                the short link: a redirect to the page with #share=<id>, counted
 // /guide/examples/<id>/   the built page where the build has one; otherwise, for an example
 // /ko/guide/examples/...  the current release has, the prebuilt template page filled in with
@@ -24,53 +17,26 @@
 // /gallery/, /playground/gallery/, and their Korean twins: a redirect to the gallery's own
 //                         address, gallery.typeshade.dev, which worker/gallery.ts serves
 //
+// The Worker only reads: it takes no share, submission, issue or benchmark record from a
+// visitor (docs/cloudflare.md, The Workers only read).
+//
 // A daily cron (wrangler.jsonc) deletes the shares nobody has opened for SHARE_TTL_DAYS.
 import {
-  GALLERY_AUTHOR_MAX,
-  GALLERY_TITLE_MAX,
   releaseKey,
   TEMPLATE_ID,
   type DataLocale,
   type ExampleRecord,
   type ReleaseIndex,
 } from '../src/lib/example-data.ts';
-import {
-  GALLERY_ORIGIN,
-  GALLERY_STILL_BYTES,
-  galleryStillKey,
-  galleryStillPath,
-} from '../src/lib/gallery-data.ts';
-import {
-  ISSUE_FILE_NAME,
-  ISSUE_FILES_MAX,
-  ISSUE_IMAGE_BYTES,
-  ISSUE_IMAGES_MAX,
-  ISSUE_LABEL,
-  ISSUE_PAGE,
-  ISSUE_PROGRAM_MAX,
-  ISSUE_REPOS,
-  ISSUE_TEXT_MAX,
-  ISSUE_TITLE_MAX,
-  isIssueRepo,
-  type IssueAnswer,
-  type IssueError,
-  type IssueField,
-  type IssueFile,
-  type IssueRepo,
-  type IssueStatus,
-} from '../src/lib/issue-data.ts';
-import { hasCredential, openIssue, type GitHubEnv } from './github.ts';
+import { GALLERY_ORIGIN, galleryStillPath } from '../src/lib/gallery-data.ts';
 import { listEntries } from './gallery-store.ts';
-import { benchmarkRequest, cleanupBenchmarks } from './benchmarks.ts';
+import { cleanupBenchmarks } from './benchmarks.ts';
 import { API_CATALOG_PATH, apiCatalog } from './api-catalog.ts';
 
-export interface Env extends GitHubEnv {
+export interface Env {
   readonly ASSETS: Fetcher;
   readonly DATA: R2Bucket;
   readonly DB: D1Database;
-  /** Cloudflare Turnstile's pair, where the dialog asks for a person before it opens an issue. */
-  readonly TURNSTILE_SITE_KEY?: string;
-  readonly TURNSTILE_SECRET_KEY?: string;
 }
 
 /** The current release's id, read from D1 at most once a minute per isolate. */
@@ -93,17 +59,9 @@ async function readJson<T>(env: Env, file: string): Promise<T | null> {
 
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 
-/** The pages a short link may open: the Playground and an example's page, in either language. */
-const SHARE_PATH = /^(\/ko)?\/(playground|guide\/examples\/[a-z0-9][a-z0-9-]*)\/$/;
-/** What the Playground writes (writeHash): `code=` and the options, in URL-safe characters. */
-const SHARE_FRAGMENT = /^code=[A-Za-z0-9._~%&=-]+$/;
-/** A deflated file of a few thousand lines, with room to spare. */
-const SHARE_MAX = 64 * 1024;
 const SHARE_ID = /^[A-Za-z0-9_-]{8,43}$/;
 /** A share nobody opens for this long is deleted, unless it was sent to the gallery. */
 const SHARE_TTL_DAYS = 365;
-/** Submissions one address may send in a day. */
-const GALLERY_DAILY_MAX = 5;
 /** Entries the gallery lists. */
 const GALLERY_LIST_MAX = 100;
 
@@ -121,7 +79,15 @@ function json(data: unknown, status = 200): Response {
 }
 
 async function api(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
-  if (url.pathname.startsWith('/data/benchmarks/')) return benchmarkRequest(request, env.DB);
+  if (request.method !== 'GET' && request.method !== 'HEAD')
+    return new Response(JSON.stringify({ error: 'read-only' }), {
+      status: 405,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        allow: 'GET, HEAD',
+        ...noStore,
+      },
+    });
   const parts = url.pathname.split('/').filter(Boolean); // ['data', 'examples', id?]
   if (parts[1] === 'examples' && parts.length === 2) {
     const index = await readJson<ReleaseIndex>(env, 'index.json');
@@ -132,14 +98,7 @@ async function api(request: Request, url: URL, env: Env, ctx: ExecutionContext):
     return record ? json(record) : json({ error: `no example '${parts[2]}'` }, 404);
   }
   if (parts[1] === 'notice' && parts.length === 2) return currentNotice(url, env, ctx);
-  if (parts[1] === 'gallery' && parts.length === 2) {
-    return request.method === 'POST' ? submitToGallery(request, url, env) : listGallery(env);
-  }
-  if (parts[1] === 'shares' && parts.length === 2) {
-    return request.method === 'POST'
-      ? createShare(request, url, env)
-      : json({ error: 'POST a page and a fragment' }, 405);
-  }
+  if (parts[1] === 'gallery' && parts.length === 2) return listGallery(env);
   if (parts[1] === 'shares' && parts.length === 3 && SHARE_ID.test(parts[2]!)) {
     const row = await env.DB.prepare(
       `SELECT id, path, fragment, views, created_at, last_opened_at FROM shares WHERE id = ?`,
@@ -167,10 +126,6 @@ async function api(request: Request, url: URL, env: Env, ctx: ExecutionContext):
       { headers: { 'content-type': 'application/json; charset=utf-8', ...noStore } },
     );
   }
-  if (parts[1] === 'issues' && parts.length === 2) {
-    if (request.method === 'POST') return createIssue(request, url, env);
-    return request.method === 'GET' ? issueStatus(url, env) : refuse('invalid', 405);
-  }
   if (parts[1] === 'issue-images' && parts.length === 3 && IMAGE_NAME.test(parts[2]!)) {
     return issueImage(parts[2]!, env);
   }
@@ -186,174 +141,23 @@ async function api(request: Request, url: URL, env: Env, ctx: ExecutionContext):
 
 const noStore = { 'cache-control': 'no-store' };
 
-/** The id of a share: the SHA-256 of what it opens, in base64url, cut to `length`. */
-async function shareId(target: string, length: number): Promise<string> {
-  const digest = new Uint8Array(
-    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(target)),
-  );
-  const b64 = btoa(String.fromCharCode(...digest))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-  return b64.slice(0, length);
-}
+/** The images the issues filed through the former issue dialog show, under issue-images/ in the
+ *  bucket, named by their content. The issues on GitHub link them here, so they stay readable. */
+const IMAGE_NAME = /^[A-Za-z0-9_-]{22}\.(?:png|jpg|gif|webp)$/;
 
-/** A request body read as JSON, or the response that refuses it: a request from another site,
- *  one larger than a share can be, or one that is not JSON. */
-async function readBody(
-  request: Request,
-  url: URL,
-  max = SHARE_MAX + 1024,
-): Promise<Record<string, unknown> | Response> {
-  const origin = request.headers.get('origin');
-  if (origin && origin !== url.origin) return json({ error: 'another site' }, 403);
-  const body = await request.text();
-  if (body.length > max) return json({ error: 'too large' }, 413);
-  try {
-    const value: unknown = JSON.parse(body);
-    if (value && typeof value === 'object') return value as Record<string, unknown>;
-  } catch {
-    // Falls through to the refusal below.
-  }
-  return json({ error: 'not JSON' }, 400);
-}
-
-/** The page and fragment a body names, or the response that refuses them. */
-function readShare(body: Record<string, unknown>): { path: string; fragment: string } | Response {
-  const { path, fragment } = body;
-  if (typeof path !== 'string' || !SHARE_PATH.test(path))
-    return json({ error: 'not a page a link can open' }, 400);
-  if (typeof fragment !== 'string' || !SHARE_FRAGMENT.test(fragment) || fragment.length > SHARE_MAX)
-    return json({ error: 'not a Playground fragment' }, 400);
-  return { path, fragment };
-}
-
-/** Stores a share, or finds the one already stored for the same page and fragment, and
- *  answers its id. Eight characters are 48 bits; a different share that already holds them
- *  takes a longer id. */
-async function storeShare(env: Env, path: string, fragment: string): Promise<string | null> {
-  const target = `${path}#${fragment}`;
-  for (const length of [8, 12, 16, 43]) {
-    const id = await shareId(target, length);
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO shares (id, path, fragment, created_at) VALUES (?, ?, ?, ?)`,
-    )
-      .bind(id, path, fragment, new Date().toISOString())
-      .run();
-    const row = await env.DB.prepare(`SELECT path, fragment FROM shares WHERE id = ?`)
-      .bind(id)
-      .first<{ path: string; fragment: string }>();
-    if (row?.path === path && row.fragment === fragment) return id;
-  }
-  return null;
-}
-
-const privateJson = (data: unknown, status = 200): Response =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', ...noStore },
+/** GET /data/issue-images/<name>: a picture an issue shows. Its name is its content, so it is
+ *  kept for a year and never looked up again. */
+async function issueImage(name: string, env: Env): Promise<Response> {
+  const object = await env.DATA.get(`issue-images/${name}`).catch(() => null);
+  if (!object) return json({ error: `no image '${name}'` }, 404);
+  return new Response(object.body, {
+    headers: {
+      'content-type': object.httpMetadata?.contentType ?? 'application/octet-stream',
+      'cache-control': 'public, max-age=31536000, immutable',
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': "default-src 'none'",
+    },
   });
-
-/** POST /data/shares/ with `{ path, fragment }`: the short link to that page and fragment. */
-async function createShare(request: Request, url: URL, env: Env): Promise<Response> {
-  const body = await readBody(request, url);
-  if (body instanceof Response) return body;
-  const share = readShare(body);
-  if (share instanceof Response) return share;
-  const id = await storeShare(env, share.path, share.fragment);
-  if (!id) return json({ error: 'no free id' }, 500);
-  return privateJson({ id, url: `${url.origin}/s/${id}/` });
-}
-
-/** A title or a name as the gallery shows it: one line, trimmed, no control characters, and
- *  at most `max` characters. Undefined when it is not a string or is too long. */
-function readLine(value: unknown, max: number): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  // eslint-disable-next-line no-control-regex
-  const line = value
-    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return [...line].length <= max ? line : undefined;
-}
-
-/** A submission's still: base64 of a WebP, PNG or JPEG, known by its first bytes, of at most
- *  GALLERY_STILL_BYTES. Undefined for anything else, which the submission goes in without. */
-function readStill(value: unknown): { bytes: Uint8Array; type: string } | undefined {
-  if (typeof value !== 'string' || value.length > Math.ceil(GALLERY_STILL_BYTES / 3) * 4)
-    return undefined;
-  let bytes: Uint8Array;
-  try {
-    const binary = atob(value);
-    bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  } catch {
-    return undefined;
-  }
-  const kind = IMAGE_KINDS.find(
-    (k) => k.ext !== 'gif' && k.magic.every(([at, byte]) => bytes[at] === byte),
-  );
-  return kind && bytes.length > 0 ? { bytes, type: kind.type } : undefined;
-}
-
-/** POST /data/gallery/ with `{ path, fragment, title, author, locale, still? }`: stores the
- *  share and queues it for the gallery as `pending`, with the still of its canvas where the
- *  Playground took one. The maintainer approves it (docs/cloudflare.md). A still is kept only
- *  for a submission that is still pending and has none, so nothing changes what an approved
- *  entry shows. */
-async function submitToGallery(request: Request, url: URL, env: Env): Promise<Response> {
-  const body = await readBody(request, url, SHARE_MAX + GALLERY_STILL_BYTES * 2);
-  if (body instanceof Response) return body;
-  const share = readShare(body);
-  if (share instanceof Response) return share;
-  const title = readLine(body.title, GALLERY_TITLE_MAX);
-  if (!title)
-    return json({ error: `a title of 1 to ${GALLERY_TITLE_MAX} characters is required` }, 400);
-  const author = readLine(body.author ?? '', GALLERY_AUTHOR_MAX);
-  if (author === undefined) return json({ error: 'the name is too long' }, 400);
-  const locale = body.locale === 'ko' ? 'ko' : 'en';
-  // The address, hashed, so one sender cannot flood the queue; the address is never stored.
-  const sender = await shareId(`sender:${request.headers.get('cf-connecting-ip') ?? ''}`, 16);
-  const since = new Date(Date.now() - 86_400_000).toISOString();
-  const recent = await env.DB.prepare(
-    `SELECT COUNT(*) AS n FROM submissions WHERE sender = ? AND created_at > ?`,
-  )
-    .bind(sender, since)
-    .first<{ n: number }>();
-  if ((recent?.n ?? 0) >= GALLERY_DAILY_MAX) return privateJson({ error: 'limit' }, 429);
-  const id = await storeShare(env, share.path, share.fragment);
-  if (!id) return json({ error: 'no free id' }, 500);
-  const { meta } = await env.DB.prepare(
-    `INSERT OR IGNORE INTO submissions (share_id, title, author, locale, sender, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(id, title, author, locale, sender, new Date().toISOString())
-    .run();
-  const still = readStill(body.still);
-  if (still) {
-    // The row is claimed before the object is written, so two senders of the same file
-    // cannot both write a still.
-    const { meta: claimed } = await env.DB.prepare(
-      `UPDATE submissions SET thumbnail = ?
-       WHERE share_id = ? AND status = 'pending' AND thumbnail IS NULL`,
-    )
-      .bind(still.type, id)
-      .run();
-    if (claimed.changes > 0) {
-      const stored = await env.DATA.put(galleryStillKey(id), still.bytes, {
-        httpMetadata: { contentType: still.type },
-      }).catch(() => null);
-      if (!stored)
-        await env.DB.prepare(`UPDATE submissions SET thumbnail = NULL WHERE share_id = ?`)
-          .bind(id)
-          .run();
-    }
-  }
-  if (meta.changes > 0) return privateJson({ id, status: 'pending' }, 201);
-  const row = await env.DB.prepare(`SELECT status FROM submissions WHERE share_id = ?`)
-    .bind(id)
-    .first<{ status: string }>();
-  return privateJson({ id, status: row?.status ?? 'pending' });
 }
 
 /** A notice's link: a path on the site or an https address, and nothing else. */
@@ -449,391 +253,6 @@ async function expireShares(env: Env): Promise<void> {
     .bind(cutoff)
     .run();
   console.log(`expired ${meta.changes} shares not opened since ${cutoff}`);
-}
-
-// The issue dialog (src/components/IssueDialog.astro, docs/cloudflare.md): a reader with no
-// GitHub account files an issue, and the Worker opens it with the credential it holds.
-
-/** The hosts that open issues: the site, and `wrangler dev`. */
-const ISSUE_HOSTS = new Set(['typeshade.dev', 'localhost', '127.0.0.1']);
-/** A pull request's preview version answers at workers.dev with the site's bindings and
- *  secrets. There the dialog runs as it does on the site, and the Worker checks each report
- *  and files nothing, so a reviewer can try it. */
-const isPreview = (url: URL): boolean => url.hostname.endsWith('.workers.dev');
-/** Issues the dialog opens in a day, from one address and from every reader together. Past
- *  either, the dialog asks the reader to try again the next day. */
-const ISSUES_PER_ADDRESS = 5;
-const ISSUES_PER_DAY = 20;
-const COMMIT = /^[0-9a-f]{7,40}$/;
-/** The images every issue shows, under /data/issue-images/ and issue-images/ in the bucket,
- *  named by their content so the same picture sent twice is one object. */
-const IMAGE_NAME = /^[A-Za-z0-9_-]{22}\.(?:png|jpg|gif|webp)$/;
-/** A request the dialog sends: every image at its largest, and room for the words. */
-const ISSUE_REQUEST_MAX = ISSUE_IMAGES_MAX * ISSUE_IMAGE_BYTES + 256 * 1024;
-
-/** The hosts of a local run, where the dialog opens without Turnstile so it can be tried. */
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
-
-/** Whether the Worker takes reports here: a host that opens issues and a credential, and on
- *  the site itself Turnstile too. Its issues are public the moment they are opened, with no
- *  one approving them first, so the site never takes one without a check for a person. */
-const issueOpen = (url: URL, env: Env): boolean =>
-  ISSUE_HOSTS.has(url.hostname) &&
-  hasCredential(env) &&
-  (challengeKey(env) !== undefined || LOCAL_HOSTS.has(url.hostname));
-
-const refuse = (error: IssueError, status: number): Response =>
-  privateJson({ error } satisfies IssueAnswer, status);
-
-/** Turnstile's site key, where the Worker holds both halves of the pair and checks for a
- *  person before it opens an issue. */
-const challengeKey = (env: Env): string | undefined =>
-  env.TURNSTILE_SITE_KEY?.trim() && env.TURNSTILE_SECRET_KEY?.trim()
-    ? env.TURNSTILE_SITE_KEY.trim()
-    : undefined;
-
-/** GET /data/issues/: the dialog asks first. Where this says no, a report link is followed to
- *  GitHub's own form. A preview has no Turnstile: the widget knows only the site's host. */
-function issueStatus(url: URL, env: Env): Response {
-  if (isPreview(url)) return privateJson({ open: true } satisfies IssueStatus);
-  const open = issueOpen(url, env);
-  const challenge = challengeKey(env);
-  return privateJson((open && challenge ? { open, challenge } : { open }) satisfies IssueStatus);
-}
-
-/** GET /data/issue-images/<name>: a picture an issue shows. Its name is its content, so it is
- *  kept for a year and never looked up again. */
-async function issueImage(name: string, env: Env): Promise<Response> {
-  const object = await env.DATA.get(`issue-images/${name}`).catch(() => null);
-  if (!object) return json({ error: `no image '${name}'` }, 404);
-  return new Response(object.body, {
-    headers: {
-      'content-type': object.httpMetadata?.contentType ?? 'application/octet-stream',
-      'cache-control': 'public, max-age=31536000, immutable',
-      'x-content-type-options': 'nosniff',
-      'content-security-policy': "default-src 'none'",
-    },
-  });
-}
-
-interface IssueImage {
-  readonly name: string;
-  readonly type: string;
-  readonly bytes: ArrayBuffer;
-}
-
-/** The kinds of image an issue takes, known by their first bytes, whatever the file says. */
-const IMAGE_KINDS: readonly {
-  readonly ext: string;
-  readonly type: string;
-  readonly magic: readonly (readonly [number, number])[];
-}[] = [
-  {
-    ext: 'png',
-    type: 'image/png',
-    magic: [
-      [0, 0x89],
-      [1, 0x50],
-      [2, 0x4e],
-      [3, 0x47],
-    ],
-  },
-  {
-    ext: 'jpg',
-    type: 'image/jpeg',
-    magic: [
-      [0, 0xff],
-      [1, 0xd8],
-      [2, 0xff],
-    ],
-  },
-  {
-    ext: 'gif',
-    type: 'image/gif',
-    magic: [
-      [0, 0x47],
-      [1, 0x49],
-      [2, 0x46],
-      [3, 0x38],
-    ],
-  },
-  // RIFF, then WEBP at byte 8.
-  {
-    ext: 'webp',
-    type: 'image/webp',
-    magic: [
-      [0, 0x52],
-      [1, 0x49],
-      [2, 0x46],
-      [3, 0x46],
-      [8, 0x57],
-      [9, 0x45],
-      [10, 0x42],
-      [11, 0x50],
-    ],
-  },
-];
-
-/** One uploaded file as an image the issue can show, or undefined for anything else. */
-async function readImage(file: File): Promise<IssueImage | undefined> {
-  if (file.size === 0 || file.size > ISSUE_IMAGE_BYTES) return undefined;
-  const bytes = await file.arrayBuffer();
-  const head = new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength));
-  const kind = IMAGE_KINDS.find((k) => k.magic.every(([at, byte]) => head[at] === byte));
-  if (!kind) return undefined;
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  const id = btoa(String.fromCharCode(...digest.slice(0, 17)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .slice(0, 22);
-  return { name: `${id}.${kind.ext}`, type: kind.type, bytes };
-}
-
-interface IssueDraft {
-  readonly repo: IssueRepo;
-  readonly title: string;
-  readonly text: string;
-  readonly page?: string;
-  readonly share?: string;
-  readonly files: readonly IssueFile[];
-  readonly images: readonly IssueImage[];
-  readonly compiler?: string;
-  readonly challenge: string;
-}
-
-/** The request as the dialog sends it; `invalid` or `image` for anything else. */
-async function readIssue(form: FormData): Promise<IssueDraft | IssueError> {
-  const field = (name: IssueField): string | undefined => {
-    const value = form.get(name);
-    return typeof value === 'string' ? value : undefined;
-  };
-  // The dialog hides this field from a person; a script that fills in every field fills it.
-  if (field('website')) return 'invalid';
-  const repo = field('repo');
-  if (!isIssueRepo(repo)) return 'invalid';
-  const title = (field('title') ?? '').replace(/\s+/g, ' ').trim();
-  const text = (field('text') ?? '').replace(/\r\n?/g, '\n').trim();
-  if (!title || title.length > ISSUE_TITLE_MAX || text.length > ISSUE_TEXT_MAX) return 'invalid';
-  const page = field('page');
-  const share = field('share');
-  const compiler = field('compiler');
-  if (page !== undefined && !ISSUE_PAGE.test(page)) return 'invalid';
-  if (share !== undefined && !SHARE_ID.test(share)) return 'invalid';
-  if (compiler !== undefined && !COMMIT.test(compiler)) return 'invalid';
-  const files: IssueFile[] = [];
-  const program = field('files');
-  if (program !== undefined) {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(program);
-    } catch {
-      return 'invalid';
-    }
-    if (!Array.isArray(parsed) || parsed.length > ISSUE_FILES_MAX) return 'invalid';
-    for (const file of parsed as unknown[]) {
-      const { name, text: source } = (file ?? {}) as { name?: unknown; text?: unknown };
-      if (typeof name !== 'string' || !ISSUE_FILE_NAME.test(name) || typeof source !== 'string')
-        return 'invalid';
-      files.push({ name, text: source });
-    }
-    if (files.reduce((size, file) => size + file.text.length, 0) > ISSUE_PROGRAM_MAX)
-      return 'invalid';
-  }
-  const uploads = form.getAll('image');
-  if (uploads.length > ISSUE_IMAGES_MAX) return 'image';
-  const images: IssueImage[] = [];
-  for (const upload of uploads) {
-    const image = typeof upload === 'string' ? undefined : await readImage(upload);
-    if (!image) return 'image';
-    if (!images.some((held) => held.name === image.name)) images.push(image);
-  }
-  return {
-    repo,
-    title,
-    text,
-    ...(page ? { page } : {}),
-    ...(share ? { share } : {}),
-    files,
-    images,
-    ...(compiler ? { compiler } : {}),
-    challenge: field('challenge') ?? '',
-  };
-}
-
-/** Whether Turnstile saw a person send this token. */
-async function passesChallenge(secret: string, token: string, address: string): Promise<boolean> {
-  if (!token) return false;
-  const form = new FormData();
-  form.append('secret', secret);
-  form.append('response', token);
-  if (address) form.append('remoteip', address);
-  const outcome = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST',
-    body: form,
-  })
-    .then((res) => res.json<{ success?: boolean }>())
-    .catch(() => undefined);
-  return outcome?.success === true;
-}
-
-/** The fence around a file: longer than any run of backticks in it, so the file cannot close
- *  its own block. */
-const fence = (text: string): string =>
-  '`'.repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map((m) => m[0].length + 1)));
-
-/** A mention outside code notifies the account it names, and the form speaks for nobody, so
- *  `@name` in the reader's words is set as code, the way a decorator reads in a shader file. */
-const quiet = (prose: string): string =>
-  prose.replace(/(^|[^\w`])@([A-Za-z0-9][\w-]*)/g, '$1`@$2`');
-
-/** The reader's words as the body's Markdown, mentions quieted outside code. A code fence left
- *  open is closed and an HTML comment is written out, so neither swallows the program under
- *  them. */
-function readerMarkdown(text: string): string {
-  const out: string[] = [];
-  let open: string | undefined;
-  for (const line of text.split('\n')) {
-    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
-    if (open) {
-      if (marker && marker[0] === open[0] && marker.length >= open.length && line.trim() === marker)
-        open = undefined;
-      out.push(line);
-    } else if (marker) {
-      open = marker;
-      out.push(line);
-    } else {
-      out.push(
-        line
-          .split(/(`+[^`]*`+)/)
-          .map((part, i) => (i % 2 === 1 ? part : quiet(part).replace(/<!--/g, '&lt;!--')))
-          .join(''),
-      );
-    }
-  }
-  if (open) out.push(open);
-  return out.join('\n');
-}
-
-/** The issue's body: where it came from, the reader's words and images, then the program. */
-function issueBody(draft: IssueDraft, origin: string, shared: boolean): string {
-  const lines = [
-    `> Filed through the issue dialog on ${origin}/ by a reader who is not signed in to GitHub.`,
-  ];
-  if (draft.page || draft.compiler) lines.push('>');
-  if (draft.page) lines.push(`> - Page: ${origin}${draft.page}`);
-  if (draft.compiler) lines.push(`> - Compiler: ${ISSUE_REPOS.compiler}@${draft.compiler}`);
-  if (draft.text) lines.push('', readerMarkdown(draft.text));
-  draft.images.forEach((image, i) =>
-    lines.push('', `![Image ${i + 1}](${origin}/data/issue-images/${image.name})`),
-  );
-  // A program too long to copy in comes as its link alone.
-  if (draft.files.length > 0 || shared) {
-    lines.push('', '### Program', '');
-    if (shared) lines.push(`The Playground opens it at ${origin}/s/${draft.share}/.`, '');
-    for (const file of draft.files) {
-      const mark = fence(file.text);
-      lines.push(`\`${file.name}\``, '', `${mark}ts`, file.text.replace(/\n$/, ''), mark, '');
-    }
-  }
-  return lines.join('\n').trimEnd();
-}
-
-/** POST /data/issues/: opens the issue the dialog describes, once. */
-async function createIssue(request: Request, url: URL, env: Env): Promise<Response> {
-  const preview = isPreview(url);
-  if (!preview && !issueOpen(url, env)) return refuse('closed', 503);
-  if (request.headers.get('origin') !== url.origin) return refuse('invalid', 403);
-  if (Number(request.headers.get('content-length') ?? 0) > ISSUE_REQUEST_MAX)
-    return refuse('image', 413);
-  const form = await request.formData().catch(() => undefined);
-  if (!form) return refuse('invalid', 400);
-  const draft = await readIssue(form);
-  if (typeof draft === 'string') return refuse(draft, 400);
-  // A preview stops here: no row, no image, and nothing against the site's limits.
-  if (preview) return privateJson({ preview: true } satisfies IssueAnswer);
-
-  // The same issue sent twice, a second click or a retry, is the one issue.
-  const repo = ISSUE_REPOS[draft.repo];
-  const id = await shareId(
-    JSON.stringify([
-      repo,
-      draft.title,
-      draft.text,
-      draft.page ?? '',
-      draft.share ?? '',
-      draft.images.map((image) => image.name),
-    ]),
-    43,
-  );
-  const held = await env.DB.prepare(`SELECT number, url, created_at FROM issues WHERE id = ?`)
-    .bind(id)
-    .first<{ number: number | null; url: string | null; created_at: string }>();
-  if (held && held.number !== null && held.url !== null)
-    return privateJson({ number: held.number, url: held.url } satisfies IssueAnswer);
-  // A row with no number is a request still waiting on GitHub, or one that died before it
-  // could clear its row.
-  if (held) {
-    if (Date.parse(held.created_at) > Date.now() - 60_000) return refuse('limit', 429);
-    await env.DB.prepare(`DELETE FROM issues WHERE id = ? AND number IS NULL`).bind(id).run();
-  }
-
-  // The address, hashed, as the gallery counts its senders; the address is never stored.
-  const address = request.headers.get('cf-connecting-ip') ?? '';
-  const sender = await shareId(`sender:${address}`, 16);
-  const since = new Date(Date.now() - 86_400_000).toISOString();
-  const today = await env.DB.prepare(
-    `SELECT COUNT(*) AS total, COALESCE(SUM(sender = ?), 0) AS mine
-     FROM issues WHERE created_at > ?`,
-  )
-    .bind(sender, since)
-    .first<{ total: number; mine: number }>();
-  if ((today?.mine ?? 0) >= ISSUES_PER_ADDRESS || (today?.total ?? 0) >= ISSUES_PER_DAY)
-    return refuse('limit', 429);
-  const secret = challengeKey(env) && env.TURNSTILE_SECRET_KEY?.trim();
-  if (secret && !(await passesChallenge(secret, draft.challenge, address)))
-    return refuse('challenge', 403);
-  // The program's short link, where the share is one the Worker holds. The issue keeps it
-  // from the cron that expires the shares nobody opens.
-  const shared = draft.share
-    ? (await env.DB.prepare(`SELECT id FROM shares WHERE id = ?`).bind(draft.share).first()) !==
-      null
-    : false;
-  const claim = await env.DB.prepare(
-    `INSERT OR IGNORE INTO issues (id, repo, share_id, sender, created_at) VALUES (?, ?, ?, ?, ?)`,
-  )
-    .bind(id, repo, shared ? draft.share : null, sender, new Date().toISOString())
-    .run();
-  if (claim.meta.changes === 0) return refuse('limit', 429);
-  const stored: string[] = [];
-  try {
-    // The images go in first, so the issue never shows one that is not there yet. An image
-    // an earlier issue already stored is left as it is.
-    for (const image of draft.images) {
-      const key = `issue-images/${image.name}`;
-      if (await env.DATA.head(key)) continue;
-      await env.DATA.put(key, image.bytes, { httpMetadata: { contentType: image.type } });
-      stored.push(key);
-    }
-    const opened = await openIssue(env, repo, {
-      title: draft.title,
-      body: issueBody(draft, url.origin, shared),
-      labels: [ISSUE_LABEL],
-    });
-    await env.DB.prepare(`UPDATE issues SET number = ?, url = ? WHERE id = ?`)
-      .bind(opened.number, opened.url, id)
-      .run();
-    console.log(`the dialog opened ${repo}#${opened.number}`);
-    return privateJson(opened satisfies IssueAnswer, 201);
-  } catch (error) {
-    console.error(`the dialog's issue in ${repo} was not opened: ${String(error)}`);
-    // No issue shows the images this request stored, so they go too.
-    await Promise.all(stored.map((key) => env.DATA.delete(key).catch(() => undefined)));
-    await env.DB.prepare(`DELETE FROM issues WHERE id = ?`)
-      .bind(id)
-      .run()
-      .catch(() => undefined);
-    return refuse('github', 502);
-  }
 }
 
 const escapeHtml = (text: string): string =>

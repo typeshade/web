@@ -252,7 +252,6 @@ export function main(uv: location<0, vec2>): vec4 {
     copied: t.copied,
     share: t.share,
     shared: t.shared,
-    submit: t.submit,
     emit: t.emit,
     workspace: w,
     errorsHref: localePath(locale, links.errors.href),

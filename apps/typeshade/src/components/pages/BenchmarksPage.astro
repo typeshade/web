@@ -2,7 +2,7 @@
 import Docs from '../../layouts/Docs.astro';
 import { copyFor, type Locale } from '../../i18n/index.ts';
 import { links } from '../../lib/links.ts';
-import { PROFILES, RETENTION_DAYS } from '../../lib/benchmarks/definitions.ts';
+import { PROFILES } from '../../lib/benchmarks/definitions.ts';
 import { regressionCatalog } from '../../lib/benchmarks/regression-contract.ts';
 import { REPORT_SECTIONS, REPORT_METRICS } from '../../lib/benchmarks/report.ts';
 interface Props { locale: Locale; }
@@ -28,10 +28,9 @@ const headings = [{ depth: 2, slug: 'run', text: c.runH }, { depth: 2, slug: 're
       </label>
     </fieldset>
     <div class="flex flex-wrap gap-3 mt-4">
-      <button type="button" data-run class="bench-button" aria-describedby="benchmark-submission">{c.run}</button>
+      <button type="button" data-run class="bench-button">{c.run}</button>
       <button type="button" data-stop class="bench-button" disabled>{c.stop}</button>
     </div>
-    <p id="benchmark-submission" data-submission-notice class="submission-notice text-ui text-text-2">{c.submissionNotice} <a href="#sharing">{c.submissionDetails}</a></p>
     <p data-status role="status" aria-live="polite">{c.idle}</p>
     <progress data-progress value="0" max="1" class="w-full" aria-label={c.progress} hidden></progress>
     <section data-device hidden>
@@ -69,13 +68,11 @@ const headings = [{ depth: 2, slug: 'run', text: c.runH }, { depth: 2, slug: 're
       </details>
     </div>
     <h2 id="sharing">{c.sharingH}</h2>
-    <p>{c.privacy}</p><p>{c.attribution}</p><p>{c.retention.replace('{days}', String(RETENTION_DAYS))}</p><p>{c.trust}</p>
+    <p>{c.privacy}</p><p>{c.attribution}</p>
     <details><summary>{c.inspect}</summary><pre data-record class="bench-record"></pre></details>
     <div class="flex flex-wrap gap-3 mt-4">
       <button type="button" data-download class="bench-button" disabled>{c.download}</button>
-      <button type="button" data-send class="bench-button" disabled>{c.send}</button>
     </div>
-    <p data-send-status role="status" aria-live="polite"></p>
     <template data-item-template>
       <li class="chart-row">
         <div class="chart-heading"><strong data-name></strong><span data-change></span></div>
@@ -96,7 +93,6 @@ const headings = [{ depth: 2, slug: 'run', text: c.runH }, { depth: 2, slug: 're
 <style>
   .bench-button { border: 1px solid var(--color-line-2); border-radius: .375rem; padding: .45rem 1rem; background: var(--color-surface-1); color: var(--color-text-1); font: inherit; cursor: pointer; }
   .bench-button[data-run], .bench-button[data-stop] { min-block-size: 44px; min-inline-size: 44px; }
-  .submission-notice { margin-block: .5rem 1rem; font-size: .875rem; }
   .bench-button:disabled { opacity: .5; cursor: default; }
   .bench-button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
   .bench-record { max-block-size: 24rem; overflow: auto; font-size: .75rem; }

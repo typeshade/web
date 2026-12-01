@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, parseRange } from './worker.mjs';
+import worker, { handle, parseRange } from './worker.mjs';
 import {
   RESULT_FILE_MAX_BYTES,
   RESULT_FILE_PART_BYTES,
@@ -19,7 +19,6 @@ import {
   sparsePerformanceRecord,
 } from './src/lib/run-record.ts';
 import { PROBE_RECORD_FORMAT, probeRecordProblem } from './src/lib/probe-record.ts';
-import { planFiles, postRecord, putFiles } from './src/lib/send-record.ts';
 import { olderRecord, sampleRecord } from './record-fixture.mjs';
 import { initializationFailureRecord } from './src/lib/initialization-failure.ts';
 
@@ -45,12 +44,18 @@ function fakeKv() {
   };
 }
 
-const post = (body, headers = {}) =>
-  new Request('https://cv.typeshade.dev/api/records', {
-    method: 'POST',
-    headers: { origin: 'https://cv.typeshade.dev', 'cf-connecting-ip': '203.0.113.7', ...headers },
-    body: typeof body === 'string' ? body : JSON.stringify(body),
+/** A record id as the collector made them: the receipt time and eight hex digits. */
+const ID = '20261020023720327-0a1b2c3d';
+
+/** Put a record into the fake KV as the collector stored it before 2026-12-01. */
+function seed(kv, record, id = ID, metadata = null) {
+  const receivedAt = '2026-10-20T02:37:20.327Z';
+  kv.store.set('record/' + id, {
+    value: JSON.stringify({ ...record, server: { id, receivedAt, country: null, colo: null } }),
+    metadata,
   });
+  return id;
+}
 
 test('the validator accepts the sample record and names the first broken field', () => {
   assert.equal(runRecordProblem(sampleRecord()), undefined);
@@ -712,35 +717,22 @@ test('the v5 record carries the dense block, which v3 and v4 cannot carry', () =
   assert.equal(denseLine(undefined), undefined);
 });
 
-test('POST stores a valid record with server fields and metadata; reads need the token', async () => {
+test('reads need the token and return the stored records and their metadata', async () => {
   const RECORDS = fakeKv(),
     env = { RECORDS, RECORDS_READ_TOKEN: 'secret' };
-  const created = await handle(post(sampleRecord()), env);
-  assert.equal(created.status, 201);
-  const { id } = await created.json();
-  assert.match(id, /^[0-9]{17}-[0-9a-f]{8}$/);
-  const stored = JSON.parse(RECORDS.store.get('record/' + id).value);
-  assert.equal(stored.server.id, id);
-  assert.equal(stored.input.name, 'Pexels pyramid sample');
-  assert.equal(RECORDS.store.get('record/' + id).metadata.registered, 8);
-  assert.equal(RECORDS.store.get('record/' + id).metadata.budgetMs, 250);
-  assert.equal(RECORDS.store.get('record/' + id).metadata.longestChunkMs, 212);
-  assert.equal(RECORDS.store.get('record/' + id).metadata.longestTaskMs, 2851);
-  assert.equal(RECORDS.store.get('record/' + id).metadata.longestGapMs, 2854);
-  assert.equal(RECORDS.store.get('record/' + id).metadata.gpuMs, 866);
-  // A v5 record with the dense block (`docs/dense-mvs.md` 5.3) is stored whole.
-  const denseStore = fakeKv();
-  const withDense = await handle(post(sampleRecord({ dense: denseRecord(denseResult) })), {
-    RECORDS: denseStore,
+  const id = seed(RECORDS, sampleRecord(), ID, { registered: 8, totalMs: 2412 });
+  const probeId = seed(RECORDS, sampleProbeRecord(), '20261020023720328-00000000', {
+    kind: 'probe',
   });
-  assert.equal(withDense.status, 201);
-  const denseId = (await withDense.json()).id;
-  assert.equal(JSON.parse(denseStore.store.get('record/' + denseId).value).dense.points, 123456);
-  assert.equal(denseStore.store.get('record/' + denseId).metadata.denseStatus, 'completed');
-  assert.equal(denseStore.store.get('record/' + denseId).metadata.densePoints, 123456);
-  assert.equal(RECORDS.store.get('record/' + id).metadata.denseStatus, null);
   const anonymous = await handle(new Request('https://cv.typeshade.dev/api/records'), env);
   assert.equal(anonymous.status, 401);
+  const wrong = await handle(
+    new Request('https://cv.typeshade.dev/api/records', {
+      headers: { authorization: 'Bearer wrong' },
+    }),
+    env,
+  );
+  assert.equal(wrong.status, 401);
   const listed = await handle(
     new Request('https://cv.typeshade.dev/api/records?limit=10', {
       headers: { authorization: 'Bearer secret' },
@@ -749,9 +741,11 @@ test('POST stores a valid record with server fields and metadata; reads need the
   );
   assert.equal(listed.status, 200);
   const page = await listed.json();
-  assert.equal(page.records.length, 1);
-  assert.equal(page.records[0].id, id);
-  assert.equal(page.records[0].totalMs, 2412);
+  assert.deepEqual(page.records, [
+    { id, registered: 8, totalMs: 2412 },
+    { id: probeId, kind: 'probe' },
+  ]);
+  assert.equal(page.cursor, null);
   const single = await handle(
     new Request('https://cv.typeshade.dev/api/records/' + id + '/', {
       headers: { authorization: 'Bearer secret' },
@@ -759,57 +753,70 @@ test('POST stores a valid record with server fields and metadata; reads need the
     env,
   );
   assert.equal(single.status, 200);
-  assert.equal((await single.json()).server.id, id);
-  const missing = await handle(
-    new Request('https://cv.typeshade.dev/api/records/20260101000000000-00000000', {
+  const stored = await single.json();
+  assert.equal(stored.server.id, id);
+  assert.equal(stored.input.name, 'Pexels pyramid sample');
+  for (const missing of ['20260101000000000-00000000', '../x']) {
+    const response = await handle(
+      new Request('https://cv.typeshade.dev/api/records/' + missing, {
+        headers: { authorization: 'Bearer secret' },
+      }),
+      env,
+    );
+    assert.equal(response.status, 404);
+  }
+  const unconfigured = await handle(
+    new Request('https://cv.typeshade.dev/api/records', {
       headers: { authorization: 'Bearer secret' },
     }),
-    env,
+    { RECORDS_READ_TOKEN: 'secret' },
   );
-  assert.equal(missing.status, 404);
-  // A v3 record from a page loaded before v4 is still stored, without the chunk metadata.
-  const {
-    chunks: _chunks,
-    budgetMs: _budget,
-    mainThread: _main,
-    ...v3Timing
-  } = olderRecord('typecv-run-record-v3').timing;
-  const old = await handle(post(olderRecord('typecv-run-record-v3', { timing: v3Timing })), env);
-  assert.equal(old.status, 201);
-  const oldMeta = RECORDS.store.get('record/' + (await old.json()).id).metadata;
-  assert.equal(oldMeta.budgetMs, null);
-  assert.equal(oldMeta.longestChunkMs, null);
-  assert.equal(oldMeta.longestTaskMs, null);
-  assert.equal(oldMeta.longestGapMs, null);
-  assert.equal(oldMeta.gpuMs, null);
+  assert.equal(unconfigured.status, 503);
 });
 
-test('POST rejects foreign origins, oversized bodies, invalid records and rate abuse', async () => {
+test('the collector accepts no records or files since 2026-12-01', async () => {
   const RECORDS = fakeKv(),
-    env = { RECORDS };
+    RECORD_FILES = fakeR2(),
+    env = { RECORDS, RECORD_FILES, RECORDS_READ_TOKEN: 'secret' };
+  const id = seed(RECORDS, sampleRecord());
+  const headers = { origin: 'https://cv.typeshade.dev', 'content-type': 'application/json' };
+  const body = JSON.stringify(sampleRecord());
+  // The list route and the file routes exist, so another method is a 405, as before.
+  for (const path of ['/api/records', '/api/records/']) {
+    const response = await handle(
+      new Request('https://cv.typeshade.dev' + path, { method: 'POST', headers, body }),
+      env,
+    );
+    assert.equal(response.status, 405);
+    assert.deepEqual(await response.json(), { error: 'method' });
+  }
+  for (const method of ['PUT', 'DELETE']) {
+    const response = await handle(
+      new Request(`https://cv.typeshade.dev/api/records/${id}/files/typecv-reconstruction.json`, {
+        method,
+        headers,
+        ...(method === 'PUT' ? { body: '{"a":1}' } : {}),
+      }),
+      env,
+    );
+    assert.equal(response.status, 405);
+  }
   assert.equal(
-    (await handle(post(sampleRecord(), { origin: 'https://evil.example' }), env)).status,
-    403,
-  );
-  assert.equal((await handle(post('x'.repeat(256 * 1024 + 1)), env)).status, 413);
-  assert.equal((await handle(post('{'), env)).status, 400);
-  const invalid = await handle(post(sampleRecord({ result: null })), env);
-  assert.equal(invalid.status, 400);
-  assert.equal((await invalid.json()).field, 'result');
-  for (let i = 0; i < 30; i++) assert.equal((await handle(post(sampleRecord()), env)).status, 201);
-  assert.equal((await handle(post(sampleRecord()), env)).status, 429);
-  assert.equal(
-    (await handle(post(sampleRecord(), { 'cf-connecting-ip': '198.51.100.1' }), env)).status,
-    201,
-  );
-  assert.equal(
-    (await handle(new Request('https://cv.typeshade.dev/api/records', { method: 'DELETE' }), env))
-      .status,
+    (
+      await handle(
+        new Request(`https://cv.typeshade.dev/api/records/${id}/`, { method: 'DELETE' }),
+        env,
+      )
+    ).status,
     405,
   );
-  assert.equal((await handle(new Request('https://cv.typeshade.dev/api/other'), env)).status, 404);
-  const unconfigured = await handle(post(sampleRecord()), {});
-  assert.equal(unconfigured.status, 503);
+  // The page no longer asks for the file store, and there is no sign-in route.
+  for (const path of ['/api/config/', '/api/session/', '/api/other'])
+    assert.equal((await handle(new Request('https://cv.typeshade.dev' + path), env)).status, 404);
+  assert.deepEqual([...RECORDS.store.keys()], ['record/' + id]);
+  assert.equal(RECORD_FILES.store.size, 0);
+  // The Worker entry is the same router.
+  assert.equal(worker.fetch, handle);
 });
 
 test('other paths fall through to the static assets binding', async () => {
@@ -826,19 +833,16 @@ test('other paths fall through to the static assets binding', async () => {
 
 test('the host adds a trailing slash to every path; both spellings reach the same route', async () => {
   const env = { RECORDS: fakeKv(), RECORDS_READ_TOKEN: 'secret' };
-  const slashed = await handle(
-    new Request('https://cv.typeshade.dev/api/records/', post(sampleRecord())),
-    env,
-  );
-  assert.equal(slashed.status, 201);
-  const { id } = await slashed.json();
-  const one = await handle(
-    new Request('https://cv.typeshade.dev/api/records/' + id + '/', {
-      headers: { authorization: 'Bearer secret' },
-    }),
-    env,
-  );
-  assert.equal(one.status, 200);
+  const id = seed(env.RECORDS, sampleRecord());
+  for (const path of ['/api/records/' + id, '/api/records/' + id + '/']) {
+    const one = await handle(
+      new Request('https://cv.typeshade.dev' + path, {
+        headers: { authorization: 'Bearer secret' },
+      }),
+      env,
+    );
+    assert.equal(one.status, 200);
+  }
   const other = await handle(new Request('https://cv.typeshade.dev/api/other/'), env);
   assert.equal(other.status, 404);
 });
@@ -1037,63 +1041,6 @@ test('the probe validator accepts the probe record and names the first broken fi
   assert.equal(probeRecordProblem(sampleRecord()), 'format');
 });
 
-test('POST stores a probe record with probe metadata and rejects a malformed one', async () => {
-  const RECORDS = fakeKv(),
-    env = { RECORDS, RECORDS_READ_TOKEN: 'secret' };
-  const created = await handle(post(sampleProbeRecord()), env);
-  assert.equal(created.status, 201);
-  const { id, receivedAt } = await created.json();
-  const entry = RECORDS.store.get('record/' + id);
-  assert.equal(JSON.parse(entry.value).server.id, id);
-  assert.equal(JSON.parse(entry.value).bisection.hangingTracks[0].index, 200);
-  assert.deepEqual(entry.metadata, {
-    receivedAt,
-    kind: 'probe',
-    gpu: 'blackwell',
-    fp64Flavor: 'float',
-    boundedSubmissions: false,
-    variants: ['lost'],
-    steps: 3,
-    hangingTracks: 1,
-    hanging: [200],
-    aborted: false,
-  });
-  const abortedRecord = sampleProbeRecord({
-    adapter: null,
-    bisection: null,
-    aborted: 'No WebGPU device opened at step 2: Error: no adapter',
-    resume: '?tracks=0-1671',
-  });
-  const aborted = await handle(post(abortedRecord), env);
-  assert.equal(aborted.status, 201);
-  const abortedMeta = RECORDS.store.get('record/' + (await aborted.json()).id).metadata;
-  assert.equal(abortedMeta.gpu, '');
-  assert.equal(abortedMeta.hangingTracks, 0);
-  assert.deepEqual(abortedMeta.hanging, []);
-  assert.equal(abortedMeta.aborted, true);
-  const listed = await (
-    await handle(
-      new Request('https://cv.typeshade.dev/api/records?limit=10', {
-        headers: { authorization: 'Bearer secret' },
-      }),
-      env,
-    )
-  ).json();
-  assert.deepEqual(
-    listed.records.map((record) => record.kind),
-    ['probe', 'probe'],
-  );
-  const malformed = await handle(post(sampleProbeRecord({ steps: null })), env);
-  assert.equal(malformed.status, 400);
-  assert.deepEqual(await malformed.json(), { error: 'invalid record', field: 'steps' });
-  // The run records keep their own validation and metadata.
-  const run = await handle(post(sampleRecord()), env);
-  assert.equal(run.status, 201);
-  const runMeta = RECORDS.store.get('record/' + (await run.json()).id).metadata;
-  assert.equal(runMeta.kind, undefined);
-  assert.equal(runMeta.registered, 8);
-});
-
 /** An in-memory R2 bucket with the subset of the binding the Worker uses for result files. */
 function fakeR2() {
   const store = new Map();
@@ -1120,241 +1067,8 @@ function fakeR2() {
 
 const ORIGIN = 'https://cv.typeshade.dev';
 const bytesOf = (text) => new TextEncoder().encode(text);
-const put = (id, name, body, headers = {}) =>
-  new Request(`${ORIGIN}/api/records/${id}/files/${name}`, {
-    method: 'PUT',
-    headers: { origin: ORIGIN, 'cf-connecting-ip': '203.0.113.9', ...headers },
-    body,
-  });
 const get = (path, token = 'secret') =>
   new Request(ORIGIN + path, token ? { headers: { authorization: 'Bearer ' + token } } : {});
-
-/** Post a record that declares the given files and return its id. */
-async function postWithFiles(env, files, headers = {}) {
-  const plan = await planFiles(files);
-  const response = await handle(post(sampleRecord({ files: plan.entries }), headers), env);
-  assert.equal(response.status, 201);
-  return { id: (await response.json()).id, plan };
-}
-
-async function withCollectorFetch(env, run) {
-  const original = globalThis.fetch;
-  globalThis.fetch = (input, init = {}) =>
-    handle(
-      new Request(new URL(input, ORIGIN), {
-        ...init,
-        headers: { origin: ORIGIN, ...(init.headers ?? {}) },
-      }),
-      env,
-    );
-  try {
-    return await run();
-  } finally {
-    globalThis.fetch = original;
-  }
-}
-
-test('unreadable blobs and failed export factories preserve the record and later files', async () => {
-  class UnreadableBlob extends Blob {
-    async arrayBuffer() {
-      throw new DOMException('Temporary blob bytes are unavailable', 'NotReadableError');
-    }
-  }
-  const plan = await planFiles(
-    (function* () {
-      yield { name: 'typecv-depths-c000-0000.tar.gz', data: new UnreadableBlob(['lost']) };
-      yield {
-        name: 'typecv-dense-c000.ply',
-        data: () => {
-          throw Error('export unavailable');
-        },
-      };
-      yield { name: 'typecv-reconstruction-c000.json', data: async () => '{"a":1}' };
-      yield { name: 'typecv-mesh-c000.ply', data: new Uint8Array([1, 2, 3]) };
-    })(),
-  );
-  assert.equal(plan.entries[0].bytes, 4);
-  assert.equal(plan.entries[0].sha256, undefined);
-  assert.match(plan.entries[0].skipped, /NotReadableError/);
-  assert.equal(plan.entries[1].bytes, undefined);
-  assert.equal(plan.entries[1].sha256, undefined);
-  assert.equal(runRecordProblem(sampleRecord({ files: plan.entries })), undefined);
-  const env = { RECORDS: fakeKv(), RECORD_FILES: fakeR2() };
-  await withCollectorFetch(env, async () => {
-    const state = await postRecord(sampleRecord(), false, plan);
-    assert.equal(state.status, 'sent');
-    assert.deepEqual(state.files.stored, [
-      'typecv-reconstruction-c000.json',
-      'typecv-mesh-c000.ply',
-    ]);
-    assert.deepEqual(
-      state.files.failed.map((f) => f.name),
-      ['typecv-depths-c000-0000.tar.gz', 'typecv-dense-c000.ply'],
-    );
-    const record = JSON.parse(env.RECORDS.store.get('record/' + state.id).value);
-    assert.match(record.files[0].skipped, /NotReadableError/);
-    assert.equal(record.files[0].sha256, undefined);
-    assert.equal(record.files[1].bytes, undefined);
-    assert.equal(
-      (await handle(put(state.id, plan.entries[0].name, bytesOf('lost')), env)).status,
-      400,
-    );
-  });
-});
-
-test('large lazy Blob exports hash bounded slices and regenerate once per upload attempt', async () => {
-  const source = new Uint8Array(RESULT_FILE_MAX_BYTES + 7);
-  for (let i = 0; i < source.length; i += 8191) source[i] = (i * 17 + 3) & 255;
-  let calls = 0,
-    wholeReads = 0;
-  const slices = [];
-  class BoundedBlob extends Blob {
-    async arrayBuffer() {
-      wholeReads++;
-      throw Error('Whole large Blob must not be materialized');
-    }
-    slice(start, end, type) {
-      slices.push(end - start);
-      assert.ok(end - start <= RESULT_FILE_PART_BYTES);
-      return super.slice(start, end, type);
-    }
-  }
-  const plan = await planFiles([
-    {
-      name: 'typecv-dense-c003.ply',
-      data: () => {
-        calls++;
-        return new BoundedBlob([source]);
-      },
-    },
-  ]);
-  assert.equal(calls, 1);
-  assert.equal(wholeReads, 0);
-  assert.equal(plan.entries.length, 4);
-  assert.equal(runRecordProblem(sampleRecord({ files: plan.entries })), undefined);
-  const env = { RECORDS: fakeKv(), RECORD_FILES: fakeR2() };
-  await withCollectorFetch(env, async () => {
-    const state = await postRecord(sampleRecord(), false, plan);
-    assert.equal(state.status, 'sent');
-    assert.equal(state.files.failed.length, 0);
-    assert.equal(state.files.stored.length, 4);
-    assert.equal(calls, 2);
-    for (const entry of plan.entries) {
-      const bytes = env.RECORD_FILES.store.get(`records/${state.id}/${entry.name}`);
-      assert.deepEqual(bytes, source.subarray(entry.part.offset, entry.part.offset + entry.bytes));
-    }
-    const retry = await putFiles(state.id, plan);
-    assert.equal(retry.failed.length, 0);
-    assert.equal(retry.stored.length, 4);
-    assert.equal(calls, 3, 'the previous attempt released the one cached original');
-  });
-  assert.equal(wholeReads, 0);
-  assert.ok(slices.length >= 12);
-});
-
-test('an upload-time Blob read failure is isolated and its declared file can be retried', async () => {
-  let reads = 0;
-  class RecoveringBlob extends Blob {
-    async arrayBuffer() {
-      if (++reads === 2) throw new DOMException('read interrupted', 'NotReadableError');
-      return super.arrayBuffer();
-    }
-  }
-  const plan = await planFiles([
-    { name: 'typecv-dense.ply', data: new RecoveringBlob(['cloud']) },
-    { name: 'typecv-mesh.ply', data: 'mesh' },
-  ]);
-  const env = { RECORDS: fakeKv(), RECORD_FILES: fakeR2() };
-  await withCollectorFetch(env, async () => {
-    const state = await postRecord(sampleRecord(), false, plan);
-    assert.equal(state.status, 'sent');
-    assert.deepEqual(state.files.stored, ['typecv-mesh.ply']);
-    assert.equal(state.files.failed[0].name, 'typecv-dense.ply');
-    assert.match(state.files.failed[0].reason, /NotReadableError/);
-    assert.equal((await putFiles(state.id, plan)).failed.length, 0);
-    assert.equal(env.RECORD_FILES.store.size, 2);
-  });
-});
-
-test('a lost multipart slice is explicit while later parts and files still upload', async () => {
-  class LostSlice extends Blob {
-    async arrayBuffer() {
-      throw new DOMException('lost middle slice', 'NotReadableError');
-    }
-  }
-  class PartiallyReadable extends Blob {
-    slice(start, end, type) {
-      const part = super.slice(start, end, type);
-      return start === RESULT_FILE_PART_BYTES ? new LostSlice([part]) : part;
-    }
-  }
-  const plan = await planFiles([
-    {
-      name: 'typecv-dense-c000.ply',
-      data: new PartiallyReadable([new Uint8Array(RESULT_FILE_MAX_BYTES + 1)]),
-    },
-    { name: 'typecv-reconstruction-c001.json', data: 'later component' },
-  ]);
-  assert.equal(plan.entries.length, 5);
-  assert.equal(plan.entries[1].bytes, RESULT_FILE_PART_BYTES);
-  assert.equal(plan.entries[1].sha256, undefined);
-  assert.match(plan.entries[1].skipped, /lost middle slice/);
-  assert.equal(runRecordProblem(sampleRecord({ files: plan.entries })), undefined);
-  const env = { RECORDS: fakeKv(), RECORD_FILES: fakeR2() };
-  await withCollectorFetch(env, async () => {
-    const state = await postRecord(sampleRecord(), false, plan);
-    assert.equal(state.status, 'sent');
-    assert.equal(state.files.stored.length, 4);
-    assert.deepEqual(
-      state.files.failed.map((entry) => entry.name),
-      ['typecv-dense-c000.ply.part-0001'],
-    );
-    assert.ok(state.files.stored.includes('typecv-reconstruction-c001.json'));
-    assert.equal(
-      (await handle(put(state.id, 'typecv-dense-c000.ply.part-0001', new Uint8Array(1)), env))
-        .status,
-      400,
-    );
-  });
-});
-
-test('known size and attachment-count limits are explicit without reading oversized Blobs', async () => {
-  let reads = 0;
-  class TooLargeBlob extends Blob {
-    get size() {
-      return 5 * 1024 ** 3;
-    }
-    async arrayBuffer() {
-      reads++;
-      throw Error('must not read');
-    }
-    slice() {
-      reads++;
-      throw Error('must not slice');
-    }
-  }
-  const plan = await planFiles([
-    { name: 'typecv-dense.ply', data: new TooLargeBlob() },
-    { name: 'typecv-mesh.ply', data: 'healthy' },
-  ]);
-  assert.equal(reads, 0);
-  assert.match(plan.entries[0].skipped, /4 GiB/);
-  assert.equal(plan.entries[0].sha256, undefined);
-  assert.deepEqual(
-    plan.uploads.map((f) => f.name),
-    ['typecv-mesh.ply'],
-  );
-  assert.equal(runRecordProblem(sampleRecord({ files: plan.entries })), undefined);
-  const many = await planFiles(
-    Array.from({ length: 1025 }, (_, i) => ({
-      name: `typecv-depths-c000-${String(i).padStart(4, '0')}.tar.gz`,
-      data: '',
-    })),
-  );
-  assert.equal(many.entries.length, 1024);
-  assert.match(many.entries.at(-1).skipped, /count limit.*further files/i);
-  assert.equal(runRecordProblem(sampleRecord({ files: many.entries })), undefined);
-});
 
 test('multipart metadata requires canonical complete ordered coverage and real healthy digests', () => {
   const total = RESULT_FILE_MAX_BYTES + 1,
@@ -1411,8 +1125,8 @@ test('multipart metadata requires canonical complete ordered coverage and real h
   );
 });
 
-test('the collector rejects malformed multipart ranges and healthy entries without digests', async () => {
-  const env = { RECORDS: fakeKv(), RECORD_FILES: fakeR2() };
+
+test('the validator rejects malformed multipart ranges and healthy entries without digests', () => {
   for (const files of [
     [{ name: 'typecv-dense.ply', bytes: 1 }],
     [
@@ -1424,32 +1138,27 @@ test('the collector rejects malformed multipart ranges and healthy entries witho
       },
     ],
     [{ name: 'typecv-dense.ply.part-0000', bytes: 1, skipped: 'unreadable' }],
-  ]) {
-    const response = await handle(post(sampleRecord({ files })), env);
-    assert.equal(response.status, 400);
-    assert.equal((await response.json()).field, 'files');
-  }
-  assert.equal(env.RECORD_FILES.store.size, 0);
+  ])
+    assert.equal(runRecordProblem(sampleRecord({ files })), 'files');
 });
 
-test('an oversized attachment manifest still stores the run with an explicit preparation failure', async () => {
+test('the validator takes a preparation failure in place of an oversized manifest', () => {
   const entries = Array.from({ length: 1024 }, (_, i) => ({
     name: `typecv-depths-c000-${String(i).padStart(4, '0')}.tar.gz`,
     skipped: 'u'.repeat(200),
   }));
   assert.equal(runRecordProblem(sampleRecord({ files: entries })), undefined);
-  const env = { RECORDS: fakeKv(), RECORD_FILES: fakeR2() };
-  await withCollectorFetch(env, async () => {
-    const state = await postRecord(sampleRecord(), false, { entries, uploads: [] });
-    assert.equal(state.status, 'sent');
-    assert.equal(state.files.stored.length, 0);
-    assert.equal(state.files.failed.length, 1024);
-    const stored = JSON.parse(env.RECORDS.store.get('record/' + state.id).value);
-    assert.equal(stored.files, undefined);
-    assert.equal(stored.filePreparationFailure.requested, 1024);
-    assert.match(stored.filePreparationFailure.reason, /manifest exceeds/);
-    assert.equal(runRecordProblem(stored), undefined);
-  });
+  assert.equal(
+    runRecordProblem(
+      sampleRecord({
+        filePreparationFailure: {
+          reason: 'Attachment manifest exceeds the 256 KiB record limit; attachments were not declared',
+          requested: 1024,
+        },
+      }),
+    ),
+    undefined,
+  );
   for (const filePreparationFailure of [
     { reason: '', requested: 1 },
     { reason: 'bad', requested: -1 },
@@ -1462,11 +1171,14 @@ test('an oversized attachment manifest still stores the run with an explicit pre
     );
 });
 
-test('the run record validator takes an optional files list and names a broken one', async () => {
-  const plan = await planFiles([{ name: 'typecv-reconstruction.json', data: '{"a":1}' }]);
-  assert.equal(runRecordProblem(sampleRecord({ files: plan.entries })), undefined);
+test('the run record validator takes an optional files list and names a broken one', () => {
+  const entry = {
+    name: 'typecv-reconstruction.json',
+    bytes: 7,
+    sha256: '015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862',
+  };
+  assert.equal(runRecordProblem(sampleRecord({ files: [entry] })), undefined);
   assert.equal(runRecordProblem(sampleRecord()), undefined);
-  const [entry] = plan.entries;
   for (const bad of [
     'x',
     [{ ...entry, name: 'evil.txt' }],
@@ -1478,58 +1190,17 @@ test('the run record validator takes an optional files list and names a broken o
     assert.equal(runRecordProblem(sampleRecord({ files: bad })), 'files');
 });
 
-test('the upload plan declares hashes and ordered bounded parts for a large file', async () => {
-  const plan = await planFiles([
-    { name: 'typecv-reconstruction.json', data: 'abc' },
-    { name: 'typecv-dense.ply', data: new Uint8Array(RESULT_FILE_MAX_BYTES + 1) },
-  ]);
-  assert.equal(plan.entries[0].bytes, 3);
-  assert.equal(
-    plan.entries[0].sha256,
-    'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
-  );
-  assert.equal(plan.entries[0].skipped, undefined);
-  const parts = plan.entries.slice(1);
-  assert.equal(parts.length, 4);
-  for (const [index, entry] of parts.entries()) {
-    assert.equal(entry.name, `typecv-dense.ply.part-${String(index).padStart(4, '0')}`);
-    assert.deepEqual(entry.part, {
-      original: 'typecv-dense.ply',
-      totalBytes: RESULT_FILE_MAX_BYTES + 1,
-      offset: index * RESULT_FILE_PART_BYTES,
-    });
-    assert.ok(entry.bytes > 0 && entry.bytes <= RESULT_FILE_PART_BYTES);
-    assert.match(entry.sha256, /^[a-f0-9]{64}$/);
-  }
-  assert.equal(
-    parts.reduce((sum, part) => sum + part.bytes, 0),
-    RESULT_FILE_MAX_BYTES + 1,
-  );
-  assert.equal(runRecordProblem(sampleRecord({ files: plan.entries })), undefined);
-  assert.deepEqual(
-    plan.uploads.map((upload) => upload.name),
-    ['typecv-reconstruction.json', ...parts.map((part) => part.name)],
-  );
-});
-
-test('PUT stores a declared file; the token reads the list and the bytes', async () => {
-  const env = {
-    RECORDS: fakeKv(),
-    RECORD_FILES: fakeR2(),
-    RECORDS_READ_TOKEN: 'secret',
-  };
-  const { id } = await postWithFiles(env, [
-    { name: 'typecv-reconstruction.json', data: '{"a":1}' },
-    { name: 'typecv-mesh.ply', data: 'mesh' },
-  ]);
-  const stored = await handle(put(id, 'typecv-reconstruction.json', bytesOf('{"a":1}')), env);
-  assert.equal(stored.status, 201);
-  assert.ok(env.RECORD_FILES.store.has(`records/${id}/typecv-reconstruction.json`));
+test('the token reads the file list and the bytes of a stored record', async () => {
+  const env = { RECORDS: fakeKv(), RECORD_FILES: fakeR2(), RECORDS_READ_TOKEN: 'secret' };
+  const id = seed(env.RECORDS, sampleRecord());
+  env.RECORD_FILES.store.set(`records/${id}/typecv-reconstruction.json`, bytesOf('{"a":1}'));
   assert.equal((await handle(get(`/api/records/${id}/files/`, null), env)).status, 401);
   assert.equal((await handle(get(`/api/records/${id}/files/`, 'wrong'), env)).status, 401);
   const list = await (await handle(get(`/api/records/${id}/files/`), env)).json();
   assert.deepEqual(list.files, [{ name: 'typecv-reconstruction.json', bytes: 7 }]);
   const file = await handle(get(`/api/records/${id}/files/typecv-reconstruction.json`), env);
+  assert.equal(file.status, 200);
+  assert.equal(file.headers.get('content-type'), 'application/octet-stream');
   assert.equal(await file.text(), '{"a":1}');
   assert.equal(
     (await handle(get(`/api/records/${id}/files/typecv-reconstruction.json`, null), env)).status,
@@ -1537,156 +1208,19 @@ test('PUT stores a declared file; the token reads the list and the bytes', async
   );
   assert.equal((await handle(get(`/api/records/${id}/files/typecv-mesh.ply`), env)).status, 404);
   assert.equal((await handle(get(`/api/records/${id}/files/other.txt`), env)).status, 404);
+  assert.equal((await handle(get('/api/records/../x/files/'), env)).status, 404);
 });
 
-test('PUT refuses what the record did not declare', async () => {
-  const env = { RECORDS: fakeKv(), RECORD_FILES: fakeR2() };
-  const { id } = await postWithFiles(env, [{ name: 'typecv-reconstruction.json', data: 'abc' }]);
-  const name = 'typecv-reconstruction.json';
-  // A name outside the four.
-  assert.equal((await handle(put(id, 'evil.html', bytesOf('abc')), env)).status, 400);
-  // A name the record did not declare.
-  assert.equal((await handle(put(id, 'typecv-mesh.ply', bytesOf('abc')), env)).status, 400);
-  // Foreign origin.
-  assert.equal(
-    (await handle(put(id, name, bytesOf('abc'), { origin: 'https://evil.example' }), env)).status,
-    403,
-  );
-  // Bytes that differ from the declared SHA-256 and size.
-  assert.equal((await handle(put(id, name, bytesOf('abd')), env)).status, 400);
-  assert.equal((await handle(put(id, name, bytesOf('abcd')), env)).status, 400);
-  // Declared size over the limit.
-  assert.equal(
-    (
-      await handle(
-        put(id, name, bytesOf('abc'), { 'content-length': String(RESULT_FILE_MAX_BYTES + 1) }),
-        env,
-      )
-    ).status,
-    413,
-  );
-  // A record that does not exist, and a malformed id.
-  assert.equal(
-    (await handle(put('20260101000000000-deadbeef', name, bytesOf('abc')), env)).status,
-    404,
-  );
-  assert.equal((await handle(put('../x', name, bytesOf('abc')), env)).status, 404);
-  assert.equal(env.RECORD_FILES.store.size, 0);
-  // The good file is stored once; a second PUT does not replace it.
-  assert.equal((await handle(put(id, name, bytesOf('abc')), env)).status, 201);
-  assert.equal((await handle(put(id, name, bytesOf('abc')), env)).status, 409);
-  // GET on a record route with another method.
-  assert.equal(
-    (
-      await handle(
-        new Request(`${ORIGIN}/api/records/${id}/files/${name}`, { method: 'DELETE' }),
-        env,
-      )
-    ).status,
-    405,
-  );
-});
-
-test('PUT refuses a file of a skipped entry and of a stale record', async () => {
-  const env = { RECORDS: fakeKv(), RECORD_FILES: fakeR2() };
-  const plan = await planFiles([{ name: 'typecv-dense.ply', data: 'abc' }]);
-  const skipped = [{ ...plan.entries[0], skipped: 'too big' }];
-  const post1 = await handle(post(sampleRecord({ files: skipped })), env);
-  const skippedId = (await post1.json()).id;
-  assert.equal((await handle(put(skippedId, 'typecv-dense.ply', bytesOf('abc')), env)).status, 400);
-  const { id } = await postWithFiles(env, [{ name: 'typecv-dense.ply', data: 'abc' }]);
-  const key = 'record/' + id,
-    entry = env.RECORDS.store.get(key),
-    record = JSON.parse(entry.value);
-  record.server.receivedAt = new Date(Date.now() - 61 * 60_000).toISOString();
-  env.RECORDS.store.set(key, { ...entry, value: JSON.stringify(record) });
-  const stale = await handle(put(id, 'typecv-dense.ply', bytesOf('abc')), env);
-  assert.equal(stale.status, 403);
-  assert.equal((await stale.json()).error, 'record too old');
-  assert.equal(env.RECORD_FILES.store.size, 0);
-});
-
-test('PUT is rate limited apart from the record POST', async () => {
-  const env = { RECORDS: fakeKv(), RECORD_FILES: fakeR2() };
-  const { id } = await postWithFiles(env, [{ name: 'typecv-dense.ply', data: 'abc' }]);
-  let last;
-  for (let i = 0; i < 1025; i++)
-    last = await handle(put(id, 'typecv-dense.ply', bytesOf('abc')), env);
-  assert.equal(last.status, 429);
-  assert.equal(
-    (await handle(post(sampleRecord()), env)).status,
-    201,
-    'the record POST keeps its own count',
-  );
-});
-
-test('without the file store the routes answer 503 and the config says so', async () => {
+test('without the file store the file routes answer 503', async () => {
   const env = { RECORDS: fakeKv(), RECORDS_READ_TOKEN: 'secret' };
-  assert.deepEqual(await (await handle(get('/api/config', null), env)).json(), { files: false });
-  const { id } = await postWithFiles(env, [{ name: 'typecv-dense.ply', data: 'abc' }]);
-  assert.equal((await handle(put(id, 'typecv-dense.ply', bytesOf('abc')), env)).status, 503);
+  const id = seed(env.RECORDS, sampleRecord());
   assert.equal((await handle(get(`/api/records/${id}/files/`), env)).status, 503);
-  const withStore = { ...env, RECORD_FILES: fakeR2() };
-  assert.deepEqual(await (await handle(get('/api/config/', null), withStore)).json(), {
-    files: true,
-  });
+  assert.equal(
+    (await handle(get(`/api/records/${id}/files/typecv-reconstruction.json`), env)).status,
+    503,
+  );
 });
 
-test('the client uploads the planned files and reports a refusal per file', async () => {
-  const env = { RECORDS: fakeKv(), RECORD_FILES: fakeR2() };
-  const files = [
-    { name: 'typecv-reconstruction.json', data: '{"a":1}' },
-    { name: 'typecv-mesh.ply', data: new Uint8Array([1, 2, 3]) },
-    {
-      name: 'typecv-dense.ply',
-      data: () => {
-        throw new Error('serialization failed');
-      },
-    },
-  ];
-  const plan = await planFiles(files);
-  const realFetch = globalThis.fetch;
-  let calls = 0;
-  globalThis.fetch = async (input, init = {}) => {
-    const request = new Request(new URL(input, ORIGIN), {
-      ...init,
-      headers: { origin: ORIGIN, ...(init.headers ?? {}) },
-    });
-    // The second upload is refused by the server.
-    if (request.method === 'PUT' && ++calls === 2)
-      return new Response('{"error":"x"}', { status: 429 });
-    return handle(request, env);
-  };
-  const progress = [];
-  try {
-    const state = await postRecord(sampleRecord(), false, plan, (done, total) =>
-      progress.push([done, total]),
-    );
-    assert.equal(state.status, 'sent');
-    assert.deepEqual(state.files.stored, ['typecv-reconstruction.json']);
-    assert.deepEqual(
-      state.files.failed.map((f) => f.name),
-      ['typecv-dense.ply', 'typecv-mesh.ply'],
-    );
-    assert.match(state.files.failed[1].reason, /HTTP 429/);
-    assert.deepEqual(progress, [
-      [0, 2],
-      [1, 2],
-      [2, 2],
-    ]);
-    const stored = JSON.parse(env.RECORDS.store.get('record/' + state.id).value);
-    assert.deepEqual(
-      stored.files.map((f) => f.name),
-      ['typecv-reconstruction.json', 'typecv-mesh.ply', 'typecv-dense.ply'],
-    );
-    // Without a plan the record carries no files and nothing is uploaded.
-    const plain = await postRecord(sampleRecord(), false);
-    assert.equal(plain.status, 'sent');
-    assert.equal(plain.files, undefined);
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-});
 
 test('the validator accepts the multi-video fields of docs/multi-video.md 6.4 and names the broken one', () => {
   const base = sampleRecord();
@@ -1794,7 +1328,7 @@ test('the validator accepts the focal search of docs/auto-focal.md and names the
     );
 });
 
-test('initialization evidence survives serialization and is bounded and validated by the collector', async () => {
+test('initialization evidence survives serialization and is bounded and validated', () => {
   const pair = {
     first: 1,
     second: 2,
@@ -1848,12 +1382,7 @@ test('initialization evidence survives serialization and is bounded and validate
   };
   const record = JSON.parse(JSON.stringify(sampleRecord({ failure })));
   assert.equal(runRecordProblem(record), undefined);
-  const kv = fakeKv();
-  const response = await handle(post(record), { RECORDS: kv });
-  assert.equal(response.status, 201);
-  const { id } = await response.json();
-  const stored = JSON.parse(kv.store.get('record/' + id).value);
-  assert.deepEqual(stored.failure.initialization, initialization);
+  assert.deepEqual(record.failure.initialization, initialization);
   for (const bad of [
     { ...initialization, pairs: Array(33).fill(pair) },
     { ...initialization, omittedPairs: -1 },
@@ -1882,7 +1411,6 @@ test('initialization evidence survives serialization and is bounded and validate
   ]) {
     const malformed = sampleRecord({ failure: { ...failure, initialization: bad } });
     assert.equal(runRecordProblem(malformed), 'failure');
-    assert.equal((await handle(post(malformed), { RECORDS: fakeKv() })).status, 400);
   }
 });
 
@@ -2107,19 +1635,21 @@ test('gpuRecord and reportGpuMs turn the worker rows into record rows', () => {
   );
 });
 
-test('depth manifests and numbered archives share the hash-checked result-file routes', async () => {
+test('depth manifests and numbered archives are read through the result-file routes', async () => {
   const env = { RECORDS: fakeKv(), RECORD_FILES: fakeR2(), RECORDS_READ_TOKEN: 'secret' };
+  const id = seed(env.RECORDS, sampleRecord());
   const payloads = [
-    { name: 'typecv-depths-c003.json', data: '{"format":"typecv-depth-archive-v1"}' },
-    { name: 'typecv-depths-c003-0000.tar.gz', data: new Uint8Array([31, 139, 8, 0]) },
+    ['typecv-depths-c003.json', bytesOf('{"format":"typecv-depth-archive-v1"}')],
+    ['typecv-depths-c003-0000.tar.gz', new Uint8Array([31, 139, 8, 0])],
   ];
-  const { id, plan } = await postWithFiles(env, payloads);
-  for (const p of plan.uploads) {
-    assert.equal((await handle(put(id, p.name, p.body), env)).status, 201);
-    const response = await handle(get(`/api/records/${id}/files/${p.name}`), env);
+  for (const [name, bytes] of payloads) env.RECORD_FILES.store.set(`records/${id}/${name}`, bytes);
+  for (const [name, bytes] of payloads) {
+    const response = await handle(get(`/api/records/${id}/files/${name}`), env);
     assert.equal(response.status, 200);
-    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), p.body);
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes);
   }
-  const invalid = [{ ...plan.entries[0], name: 'typecv-depths-c003/../../secret.json' }];
+  const invalid = [
+    { name: 'typecv-depths-c003/../../secret.json', bytes: 1, sha256: 'a'.repeat(64) },
+  ];
   assert.equal(runRecordProblem(sampleRecord({ files: invalid })), 'files');
 });

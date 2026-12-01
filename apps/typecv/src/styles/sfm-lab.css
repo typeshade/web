@@ -116,30 +116,6 @@
 .lab-command-actions {
   justify-content: flex-end;
 }
-.lab-sharing-control {
-  display: grid;
-  gap: 5px;
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--brand);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--brand) 7%, var(--panel));
-}
-.lab-sharing-control .ant-checkbox-wrapper {
-  align-items: flex-start;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
-}
-.lab-sharing-help {
-  padding-left: 24px;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
-}
-.lab-sharing-control .run-record-consent-status:empty {
-  display: none;
-}
 .lab-settings-drawer .lab-run-column {
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
@@ -265,12 +241,6 @@
 }
 .lab-record-panel[open] > summary::after {
   content: '−';
-}
-.lab-record-panel > summary > span {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
 }
 .lab-record-panel[open] > summary {
   margin-bottom: 16px;
@@ -2040,18 +2010,6 @@
   margin: 0;
   font-size: 11px;
   line-height: 18px;
-}
-.run-record-consent:not(.lab-sharing-control) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-  margin-top: 4px;
-  font-size: 13px;
-}
-.run-record-consent-status {
-  font-size: 12px;
-  color: var(--muted);
 }
 .run-record {
   margin-top: 6px;

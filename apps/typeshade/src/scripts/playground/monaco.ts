@@ -150,7 +150,6 @@ export function defineTypeshadeThemes(monaco: any): void {
 // ── The source in the URL ──────────────────────────────────────────────────────────────────
 // A link can carry the whole file in its fragment (`code=`), so the page opens it with no
 // service to hand the source back. The encoding is src/scripts/source-link.ts, which a live
-// example's link to the Playground writes too. Share stores that fragment with the Worker and
-// copies a short link (/s/<id>, worker/index.ts), which opens the page at `#share=<id>`: the
-// page fetches the fragment by its id, so the address stays short whatever the file's size.
-// Where there is no Worker, Share copies the long link.
+// example's link to the Playground writes too. Share copies that link. A short link made before
+// 2026-12-01 (/s/<id>, worker/index.ts) opens the page at `#share=<id>`: the page fetches the
+// fragment the Worker stored under that id.

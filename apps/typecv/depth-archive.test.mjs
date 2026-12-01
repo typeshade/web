@@ -3,9 +3,7 @@ import assert from 'node:assert/strict';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { DepthArchive } from './src/lib/depth-archive.ts';
-import { planFiles } from './src/lib/send-record.ts';
-import { runRecordProblem } from './src/lib/run-record.ts';
-import { sampleRecord } from './record-fixture.mjs';
+import { resultFileBaseNameValid } from './src/lib/run-record.ts';
 
 // Independent reader: checks tar header checksums, paths, sizes and payload bytes.
 function untar(gzip) {
@@ -75,15 +73,8 @@ test('lossless split tar.gz diagnostics retain borrowed arrays, input pixels, co
   }
   assert.equal([...files.keys()].filter((p) => /input\.json$/.test(p)).length, 1);
   assert.deepEqual(files.get('view-7/input.rgba8.0000'), Buffer.from(images.rgba));
-  const plan = await planFiles(
-    artifacts.map((f) => ({
-      ...f,
-      data: typeof f.data === 'string' ? f.data : new Blob([f.data]),
-    })),
-  );
-  assert.equal(runRecordProblem(sampleRecord({ files: plan.entries })), undefined);
-  assert.equal(plan.uploads.length, artifacts.length);
-  assert.ok(plan.uploads[0].body instanceof Blob);
+  // The archives keep the result-file names that the stored records and the record tools use.
+  for (const f of artifacts) assert.ok(resultFileBaseNameValid(f.name), f.name);
 });
 
 test('stored hypothesis normals and costs survive reuse without turning confidence into cost', async () => {

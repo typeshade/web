@@ -1,10 +1,8 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { expect, test } from 'bun:test';
+import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { benchmarkRequest, cleanupBenchmarks } from '../worker/benchmarks.ts';
 import {
   catalog,
   parseRecord,
@@ -12,14 +10,7 @@ import {
   outputLength,
   type BenchRecord,
 } from '../src/lib/benchmarks/contract.ts';
-import {
-  EXPERIMENTS,
-  PROFILES,
-  SUITES,
-  RECORD_BYTES,
-  HOURLY_LIMIT,
-  DAILY_LIMIT,
-} from '../src/lib/benchmarks/definitions.ts';
+import { EXPERIMENTS, PROFILES, SUITES } from '../src/lib/benchmarks/definitions.ts';
 import { fixture, matches } from '../src/lib/benchmarks/fixtures.ts';
 
 export function exampleRecord(): BenchRecord {
@@ -76,42 +67,6 @@ export function exampleRecord(): BenchRecord {
     })),
   };
 }
-let sqlite: Database;
-let db: D1Database;
-beforeEach(() => {
-  sqlite = new Database(':memory:');
-  sqlite.exec(readFileSync('worker/migrations/0008_benchmarks.sql', 'utf8'));
-  const statement = (sql: string, args: unknown[] = []) => ({
-    bind(...values: unknown[]) {
-      return statement(sql, values);
-    },
-    async first() {
-      return sqlite.query(sql).get(...(args as (string | number | null)[]));
-    },
-    async run() {
-      const result = sqlite.query(sql).run(...(args as (string | number | null)[]));
-      return { success: true, meta: { changes: result.changes } };
-    },
-  });
-  db = {
-    prepare: statement,
-    async batch(items: { run(): Promise<unknown> }[]) {
-      return Promise.all(items.map((s) => s.run()));
-    },
-  } as unknown as D1Database;
-});
-afterEach(() => sqlite.close());
-const request = (record: unknown = exampleRecord(), options: RequestInit = {}) =>
-  new Request('https://typeshade.dev/data/benchmarks/records/', {
-    method: 'POST',
-    headers: {
-      origin: 'https://typeshade.dev',
-      'content-type': 'application/json',
-      'cf-connecting-ip': '192.0.2.1',
-    },
-    body: JSON.stringify({ consent: true, record }),
-    ...options,
-  });
 
 test('catalog definitions agree; every workload detects corrupted and truncated outputs', () => {
   expect(
@@ -177,97 +132,6 @@ test('strict provenance, row completeness, nullable timing and exact profile sam
   partial.results = [];
   expect(parseRecord(partial).results).toEqual([]);
 });
-test('collector stores once, rejects a conflicting retry, and never exposes raw records', async () => {
-  const record = exampleRecord();
-  expect((await benchmarkRequest(request(record), db)).status).toBe(201);
-  expect((await benchmarkRequest(request(record), db)).status).toBe(200);
-  record.metadata.userAgent = 'changed';
-  expect((await benchmarkRequest(request(record), db)).status).toBe(409);
-  expect(sqlite.query('SELECT COUNT(*) AS count FROM benchmark_records').get()).toEqual({
-    count: 1,
-  });
-  expect(
-    (await benchmarkRequest(new Request('https://typeshade.dev/data/benchmarks/records/'), db))
-      .status,
-  ).toBe(405);
-});
-test('consent, same-origin, body size and JSON limits are enforced before storage', async () => {
-  for (const consent of [false, null, undefined])
-    expect(
-      (
-        await benchmarkRequest(
-          request(undefined, { body: JSON.stringify({ consent, record: exampleRecord() }) }),
-          db,
-        )
-      ).status,
-    ).toBe(400);
-  expect(
-    (
-      await benchmarkRequest(
-        request(undefined, {
-          headers: { origin: 'https://elsewhere.test', 'content-type': 'application/json' },
-        }),
-        db,
-      )
-    ).status,
-  ).toBe(403);
-  expect(
-    (
-      await benchmarkRequest(
-        request(undefined, {
-          headers: { origin: 'https://typeshade.dev', 'content-type': 'text/plain' },
-        }),
-        db,
-      )
-    ).status,
-  ).toBe(415);
-  expect(
-    (await benchmarkRequest(request(undefined, { body: ' '.repeat(RECORD_BYTES + 1) }), db)).status,
-  ).toBe(413);
-  expect((await benchmarkRequest(request(undefined, { body: '{' }), db)).status).toBe(400);
-  expect(sqlite.query('SELECT COUNT(*) AS count FROM benchmark_records').get()).toEqual({
-    count: 0,
-  });
-});
-test('hourly and global limits use server time; expired records and hashes are removed', async () => {
-  const now = Date.parse('2026-10-22T03:30:00Z');
-  for (let i = 0; i < HOURLY_LIMIT; i++)
-    expect((await benchmarkRequest(request(), db, now)).status).toBe(201);
-  expect((await benchmarkRequest(request(), db, now)).status).toBe(429);
-  expect((await benchmarkRequest(request(), db, now + 3600000)).status).toBe(201);
-  expect(JSON.stringify(sqlite.query('SELECT * FROM benchmark_rates').all())).not.toContain(
-    '192.0.2.1',
-  );
-  const day = Math.floor(now / 86400000);
-  sqlite.query('UPDATE benchmark_rates SET uses = ? WHERE key = ?').run(DAILY_LIMIT, `day:${day}`);
-  const other = request(undefined, {
-    headers: {
-      origin: 'https://typeshade.dev',
-      'content-type': 'application/json',
-      'cf-connecting-ip': '192.0.2.2',
-    },
-  });
-  expect((await benchmarkRequest(other, db, now)).status).toBe(429);
-  await cleanupBenchmarks(db, now + 91 * 86400000);
-  expect(sqlite.query('SELECT COUNT(*) AS count FROM benchmark_records').get()).toEqual({
-    count: 0,
-  });
-  expect(sqlite.query('SELECT COUNT(*) AS count FROM benchmark_rates').get()).toEqual({ count: 0 });
-});
-test('capacity and storage errors fail without exposing internals', async () => {
-  sqlite.exec(`with recursive ids(i) as (values(1) union all select i+1 from ids where i<10000)
-    insert into benchmark_records select cast(i as text), 'hash', 0, 9999999999999, '{}' from ids;`);
-  expect((await benchmarkRequest(request(), db)).status).toBe(503);
-  const broken = {
-    prepare() {
-      throw new Error('private database details');
-    },
-  } as unknown as D1Database;
-  const response = await benchmarkRequest(request(), broken);
-  expect(response.status).toBe(503);
-  expect(await response.text()).not.toContain('private');
-});
-
 test('analysis pairs within runs, separates reported software and counts runs without device claims', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'benchmark-analysis-'));
   try {
@@ -329,7 +193,6 @@ import {
   summarizeFixed,
   summarizePaired,
 } from '../src/lib/benchmarks/comparison.ts';
-import { postBenchmarkRecord } from '../src/lib/benchmarks/send-record.ts';
 import { reportGroups, formatChange } from '../src/lib/benchmarks/report.ts';
 import { SUBGROUP_CASES } from '../src/lib/benchmarks/subgroups.ts';
 function pairedRecord(): RegressionRecord {
@@ -772,38 +635,4 @@ test('paired ratios require a complete same-adapter run and expose sample spread
   expect(summary.find((row: any) => row.metric === 'wallRatio')?.median).toBe(2);
   r.peers[1]!.webgpu.architecture = 'different';
   expect(pairedResults(r)).toEqual([]);
-});
-test('shared sender validates consent and reports stable receipts on idempotent retries', async () => {
-  const record = pairedRecord();
-  const first = await benchmarkRequest(request(record), db);
-  expect(first.status).toBe(201);
-  const receipt: any = await first.json();
-  expect(receipt.id).toBe(record.id);
-  const retry = await benchmarkRequest(request(record), db);
-  expect(retry.status).toBe(200);
-  expect(await retry.json()).toEqual({ ...receipt, code: 'duplicate' });
-  let sent = 0;
-  const send = (async (_url: any, options: any) => {
-    sent++;
-    return benchmarkRequest(request(undefined, { body: options.body }), db);
-  }) as typeof fetch;
-  expect((await postBenchmarkRecord(record, false, send)).status).toBe('failed');
-  expect(sent).toBe(0);
-  expect((await postBenchmarkRecord({ ...record, workload: 'bad' }, true, send)).status).toBe(
-    'failed',
-  );
-  expect(sent).toBe(0);
-  expect(await postBenchmarkRecord(record, true, send)).toEqual({
-    status: 'sent',
-    id: receipt.id,
-    receivedAt: receipt.receivedAt,
-  });
-  expect(sent).toBe(1);
-  expect(
-    await postBenchmarkRecord(
-      record,
-      true,
-      (async () => new Response('{}', { status: 429 })) as typeof fetch,
-    ),
-  ).toEqual({ status: 'failed', code: 'rate' });
 });
