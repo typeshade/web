@@ -3,6 +3,58 @@
 // generated text as the match key. A pin that changes one of these blurbs fails the build so
 // the site copy can be reviewed against the new source instead of silently masking it.
 const TILE_COPY: Readonly<Record<string, { readonly source: string; readonly text: string }>> = {
+  'first-color': {
+    source: 'Step 1 of the learning path.',
+    text: 'The smallest program that draws: one fragment entry that returns one colour for every pixel.',
+  },
+  'uv-gradient': {
+    source: 'Step 2 of the learning path.',
+    text: 'The `position` builtin and a size uniform turn each pixel into a coordinate from 0 to 1, drawn as a gradient.',
+  },
+  'moving-wave': {
+    source: 'Step 3 of the learning path.',
+    text: 'A `time` uniform field moves a wave, and `animate(canvas)` draws it once a frame.',
+  },
+  'sdf-shapes': {
+    source: 'Step 4 of the learning path.',
+    text: 'Functions that return the distance to a circle and to a box, with `smoothstep` for a soft edge.',
+  },
+  'tile-pattern': {
+    source: 'Step 5 of the learning path.',
+    text: 'A `for` loop, an `if` and `fract` draw a pattern that repeats in tiles.',
+  },
+  fractal: {
+    source: 'Step 6 of the learning path.',
+    text: 'A loop and `break` count how long a point stays near the origin, which colours the Mandelbrot set.',
+  },
+  palette: {
+    source: 'Step 7 of the learning path.',
+    text: 'A module constant array of four colours, blended with `mix` into one smooth ramp.',
+  },
+  'bouncing-balls': {
+    source: 'Step 8 of the learning path.',
+    text: "A `class Ball` with a method that moves it and one that measures a pixel against it; a function that changes the ball changes the caller's ball.",
+  },
+  'double-array': {
+    source: 'Step 12 of the learning path.',
+    text: 'The first compute kernel: a `@compute` entry doubles each number of a storage array.',
+  },
+  'image-blur': {
+    source: 'Step 13 of the learning path.',
+    text: 'A 2D `@compute([8, 8])` entry averages each pixel of an image with its eight neighbours.',
+  },
+  'parallel-sum': {
+    source: 'Step 14 of the learning path.',
+    text: 'One workgroup adds up an array, halving its partial sums in `workgroup` memory with `workgroupBarrier()`.',
+  },
+  histogram: {
+    source: 'Step 15 of the learning path.',
+    text: 'Many invocations count into shared bins with `atomicAdd`, so no count is lost.',
+  },
+  'ray-tracer': {
+    source: 'Step 17 of the learning path.',
+    text: 'A camera ray for each pixel, a `class Sphere`, a checkered floor and a shadow, built from the pieces of steps 1 to 8.',
+  },
   'array-length': {
     source: 'The bounds guard every kernel over a runtime-sized storage array needs.',
     text: 'A bounds check for a kernel that processes a runtime-sized storage array.',

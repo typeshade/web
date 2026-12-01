@@ -2365,20 +2365,28 @@ export const ko: Copy = {
     },
     shade: {
       h: 'TypeScript 소스로 쓴 예제',
-      p: `언어 기능별로 분류된 예제를 살펴보세요. 각 셰이더는 \`"use typeshade"\`로 시작하며 \`compile()\`로 컴파일됩니다. 예제를 열면 소스와 생성된 코드를 볼 수 있습니다. ${facts.shadeRenderable}개 예제는 WGSL과 함께 ${glsl}도 지원하며, 나머지는 WGSL만 생성합니다. 렌더링 가능한 예제에는 미리보기가 있습니다.`,
+      p: `색 하나에서 레이 트레이서까지 개념을 하나씩 쌓아 가는 학습 경로로 시작한 다음, 시각 작품, 고정밀도 예제, 기능 하나를 보여 주는 작은 예제로 이루어진 갤러리를 살펴보세요. 각 셰이더는 \`"use typeshade"\`로 시작하며 \`compile()\`로 컴파일됩니다. 예제를 열면 소스와 생성된 코드를 볼 수 있습니다. ${facts.shadeRenderable}개 예제는 WGSL과 함께 ${glsl}도 지원하며, 나머지는 WGSL만 생성합니다. 렌더링 가능한 예제에는 미리보기가 있습니다.`,
       groups: {
-        cartographic: '지도',
-        screen: '화면 공간',
-        stages: '스테이지와 IO 구조체',
-        resources: '리소스',
-        values: '값과 제어 흐름',
-        classes: '클래스와 제네릭',
-        imports: '가져오기',
-        passes: '여러 패스',
-        compute: '모듈 상태와 컴퓨트',
-        kernels: '커널이 되는 루프',
+        path: '학습 경로',
+        works: '작품',
+        precision: '고정밀도',
+        feature: '기능별 예제',
+        inspired: '영감을 받은 예제',
       },
       titles: {
+        'first-color': '첫 번째 색',
+        'uv-gradient': 'UV 그라디언트',
+        'moving-wave': '움직이는 물결',
+        'sdf-shapes': 'SDF 도형',
+        'tile-pattern': '타일 패턴',
+        fractal: '만델브로 집합',
+        palette: '팔레트',
+        'bouncing-balls': '튀는 공',
+        'double-array': '배열을 두 배로',
+        'image-blur': '이미지 블러',
+        'parallel-sum': '병렬 합',
+        histogram: '히스토그램',
+        'ray-tracer': '레이 트레이서',
         hello: '헬로 삼각형',
         'hello-vsout': '헬로 varying',
         'hello-vsin': '헬로 버텍스 속성',
@@ -2484,6 +2492,29 @@ export const ko: Copy = {
         'compute-sync': '비교 후 교환, 유니폼 로드, 텍스처 배리어',
       },
       descriptions: {
+        'first-color':
+          '가장 작은 그리기 프로그램입니다. 프래그먼트 진입점 하나가 모든 픽셀에 색 하나를 돌려줍니다.',
+        'uv-gradient':
+          '`position` 빌트인과 크기 유니폼으로 각 픽셀을 0에서 1 사이의 좌표로 바꾸고, 그 좌표를 그라디언트로 그립니다.',
+        'moving-wave':
+          '`time` 유니폼 필드로 물결을 움직이고, `animate(canvas)`가 프레임마다 한 번씩 그립니다.',
+        'sdf-shapes':
+          '원과 상자까지의 거리를 돌려주는 함수에 `smoothstep`을 더해 부드러운 가장자리를 만듭니다.',
+        'tile-pattern': '`for` 루프, `if`, `fract`로 타일이 반복되는 패턴을 그립니다.',
+        fractal: '루프와 `break`로 점이 원점 근처에 머무는 횟수를 세어 만델브로 집합을 칠합니다.',
+        palette: '색 네 개를 담은 모듈 상수 배열을 `mix`로 섞어 매끄러운 색 띠 하나를 만듭니다.',
+        'bouncing-balls':
+          '공을 움직이는 메서드와 픽셀을 공에 견주어 재는 메서드를 가진 `class Ball`입니다. 공을 바꾸는 함수는 호출한 쪽의 공을 바꿉니다.',
+        'double-array':
+          '첫 컴퓨트 커널입니다. `@compute` 진입점이 스토리지 배열의 숫자를 하나씩 두 배로 만듭니다.',
+        'image-blur':
+          '2D `@compute([8, 8])` 진입점이 이미지의 각 픽셀을 이웃한 여덟 픽셀과 평균합니다.',
+        'parallel-sum':
+          '워크그룹 하나가 배열을 더하며, `workgroup` 메모리에서 `workgroupBarrier()`로 부분합을 절반씩 줄여 갑니다.',
+        histogram:
+          '여러 호출이 `atomicAdd`로 같은 구간에 동시에 세어 넣으므로 개수를 잃지 않습니다.',
+        'ray-tracer':
+          '1~8단계의 요소를 모아 픽셀마다 카메라 광선을 만들고, `class Sphere`와 체커 바닥, 그림자를 그립니다.',
         hello: '가장 작은 완전한 TypeShade 프로그램입니다.',
         'hello-vsout':
           '삼각형을 다시 그리되, 이번에는 버텍스 스테이지에서 프래그먼트 스테이지로 `uv` varying을 넘깁니다. 두 스테이지가 `VsOut` 클래스 하나를 함께 씁니다.',

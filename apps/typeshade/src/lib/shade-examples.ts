@@ -15,21 +15,16 @@
 // renderable, twinOf) is a JSON block in a comment after the directive, `/* @example {…} */`,
 // and the registry is every file in the directory, sorted by id. This reads the same block
 // with the same rules, and each file is compiled from its bytes.
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { compile } from '../../vendor/shader-dsl/src/index.ts';
 import type { ModuleDecl } from '../../vendor/shader-dsl/src/core/ir/nodes.ts';
 import { shortBlurb } from './blurb.ts';
 import { shadeTileCopy } from './example-copy.ts';
+import { EXAMPLES_DIR, orderedExampleDirs, readGroups } from './example-index.ts';
 
-const EXT = '.shade.ts';
-const examplesDir = path.resolve(process.cwd(), 'vendor/shader-dsl/examples');
 const REGISTRY = 'vendor/shader-dsl/examples/_shade.ts';
-/** Where a module lives (compiler change 0145, amendment A2): a directory of `gallery/` or
- *  `path/`, each holding an `example.json`. The nine host examples in `hosts/` keep their
- *  own pages (src/lib/host-example-pages.ts) and are not read here. */
-const GALLERY_DIR = 'gallery';
-const PATH_DIR = 'path';
+const examplesDir = EXAMPLES_DIR;
 
 /** One `.shade.ts` example as a page shows it. */
 export interface ShadeExample {
@@ -106,37 +101,15 @@ function readSpec(file: string, spec: Record<string, unknown>): Omit<ShadeExampl
   };
 }
 
-function readJson(file: string, source: string): Record<string, unknown> {
-  try {
-    return JSON.parse(source) as Record<string, unknown>;
-  } catch (error) {
-    return fail(file, `is not JSON: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
-
 /** The groups of `examples/groups.json`, in the compiler's order. */
-export const shadeGroupInfo: readonly ShadeGroupInfo[] = (
-  readJson('groups.json', readFileSync(path.join(examplesDir, 'groups.json'), 'utf8')) as unknown as
-    ShadeGroupInfo[]
-)
-  .map(({ id, title, order }) => ({ id, title, order }))
-  .sort((a, b) => a.order - b.order);
+export const shadeGroupInfo: readonly ShadeGroupInfo[] = readGroups();
 
 function readRegistry(): readonly ShadeExample[] {
-  const dirsOf = (where: string): string[] =>
-    readdirSync(path.join(examplesDir, where), { withFileTypes: true })
-      .filter((d) => d.isDirectory())
-      .map((d) => d.name)
-      .sort();
-  const out: ShadeExample[] = [];
-  for (const where of [GALLERY_DIR, PATH_DIR]) {
-    for (const id of dirsOf(where)) {
-      const file = `${where}/${id}/${id}${EXT}`;
-      const manifest = `${where}/${id}/example.json`;
-      const spec = readJson(manifest, readFileSync(path.join(examplesDir, manifest), 'utf8'));
-      out.push({ id, file, ...readSpec(manifest, spec) });
-    }
-  }
+  const out: ShadeExample[] = orderedExampleDirs().map((e) => ({
+    id: e.id,
+    file: e.file,
+    ...readSpec(`${e.dir}/example.json`, e.manifest as Record<string, unknown>),
+  }));
   const known = new Set(shadeGroupInfo.map((g) => g.id));
   for (const e of out) {
     if (!known.has(e.group)) fail(e.file, `names the group '${e.group}', which groups.json lacks`);
@@ -144,7 +117,7 @@ function readRegistry(): readonly ShadeExample[] {
   const ids = out.map((e) => e.id);
   const twice = ids.filter((id, i) => ids.indexOf(id) !== i);
   if (twice.length > 0) throw new Error(`[shade] ids in two places: ${twice.join(', ')}`);
-  return out.sort((a, b) => a.id.localeCompare(b.id));
+  return out;
 }
 
 export const shadeExampleList: readonly ShadeExample[] = readRegistry();
@@ -200,17 +173,28 @@ export function shadeFileModule(file: string): ModuleDecl {
  *  `examples/groups.json`, in its order. The learning path is read step by step and holds
  *  every step, so it is the first group a page shows; the others hold their examples by id.
  *  Each group's heading is copy and lives in the dictionaries under `examples.shade.groups`. */
-export const SHADE_GROUPS = shadeGroupInfo
+export const SHADE_GROUPS = [
+  shadeGroupInfo.find((g) => g.id === 'path'),
+  ...shadeGroupInfo.filter((g) => g.id !== 'path'),
+]
+  .filter((g): g is ShadeGroupInfo => g !== undefined)
   .map((g) => ({
-    key: g.id,
-    ids: shadeExampleList
-      .filter((e) => e.group === g.id)
-      .sort((a, b) => (a.step ?? 0) - (b.step ?? 0) || a.id.localeCompare(b.id))
-      .map((e) => e.id),
-  }))
-  .sort((a, b) => (a.key === 'path' ? -1 : b.key === 'path' ? 1 : 0));
+    key: g.id as ShadeGroupKey,
+    ids: shadeExampleList.filter((e) => e.group === g.id).map((e) => e.id),
+  }));
 
-export type ShadeGroupKey = string;
+/** The ids of `examples/groups.json`. A group the compiler adds stops the build here, so its
+ *  heading is written in every language before a page shows it. */
+export const SHADE_GROUP_KEYS = ['path', 'works', 'precision', 'feature', 'inspired'] as const;
+export type ShadeGroupKey = (typeof SHADE_GROUP_KEYS)[number];
+{
+  const have = shadeGroupInfo.map((g) => g.id).sort();
+  const want = [...SHADE_GROUP_KEYS].sort();
+  if (have.join() !== want.join())
+    throw new Error(
+      `[shade] groups.json has ${have.join(', ')}; SHADE_GROUP_KEYS has ${want.join(', ')}`,
+    );
+}
 
 /** What the compiler appends to a source twin's title. The site shows a twin in the place of
  *  its original and under the original's name, so the suffix comes off. */
