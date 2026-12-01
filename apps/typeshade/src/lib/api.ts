@@ -409,6 +409,8 @@ interface CompilerTables extends IntrinsicTables {
 function compilerTables(): CompilerTables {
   const oracle = {
     ...objectKeys('src/core/cpu-runtime/builtin-tables.ts', ['BUILTINS']),
+    // BUILTINS spreads `nonMathBuiltins` first, and `objectKeys` does not follow a spread.
+    ...objectKeys('src/core/cpu-runtime/non-math-builtins.ts', ['nonMathBuiltins']),
     ...objectKeys('src/core/cpu-runtime/gpu-stubs.ts', ['GPU_STUBS']),
   };
   // The one list of builtins the fp64 pass has an emulated-double body for. It sits in a leaf
@@ -419,7 +421,7 @@ function compilerTables(): CompilerTables {
     'F64_VEC_TWIN_KIND',
     'F64_VEC_REDUCTIONS',
   ]);
-  const builtins = oracle.BUILTINS ?? [];
+  const builtins = [...(oracle.BUILTINS ?? []), ...(oracle.nonMathBuiltins ?? [])];
   const stubs = oracle.GPU_STUBS ?? [];
   if (builtins.length === 0 || stubs.length === 0)
     throw new Error('[api] the CPU oracle no longer keeps its builtins in BUILTINS and GPU_STUBS');
