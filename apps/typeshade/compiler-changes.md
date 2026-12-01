@@ -524,3 +524,38 @@ id first, then the pull request that did the work.
   is not implemented, so no page names it. Handled in #56. Pin `42550b11`: Amendments A5 and A6
   record where the `pow` record of Rule 11.2 stands and that milestone 3 of 0138 comes first.
   Nothing changes on the site. Recorded in #61.
+- 0142 (stage 1), 0143, 0145 (the learning path) and 0150, with the pin `df9dd3ab` (#63; the pin
+  moved 1462 compiler commits, from `42550b11`):
+  - 0142: objects are references and `@inout` and `@out` are removed. The lowering rows, the
+    functions page, the kernel-function, fuse and struct copy and the glossary say that an object
+    parameter a function writes is the caller's object and that a number, a vector or a matrix is
+    a value (en and ko). Owed: `content/guide/ko/the-cpu-oracle.md` and
+    `migrating-a-glsl-shader.md` still teach the old form and are shown in English until they are
+    translated again from the pinned `AUTHORING.md`.
+  - 0143: the language-service page names the optional `ambientLibUri` (en and ko). The editor
+    page's list of features already says go to definition and stays as it is.
+  - 0145: the examples page, the Playground picker and the example pages show the learning path
+    first, step by step, then the gallery in the compiler's groups (works, high precision,
+    feature examples, inspired); the Playground opens a step with its `host.ts`; the 13 steps
+    published at this pin have English and Korean titles and lines. Owed: a still for each
+    step (`bun run capture:stills` needs a browser build); steps 9 to 11 and 16, which the
+    compiler has not published; the inspired group, which has no example; the nine host
+    examples keep their own pages and are not in the groups.
+  - 0150: the ternary copy says that an explicit `select(f, t, c)` is a call that evaluates all
+    three arguments in order (en and ko).
+  - Rules 5.1, 6.2, 6.10, 7.5, 8.22, 8.23, 8.25, 8.28, 8.29, 11.8, 11.11 and 11.13 changed copy
+    (en and ko); `Resident` and `resident()` no longer appear in the copy (change 0138). The
+    other rules that changed at this pin were read and left as they were.
+- Owed at `df9dd3ab`, accepted proposals that name this site, not handled in #63:
+  - 0142 (stages 2 and 3): the reference pages for Rules 8.8, 8.23 and 8.25 are generated, and
+    the `TS8074` and `TS8099` refusals are not yet implemented; owed, when they are.
+  - 0144: the host-call, kernel-function, fuse and runtime pages (en and ko) say where a call's
+    scratch and a made array live (the arena); owed.
+  - 0146: each page that says WebGL2 has no atomics, no workgroup memory or no storage buffer;
+    owed, not searched.
+  - 0148: the kernel-function page, "Where it runs", on a loop that binds more storage buffers
+    than the device allows; owed.
+  - 0149: the pages that quote surface §27, §40 and §51 on a `bool` and a two-row matrix in a
+    uniform; owed.
+  - 0151: the generated Korean pages of `BindEntry`, `OverrideInfo` and `PackBinding` say that
+    `emittedGlsl` is present only when it differs from `emitted`; owed.
