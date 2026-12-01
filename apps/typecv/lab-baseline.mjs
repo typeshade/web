@@ -4,6 +4,7 @@
 //
 // To write the fixtures again, run a test with `TYPECV_BAKE=1`. A structure-only phase never
 // bakes: a difference from a fixture is a behaviour difference, and it gets its own record.
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -121,7 +122,7 @@ function firstDifference(expected, actual) {
  * written instead, and the test reports what it wrote.
  */
 export async function checkBaseline(url, text) {
-  const path = url instanceof URL ? url.pathname : url;
+  const path = url instanceof URL ? fileURLToPath(url) : url;
   if (process.env.TYPECV_BAKE === '1') {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, text);

@@ -8,6 +8,7 @@
 // moves it on (by `stepMs`, or to `at`) and fires the timers that come due on the way. So a
 // duration that the worker measures inside one request is 0, and one that spans requests is the
 // time the harness gave it.
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { build } from 'esbuild';
 import { canonical, jsonLines } from './lab-baseline.mjs';
@@ -58,7 +59,7 @@ export function framePixels(content, [dx, dy] = [0, 0], source = SCENE, width = 
   rgba[3] = content;
   return rgba;
 }
-const WORKER = new URL('./src/workers/sfm.worker.ts', import.meta.url).pathname;
+const WORKER = fileURLToPath(new URL('./src/workers/sfm.worker.ts', import.meta.url));
 
 /** The adapter that `navigator.gpu.requestAdapter()` gives the worker. */
 export const ADAPTER = {
