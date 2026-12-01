@@ -1217,6 +1217,10 @@ export const ko: Copy = {
       hostUnloaded: '프레임이 런타임을 불러오지 못해 host.ts를 실행하지 못했습니다.',
       hostStopped: 'host.ts를 멈추고 프레임을 닫았습니다.',
       hostLinked: '이 링크에는 자체 host.ts가 들어 있습니다. host.ts 실행을 누르면 실행됩니다.',
+      hostWaits:
+        '이 예제의 host.ts는 아직 없습니다. 컴파일러 작업({waitsFor})이 끝나야 쓸 수 있습니다. 모듈과 emit은 지금도 볼 수 있고, 결과 탭의 그림은 사이트가 그립니다.',
+      hostNoFile:
+        '이 예제에는 host.ts가 없습니다. 컴파일러가 적어 둔 이유: {reason}. 모듈과 emit은 다른 탭에 있습니다.',
       hostTile: '모듈과 host.ts',
     },
   },

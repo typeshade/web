@@ -1,5 +1,6 @@
 import type { OptLevel } from '../../../vendor/shader-dsl/src/core/passes/opt/optimize.ts';
 import type { Fp64Flavor } from '../../../vendor/shader-dsl/src/core/passes/fp64-lower.ts';
+import type { HostState } from '../../lib/example-host-state.ts';
 import type { BindingsCopy } from '../playground-bindings.ts';
 /** One example as the page carries it: the source from the vendored file, the words from i18n. */
 export interface PlaygroundExample {
@@ -16,6 +17,9 @@ export interface PlaygroundExample {
   readonly defaults?: Readonly<Record<string, readonly number[]>>;
   /** A host example's host.ts (compiler change 0061), which opens in the tab beside it. */
   readonly host?: string;
+  /** What the compiler records about host.ts; a note stands where a pending or none example
+   *  has no file. */
+  readonly hostState?: HostState;
 }
 
 /** What the options bar is set to. Every field is a value the compiler's emit API takes. */
@@ -192,6 +196,8 @@ export interface PlaygroundCopy {
     readonly hostStopped: string;
     readonly hostNote: string;
     readonly hostLinked: string;
+    readonly hostWaits: string;
+    readonly hostNoFile: string;
   };
 }
 

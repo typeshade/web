@@ -926,11 +926,13 @@ function mount(root: HTMLElement): void {
     transport.syncDropHint();
     if (compiled) {
       const hostExample = examples.find((e) => e.id === openedExample)?.host !== undefined;
+      const hostNoted = host.hostNoted();
       // A host draws a fragment entry over the whole canvas. A file with a vertex entry of its
       // own is drawn with that entry, which only the site's runner runs: `hello` is a triangle
       // there and a filled canvas from host.ts.
       const ownVertex = preludeLines === 0 && entries.some((entry) => entry.stage === 'vertex');
-      const next = hostExample || (analysis.hostCallable && !ownVertex) ? 'host' : 'site';
+      const next =
+        hostExample || (analysis.hostCallable && !ownVertex && !hostNoted) ? 'host' : 'site';
       if (next === 'site' && resultBy === 'host') host.stopHost();
       // host.ts's frame does not draw on the CPU canvas, so a draw still in flight is retired.
       if (next === 'host') raster.stopDrawing();
@@ -1079,6 +1081,7 @@ function mount(root: HTMLElement): void {
     // host.ts goes with the example: its own for a host example, else none until it is needed.
     host.stopHost();
     host.setHost(example.host, example.host);
+    host.setWaits(example);
     model.setValue(example.source);
     // The edit handler queued a render for the new text; this one is immediate, so that one
     // is dropped and the example is painted once.
@@ -1348,6 +1351,7 @@ function mount(root: HTMLElement): void {
     workspace.setFiles({});
     host.stopHost();
     host.setHost(undefined, undefined);
+    host.setWaits(undefined);
     model.setValue(blankSource);
     window.clearTimeout(timer);
     writeHash('blank', '1', currentChoice());
@@ -1501,6 +1505,7 @@ function mount(root: HTMLElement): void {
       if (opening.host !== undefined) host.setHost(opening.host, opening.example?.host);
       else if (opening.example?.host !== undefined)
         host.setHost(opening.example.host, opening.example.host);
+      if (opening.host === undefined) host.setWaits(opening.example);
       editor = monaco.editor.create(editorHost, {
         model,
         automaticLayout: true,

@@ -9,9 +9,13 @@
 //   - An image kernel taking a sampled image, an RGBA8 storage texture, width and height gets
 //     `run(canvas)`, which processes a generated image and draws the result.
 //   - Any other module gets `run()`, which opens the program runtime and logs the entries of
-//     the compiled program, the module's default export. Most of the gallery is this case: an
-//     entry that reads the `uv` the fullscreen triangle hands it is not one a host can draw yet
-//     (Rule 8.24), and hovering its name in the import says why.
+//     the compiled program, the module's default export. An entry that reads the `uv` the
+//     fullscreen triangle hands it is not one a host can draw yet (Rule 8.24), and hovering its
+//     name in the import says why.
+//
+// The Playground writes this starter only for a file that is no example: a file of the reader's
+// own, or the blank file. An example the compiler records as `pending` or `none` has no host.ts,
+// and the tab holds a note instead (src/lib/example-host-state.ts).
 //
 // A binding's value is written from the TypeScript type the host face gives the bindings
 // object, the first member of each union, so the call matches the module's own declaration.

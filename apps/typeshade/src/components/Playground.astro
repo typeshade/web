@@ -178,6 +178,7 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
       </div>
       <p data-file-error role="alert" hidden></p>
       <p data-vscode-hint role="status" hidden><Rich text={w.openInVsCodeHint} locale={locale} /></p>
+      <p class="host-waits" data-host-waits role="status" hidden></p>
       <div class="editor-host" data-editor aria-label={t.editor}></div>
       <div class="diagnostics">
         <div class="diagnostics-title"><span>{t.diagnostics}</span><span data-status>{t.idle}</span></div>
@@ -454,6 +455,8 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
      take the room the row has and scroll inside it. The editor's floor is what sets the row
      beside it, since the result column is one panel now and no longer two stacked ones. */
   .editor-host { flex: 1 1 0; min-height: 420px; overflow: hidden; }
+  .host-waits { flex: 1 1 0; min-height: 420px; margin: 0; padding: 16px; color: var(--color-text-2); font-size: .875rem; line-height: 1.6; background: var(--color-ground); }
+  .host-waits[hidden] { display: none; }
   pre { flex: 1 1 0; min-height: 320px; padding: 16px; overflow: auto; white-space: pre; }
   /* Under the editor, since that is where a reader looks when the source is wrong, and with
      the compile status beside its title, so one row says how the last compile went. */

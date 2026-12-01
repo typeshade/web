@@ -97,7 +97,7 @@
 //      the name into a second tab; renaming a file the main one imports rewrites that import;
 //      an empty name is refused and Escape cancels; a `#code=` link written before files had
 //      names opens under its example's name, or main.shade.ts for code no example has
-//  53. host.ts (compiler change 0062): picking host-compute shows a host.ts tab holding that
+//  53. host.ts (compiler change 0062; a pending or none example holds a note, change 0145): picking host-compute shows a host.ts tab holding that
 //      example's host; a type error typed into it comes back as a marker on its model; Run
 //      runs it in an iframe whose sandbox is exactly `allow-scripts`, and its console line
 //      reaches the Console tab with the line of host.ts it was written on, beside what `run()`
@@ -1738,27 +1738,21 @@ async function checkBindings(page, problems) {
   }
   await page.selectOption('[data-engine]', 'auto');
 
-  // The same example by its own name is run by its host.ts: the Result tab is the host's frame, the engine
-  // control is hidden (no site runner draws it), and the Console tab holds what the host
-  // returned. `array-length` doubles `src` into `dst`, so the doubled values are the proof
-  // that the dispatch ran and wrote.
+  // The same example by its own name is "pending" in the compiler's example.json (`0145 M4.7`),
+  // so no generated host.ts stands in for the one it waits for: the site's runner dispatches it,
+  // the host.ts tab holds a note, and no frame runs (compiler change 0145, decision D-a).
   await pickExample(page, 'array-length');
-  const hosted = await hostReport(page);
-  if (!hosted.hosted) problems.push('array-length is not run by its host.ts');
-  if (hosted.errors.length > 0)
-    problems.push(`host.ts of array-length reports an error: ${hosted.errors.join(' | ')}`);
-  if (await page.isVisible('[data-engine]'))
-    problems.push('the engine control is shown for a result that host.ts draws');
-  await openTab(page, 'console');
-  const hostBlock = await page.evaluate(
-    () => document.querySelector('[data-console-block="host"]')?.innerText ?? '',
+  const waiting = await hostReport(page);
+  if (waiting.hosted) problems.push('array-length is run by a generated host.ts');
+  if (!(await page.isVisible('[data-engine]')))
+    problems.push('array-length shows no engine control, so no site runner draws it');
+  const waitingRows = await page.evaluate(
+    () => document.querySelector('[data-result="dst"]')?.textContent ?? '',
   );
-  if (!/dst: Float32Array\(256\) \[0, 2, 4, 6, 8/.test(hostBlock))
-    problems.push(
-      `array-length did not write the doubled values into dst: "${hostBlock.replace(/\s+/g, ' ').slice(0, 160)}"`,
-    );
+  if (!/\[0\]/.test(waitingRows) || !/\[1\]/.test(waitingRows))
+    problems.push(`the site showed no rows for dst of array-length: "${waitingRows.slice(0, 80)}"`);
   console.log(
-    `  compute: array-length run by host.ts, ${hostBlock.replace(/\s+/g, ' ').slice(0, 90)}`,
+    `  compute: array-length (pending) run by the site, dst ${waitingRows.split('\n')[0]}`,
   );
   await openTab(page, 'result');
 
@@ -4094,10 +4088,17 @@ async function checkHostTs(browser, origin) {
       if (!/^run\(\) \d/.test(drawn.under))
         problems.push(`host-helper's run() value is not under its frame: "${drawn.under}"`);
 
-      // A kernel function has no program entries. Run must call it and show the image it wrote.
-      await pickExample(page, 'kernel-image-invert');
-      await page.click('[data-target="result"]');
-      const imageReturned = await page
+      // A file of the reader's own, which no example stands behind, gets the starter written
+      // from its module. A kernel function has no program entries: Run must call it and show
+      // the image it wrote.
+      const kernelSource = readFileSync(
+        'vendor/shader-dsl/examples/gallery/kernel-image-invert/kernel-image-invert.shade.ts',
+        'utf8',
+      );
+      const own = await open('blank=1');
+      await typeSource(own, kernelSource);
+      await own.click('[data-target="result"]');
+      const imageReturned = await own
         .waitForFunction(
           () =>
             /run\(\).*width: 128, height: 96/.test(
@@ -4108,9 +4109,10 @@ async function checkHostTs(browser, origin) {
         )
         .then(() => true)
         .catch(() => false);
-      if (!imageReturned) problems.push('kernel-image-invert did not return its image dimensions');
+      if (!imageReturned)
+        problems.push('a kernel of the reader did not return its image dimensions');
       else {
-        const frame = await (await page.$('iframe[data-host-frame]'))?.contentFrame();
+        const frame = await (await own.$('iframe[data-host-frame]'))?.contentFrame();
         const image = await frame?.$eval('canvas', (canvas) => {
           const { width, height } = canvas;
           const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data;
@@ -4130,14 +4132,51 @@ async function checkHostTs(browser, origin) {
           return { width, height, wrong };
         });
         if (!image || image.width !== 128 || image.height !== 96 || image.wrong !== 0)
-          problems.push(`kernel-image-invert drew the wrong image: ${JSON.stringify(image)}`);
+          problems.push(`a kernel of the reader drew the wrong image: ${JSON.stringify(image)}`);
         if (
-          (await page.$eval('[data-target="result"]', (tab) =>
+          (await own.$eval('[data-target="result"]', (tab) =>
             tab.getAttribute('aria-selected'),
           )) !== 'true'
         )
-          problems.push('kernel-image-invert left the Result tab after drawing');
+          problems.push('a kernel of the reader left the Result tab after drawing');
       }
+
+      // The host.ts tab of an example the compiler records as pending or none holds a note and
+      // no generated host.ts; an example that is "run" holds its own file. The picker's whole
+      // list is held to this by scripts/playground-host-default.test.ts.
+      const NOTE = '[data-host-waits]';
+      const noteOf = async (id) => {
+        await pickExample(page, id);
+        await page.click('[data-file-tab="host.ts"]');
+        await page.waitForTimeout(AFTER_EDIT);
+        return {
+          note: (await page.isVisible(NOTE)) ? ((await page.textContent(NOTE)) ?? '') : '',
+          editorShown: await page.isVisible('[data-editor]'),
+          text: await hostText(page),
+          runShown: await page.isVisible('[data-run-host]'),
+          frames: (await frames(page)).length,
+        };
+      };
+      for (const [id, pattern] of [
+        ['hello', /waits for compiler work \(0138 milestone 5\)/],
+        ['array-length', /waits for compiler work \(0145 M4\.7\)/],
+        ['hello-camera', /has no host\.ts.*no entry point/],
+      ]) {
+        const shown = await noteOf(id);
+        if (!pattern.test(shown.note))
+          problems.push(`the host.ts tab of '${id}' holds the note "${shown.note.slice(0, 120)}"`);
+        if (shown.editorShown || shown.text !== '' || shown.runShown || shown.frames > 0)
+          problems.push(
+            `'${id}' has a note and also a host.ts: editor ${shown.editorShown}, text ${shown.text.length} characters, Run ${shown.runShown}, ${shown.frames} frame(s)`,
+          );
+      }
+      const ownHost = await noteOf('host-compute');
+      if (
+        ownHost.note !== '' ||
+        !ownHost.editorShown ||
+        !ownHost.text.includes('export async function run')
+      )
+        problems.push('the host.ts tab of host-compute does not hold its own host.ts');
       await page.click('[data-run-host]');
       console.log(
         `  host.ts tab: ${tabs.slice(0, 2).join(', ')}; type error marked: ${errors[0] ?? 'none'}; frame sandbox: ${sandbox.join(', ')}; console: ${printed.join(' | ').slice(0, 200)}; linked frames before Run: ${before.length}; loop-fuse after Run: ${fused.tab} tab, ${fused.row.slice(0, 60)}; host-set-unique: ${collected.row.slice(0, 90)}; host-helper after Run: ${drawn.tab} tab, "${drawn.under}" under the frame`,
