@@ -23,7 +23,7 @@ const headings = [
   <TypeShadeCode code={`"use typeshade";\nimport { xorshift32, hash32, uniform } from "typeshade/random";\n\nexport function jitter(out: array<f32>, seed: u32): void {\n  for (let i: u32 = 0; i < out.length; i++) {\n    out[i] = uniform(hash32(seed ^ i));\n  }\n}`} title="jitter.shade.ts" />
   <ConceptDoc locale={locale} rows={content.deviceRows} columns={content.deviceColumns} strongTerm />
   <h2 id="host">{content.host}</h2><p><Rich text={content.hostP} locale={locale} /></p>
-  <TypeShadeCode code={`import { fillUniform, generator } from 'typeshade/random';\nimport { resident } from 'typeshade/runtime';\n\nconst noise = resident(1024, 'f32');\nfillUniform(noise, 12345); // element i is uniform(hash32(12345 ^ i))\nconst draw = generator(12345); // the same draws on the host\nconst first = draw();`} title="host.ts" />
+  <TypeShadeCode code={`import { fillUniform, generator } from 'typeshade/random';\nimport { array } from 'typeshade/runtime';\n\nconst noise = array(1024, 'f32');\nfillUniform(noise, 12345); // element i is uniform(hash32(12345 ^ i))\nconst draw = generator(12345); // the same draws on the host\nconst first = draw();`} title="host.ts" />
   <ConceptDoc locale={locale} rows={content.hostRows} columns={content.hostColumns} strongTerm />
   <h2 id="held">{content.held}</h2><p><Rich text={content.heldP} locale={locale} /></p>
   <h2 id="later">{content.later}</h2><p><Rich text={content.laterP} locale={locale} /></p>
