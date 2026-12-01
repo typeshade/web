@@ -97,49 +97,56 @@ function emittedFor(id: string, renderable: boolean): ExampleRecord['emitted'] {
   };
 }
 
-const EXAMPLE_BLOCK = /\/\*\s*@example\s*([\s\S]*?)\*\//;
-const SHADE_EXT = '.shade.ts';
-
-/** Step one, at the compiler commit being published: every `.shade.ts` example. The `fn()`
- *  registry is not published: the site shows none of it, and its old pages redirect. */
+/** Step one, at the compiler commit being published: every example directory of `gallery/`
+ *  and `path/`, read by the same layout reader the build uses (src/lib/example-index.ts, which
+ *  imports nothing of the compiler). The `fn()` registry is not published: the site shows none
+ *  of it, and its old pages redirect. */
 async function read(): Promise<void> {
   const commit = git(vendor, 'rev-parse HEAD');
   const repo = git(root, 'config -f .gitmodules submodule.vendor/shader-dsl.url').replace(
     /\.git$/,
     '',
   );
+  // Since compiler change 0145 (amendment A2) each example is a directory, `gallery/<id>/` or
+  // `path/<id>/`, holding `<id>.shade.ts` and an `example.json` with its title, blurb,
+  // renderable and twinOf. A field the manifest lacks falls back to the id or nothing, where
+  // the build stops; a directory with no module or no manifest stops this step too, since the
+  // compiler's own scan refuses it.
+  //
+  // The reader resolves the examples directory from the working directory, as every build-time
+  // read does, so it runs from the site root wherever this script was started.
+  process.chdir(root);
+  const { EXAMPLES_DIR, readExampleDirs } = await import('../src/lib/example-index.ts');
+  if (EXAMPLES_DIR !== examplesDir)
+    throw new Error(`[publish] read: ${EXAMPLES_DIR} is not ${examplesDir}`);
   const out: Read['examples'][number][] = [];
-
-  // The `.shade.ts` corpus: every file in the directory, each registered by its own block. A
-  // block that does not parse leaves the file with its id for a title, where the build stops.
-  for (const name of readdirSync(examplesDir)
-    .filter((n) => n.endsWith(SHADE_EXT))
-    .sort()) {
-    const id = name.slice(0, -SHADE_EXT.length);
-    const text = readFileSync(path.join(examplesDir, name), 'utf8');
-    let spec: Record<string, unknown> = {};
-    try {
-      spec = JSON.parse(EXAMPLE_BLOCK.exec(text)?.[1] ?? '{}') as Record<string, unknown>;
-    } catch {
-      console.warn(`read: ${name}'s @example block is not JSON; publishing it under its id`);
-    }
+  for (const e of readExampleDirs()) {
+    const spec = e.manifest;
     const renderable = spec.renderable === true;
-    const source = clean(text);
+    const source = clean(readFileSync(path.join(examplesDir, e.file), 'utf8'));
     out.push({
-      id,
+      id: e.id,
       corpus: 'shade',
       category: 'source',
-      file: name,
-      title: typeof spec.title === 'string' ? spec.title : id,
+      file: e.file,
+      title: typeof spec.title === 'string' && spec.title ? spec.title : e.id,
       blurb: typeof spec.blurb === 'string' ? spec.blurb : '',
       renderable,
       ...(typeof spec.twinOf === 'string' ? { twinOf: spec.twinOf } : {}),
-      sourceHref: `${repo}/blob/${commit}/examples/${name}`,
+      sourceHref: `${repo}/blob/${commit}/examples/${e.file}`,
       source,
       entryLine: entryLineOf(source),
-      emitted: emittedFor(id, renderable),
+      emitted: emittedFor(e.id, renderable),
     });
   }
+  // An empty read means the layout moved again, not that the compiler has no examples. A
+  // release with none would empty the gallery's added tiles and 404 every runtime page, as
+  // the releases from 3b3e9367d48a on did, so the run stops here and uploads nothing.
+  if (out.length === 0)
+    throw new Error(
+      `[publish] read: no examples under ${examplesDir} at ${commit.slice(0, 12)}; ` +
+        'the layout src/lib/example-index.ts reads has changed',
+    );
 
   const result: Read = {
     compiler: { commit, date: git(vendor, 'log -1 --format=%cI') },

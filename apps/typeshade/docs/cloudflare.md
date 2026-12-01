@@ -337,6 +337,14 @@ bun scripts/publish-examples.ts words     # the site's words and page meta, at t
 bun scripts/publish-examples.ts upload    # R2, then settings.current_release in D1
 ```
 
+`read` finds the examples the way the build does, through `src/lib/example-index.ts`: each
+directory of `examples/gallery/` and `examples/path/`, with its `<id>.shade.ts` and its
+`example.json`. If it finds no examples, it stops and uploads nothing. An empty release would
+empty the Worker's pages, and an empty read means the compiler's layout has moved again. The
+releases from compiler `3b3e9367d48a` (2026-11-24) to 2026-12-01 were empty for this reason:
+the compiler had moved its examples into those directories, and `read` still looked for
+`examples/*.shade.ts`.
+
 A release is named `<compiler commit>-<site commit>`, so a run whose two commits have not moved
 uploads nothing (`--force` uploads anyway). To go back to an earlier release:
 
