@@ -453,7 +453,7 @@ export const facts = {
 // asks for a copy decision. Comparing them only at the commit the copy was written at left
 // the check inert from the next pin on, which is when it has something to catch.
 const pinned = {
-  commit: 'df9dd3ab',
+  commit: '4b8cc9dd',
   shadeExamples: 115,
   shadeRenderable: 77,
   fp64Examples: 12,
@@ -481,10 +481,10 @@ const pinned = {
   rulesPending: 0,
   rulesReview: 7,
   rulesSurfaceSections: 59,
-  // The rule history counts the rules added and changed since 42550b11, the pin before this one.
+  // The rule history counts the rules added and changed since df9dd3ab, the pin before this one.
   rulesAdded: 0,
   rulesRemoved: 0,
-  rulesChanged: 59,
+  rulesChanged: 1,
 };
 const drift: string[] = [];
 if (facts.shadeExamples !== pinned.shadeExamples)
