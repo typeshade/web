@@ -345,3 +345,57 @@ applied: N6 (the page keeps both "owner" and "device", as Rule 11.8 does; one te
 would touch `deviceP`, which the review found correct), the `Device.dispose` point of N7 (the
 review found it acceptable), and N9 (no change asked). No guide block of the English changed, so no Korean block was translated
 again; `the-cpu-oracle` is still shown in English.
+
+## Compiler pin `df9dd3ab` (web#63, replaces #62)
+
+The TypeShade site moved from `42550b11` to `df9dd3ab`, 1462 compiler commits, in one pull
+request, as the owner decided on 2026-12-01 ("최신으로 한번에"). A bisect of the first 395
+first-parent commits showed that every pin past `937147b8` owes re-reads of changed rules, so no
+earlier stopping point was worth a pin of its own.
+
+What was read, and by whom. No Luna subagent took part; Sonnet subagents of the session did the
+first pass, each in its own worktree and with disjoint rules, and the main agent merged, ran the
+checks and read the CI logs.
+
+- Fifty-seven Korean API entries were translated again from the current English
+  (`content/api/ko/*.json`). The agent compared the current English with the existing Korean text
+  by reading; it had no copy of the old English, so a small wording change in a text it judged
+  equal may remain. Not read by a second reader.
+- Rule re-reads. The guide check listed 45 items for the Korean pages and the English guard
+  listed 11 more rules. The rules read were 3.4, 6.2, 6.10,
+  8.8, 8.9, 8.13, 8.14, 8.17, 8.18, 8.19, 8.21, 8.23, 8.25, 8.28, 8.29 (objects and parameters,
+  with the removal of `@inout` and `@out`, change 0142); 4.8, 5.1, 7.2, 7.4, 7.5, 7.6, 7.8,
+  7.9, 7.10, 12.3, 12.6 (types, statements and diagnostics); 1.8, 3.9, 6.7, 6.8, 8.1, 8.22,
+  11.8, 11.10, 11.11, 11.13 (entries, host runtime, fuse); and 4.6, 6.1, 6.9, 8.3, 8.10, 8.11,
+  8.12, 8.16, 11.9, 12.4, 12.7 (error pages). Copy changed for 5.1, 6.2, 6.10, 7.5 (Korean
+  register), 8.22, 8.23, 8.25, 8.28, 8.29, 11.8, 11.11 and 11.13. The other rules were read and
+  left as they were, because the rule text had not changed in what the pages state.
+- `Resident` and `resident()` were replaced in the copy by `Buffer` (change 0138).
+- English and Korean copy for the learning path (13 steps published at this pin), the group
+  headings, the language-service `ambientLibUri` sentence (0143), the explicit `select` sentence
+  (0150) and a `structuredClone` lesson were written by the main agent. No second reader.
+
+What was not done, and what the compiler's own text still gets wrong at the pin.
+
+- Eight Korean guide sections are stale and are shown in English until they are translated again
+  from the pinned `AUTHORING.md`: `capabilities-extensions`, `conditional-programs`,
+  `diagnostics`, `fp64`, `layouts-and-resources`, `migrating-a-glsl-shader`, `the-cpu-oracle`,
+  `values-and-mutation`. `the-cpu-oracle` and `migrating-a-glsl-shader` still teach `@inout`,
+  `@out` and `resident()`; `layouts-and-resources` still shows `read_write` as the way to write
+  a storage array.
+- The compiler's registry sentences for `TS8075` (it speaks of `@out`) and `TS8035` (it lists a
+  parameter of a top-level function as a receiver that cannot be mutated) are stale at the pin
+  and the site prints them as they are.
+- The generated Korean pages of `BindEntry`, `OverrideInfo` and `PackBinding` still say that
+  `emittedGlsl` is present only when it differs from `emitted` (change 0151).
+- Stills for the learning path were not captured. `scripts/check-operation-lessons.ts` stops at
+  `subgroupAdd` (two cases, not three); it is not part of CI and was not investigated.
+- The accepted proposals 0142 (stages 2 and 3), 0144, 0146, 0148, 0149 and 0151 are listed as
+  owed in `apps/typeshade/compiler-changes.md`.
+
+Verification: the `site (typeshade)` job passed on `1df2847`: types, the checks of `pnpm build`,
+the Astro build, `bun test` of eight files, the SEO, worker-route and OpenSEO checks, the UI
+tests and `check:null-values`. The regression catalog and its compiler artifact were
+regenerated with Bun 1.4.3. This container cannot install the site's dependencies (a private
+`typeshade/typeplot` tarball answers 403), so the Astro build and the browser checks were read
+from the CI logs and not run here.
