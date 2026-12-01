@@ -24,7 +24,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:styles
       - run: pnpm test:code
-      - run: node --test scripts/deploy-preview-config.test.mjs scripts/deploy-worker-report.test.mjs scripts/check-production-http.test.mjs
+      - run: node --test scripts/deploy-preview-config.test.mjs scripts/deploy-worker-report.test.mjs scripts/check-production-http.test.mjs scripts/ci-wiring.test.mjs
       - run: pnpm check:ui
       - run: pnpm build:ui
       - run: pnpm exec playwright install --with-deps chromium
@@ -70,7 +70,7 @@ jobs:
       matrix:
         site: ${{ fromJSON(needs.scope.outputs.sites) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -121,119 +121,31 @@ jobs:
         run: pnpm --filter typeshade-site exec playwright install --with-deps chromium
       - if: matrix.site == 'typeshade'
         run: pnpm --filter typeshade-site check:null-values
+      # The Playground is a compiler behind an editor, and a build stays green while the page
+      # throws. These open dist/ in Chromium inside this required job, so no ruleset entry is
+      # needed: every picker example is drawn and its host.ts run with no host error, held to
+      # the floors (check-playground.mjs); the live examples; the function demos.
+      # scripts/ci-wiring.test.mjs fails when a browser check is wired only where nothing runs.
+      - if: matrix.site == 'typeshade'
+        name: TypeShade Playground in Chromium
+        working-directory: apps/typeshade
+        timeout-minutes: 40
+        run: node scripts/check-playground.mjs
+      - if: matrix.site == 'typeshade'
+        name: TypeShade live examples in Chromium
+        working-directory: apps/typeshade
+        timeout-minutes: 15
+        run: node scripts/check-live.mjs
+      - if: matrix.site == 'typeshade'
+        name: TypeShade function demos in Chromium
+        working-directory: apps/typeshade
+        timeout-minutes: 15
+        run: node scripts/check-function-demos.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: site-${{ matrix.site }}
           path: apps/${{ matrix.site }}/dist
           retention-days: 7
-
-  # The Playground is a compiler behind an editor, and a build stays green while the page
-  # throws. These checks open the built dist/ in Chromium: every example of the picker is
-  # picked, drawn on both engines and its host.ts run with no host error (check-playground.mjs,
-  # four parts through PLAYGROUND_SHARD); the live examples (check-live.mjs); and the function
-  # demos (check-function-demos.mjs). They ran in apps/typeshade/.github/workflows/deploy.yml
-  # before the move into this repository, and no workflow there runs here. The job name
-  # `site (typeshade)` is unchanged; the two jobs below are new names.
-  typeshade-browser:
-    name: TypeShade browser checks (${{ matrix.part }}/4)
-    needs: [scope, site]
-    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v4
-      - run: git submodule update --init apps/typeshade/vendor/shader-dsl
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
-        with:
-          name: site-typeshade
-          path: apps/typeshade/dist
-      - run: pnpm --filter typeshade-site exec playwright install --with-deps chromium
-      - name: Playground, part ${{ matrix.part }} of 4
-        working-directory: apps/typeshade
-        env:
-          PLAYGROUND_SHARD: ${{ matrix.part }}/4
-          PLAYGROUND_REPORT: playground-part-${{ matrix.part }}.json
-        run: node scripts/check-playground.mjs
-      - name: Live examples
-        if: matrix.part == 2
-        working-directory: apps/typeshade
-        timeout-minutes: 15
-        run: node scripts/check-live.mjs
-      - name: Function demos
-        if: matrix.part == 2
-        working-directory: apps/typeshade
-        timeout-minutes: 15
-        run: node scripts/check-function-demos.mjs
-      - uses: actions/upload-artifact@v4
-        if: always() && matrix.part == 2
-        with:
-          name: typeshade-function-demo-evidence
-          path: apps/typeshade/shots/function-demos
-          if-no-files-found: ignore
-          retention-days: 3
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: typeshade-playground-part-${{ matrix.part }}
-          path: apps/typeshade/playground-part-${{ matrix.part }}.json
-          if-no-files-found: ignore
-          retention-days: 3
-
-  # The floors of check-playground.mjs are totals over the picker, so they are held to the sum
-  # of the four parts.
-  # The one required check of the TypeShade browser checks. It always runs, so it never reports
-  # `skipped`, which a ruleset counts as passing: out of scope it passes with no work, and in scope
-  # it fails when a part did not succeed, then holds the merged picker walk to its floors.
-  typeshade-browser-floors:
-    name: TypeShade browser floors
-    needs: [scope, site, typeshade-browser]
-    if: always()
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env:
-      IN_SCOPE: ${{ needs.scope.result == 'success' && contains(fromJSON(needs.scope.outputs.sites), 'typeshade') }}
-    steps:
-      - name: Every part of the browser checks succeeded
-        env:
-          SCOPE: ${{ needs.scope.result }}
-          SITE: ${{ needs.site.result }}
-          PARTS: ${{ needs.typeshade-browser.result }}
-        run: |
-          echo "scope=$SCOPE site=$SITE parts=$PARTS in-scope=$IN_SCOPE"
-          if [ "$SCOPE" != success ]; then echo "the scope job did not succeed"; exit 1; fi
-          if [ "$IN_SCOPE" = true ] && [ "$PARTS" != success ]; then
-            echo "the TypeShade browser checks did not all succeed ($PARTS)"; exit 1
-          fi
-      - if: env.IN_SCOPE == 'true'
-        uses: actions/checkout@v4
-      - if: env.IN_SCOPE == 'true'
-        uses: pnpm/action-setup@v4
-      - if: env.IN_SCOPE == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - if: env.IN_SCOPE == 'true'
-        run: pnpm install --frozen-lockfile
-      - if: env.IN_SCOPE == 'true'
-        uses: actions/download-artifact@v4
-        with:
-          pattern: typeshade-playground-part-*
-          path: apps/typeshade/parts
-          merge-multiple: true
-      - if: env.IN_SCOPE == 'true'
-        working-directory: apps/typeshade
-        run: node scripts/check-playground.mjs --merge parts/playground-part-*.json
 
   typecv-website:
     name: TypeCV website tests (${{ matrix.shard }}/4)

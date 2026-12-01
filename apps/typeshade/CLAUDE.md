@@ -89,10 +89,10 @@ pin is a step with checks, not a memory:
   `LINT.ThenChange` and nothing else. Write it only after reading the target: a reviewer relies
   on it.
 - CI runs the same checks on every pull request. The root workflow `.github/workflows/ci.yml`
-  runs them: the `site` job (`site (typeshade)`) builds and reads `dist/`, and the jobs
-  `typeshade-browser` and `typeshade-browser-floors` open `dist/` in Chromium
-  (`check:playground`, `check:live`, `check:function-demos`). `apps/typeshade/.github/workflows/`
-  is a retained reference and no workflow there runs.
+  runs them in the required job `site` (`site (typeshade)`): it builds, reads `dist/`, and opens
+  `dist/` in Chromium (`check:playground`, `check:live`, `check:function-demos`).
+  `apps/typeshade/.github/workflows/` is a retained reference and no workflow there runs; the
+  root test `scripts/ci-wiring.test.mjs` fails when a check is wired only there.
 
 The compiler's `AGENTS.md` (section "Docs follow the code") describes the conventions these
 checks come from.

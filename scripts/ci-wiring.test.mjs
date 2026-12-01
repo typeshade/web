@@ -1,0 +1,141 @@
+// A check that is wired only into a workflow GitHub never runs is a check that never runs. The
+// TypeShade site's browser checks lived in apps/typeshade/.github/workflows/deploy.yml after the
+// move into this repository (2026-10-28); GitHub runs only the root .github/workflows/, so for a
+// month nothing opened the Playground in a browser, and five broken examples reached
+// typeshade.dev. This test reads the workflows as text and fails when that can happen again.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const read = (path) => readFileSync(join(ROOT, path), 'utf8');
+const yamlFiles = (dir) =>
+  existsSync(join(ROOT, dir))
+    ? readdirSync(join(ROOT, dir))
+        .filter((name) => /\.ya?ml$/.test(name))
+        .map((name) => `${dir}/${name}`)
+    : [];
+
+const ROOT_WORKFLOWS = yamlFiles('.github/workflows');
+const ROOT_WORKFLOW_TEXT = ROOT_WORKFLOWS.map(read).join('\n');
+/** The root workflows reach an app's scripts through the root package.json too: the `site` job
+ *  runs `pnpm check:${{ matrix.site }}`, which is `pnpm --filter typeshade-site check:types`.
+ *  A root script counts when a workflow names it, or names its prefix with a matrix value. */
+const ROOT_SCRIPTS = JSON.parse(read('package.json')).scripts ?? {};
+const ROOT_TEXT = [
+  ROOT_WORKFLOW_TEXT,
+  ...Object.entries(ROOT_SCRIPTS)
+    .filter(([name]) => {
+      const prefix = name.slice(0, name.indexOf(':') + 1);
+      return (
+        ROOT_WORKFLOW_TEXT.includes(name) ||
+        (prefix !== '' && ROOT_WORKFLOW_TEXT.includes(`${prefix}\${{ matrix.`))
+      );
+    })
+    .map(([, command]) => command),
+].join('\n');
+
+/** The steps of one job of a workflow, as text: from `  <job>:` to the next job at that indent. */
+function jobText(workflow, job) {
+  const lines = read(workflow).split('\n');
+  const start = lines.findIndex((line) => line === `  ${job}:`);
+  assert.notEqual(start, -1, `${workflow} has no job "${job}"`);
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => /^ {2}[A-Za-z0-9_-]+:\s*$/.test(line));
+  return rest.slice(0, end === -1 ? undefined : end).join('\n');
+}
+
+/** The browser checks of typeshade.dev that must run in the required job `site (typeshade)`. */
+const REQUIRED_IN_SITE_JOB = [
+  'scripts/check-playground.mjs',
+  'scripts/check-live.mjs',
+  'scripts/check-function-demos.mjs',
+  'check:null-values',
+];
+
+/** Checks the legacy apps/*\/.github workflows ran that no root workflow runs yet. Each entry is
+ *  a known gap with its reason. The list may only shrink: wiring one makes its entry stale, and
+ *  the test below fails until the entry goes. A new gap fails the test until it is wired or
+ *  listed here on purpose. */
+const NOT_WIRED_YET = {
+  'apps/typeshade': {
+    'check:benchmarks': 'not run since the move into typeshade/web; to be wired',
+    'check:mnist': 'not run since the move into typeshade/web; to be wired',
+    'check:standalone-learning': 'not run since the move into typeshade/web; to be wired',
+    'check:glsl-precision': 'not run since the move into typeshade/web; to be wired',
+    'check:docs-navigation': 'not run since the move into typeshade/web; to be wired',
+    'check:operation-models': 'not run since the move into typeshade/web; to be wired',
+    'check:operation-lessons': 'not run since the move into typeshade/web; to be wired',
+    'qa:links': 'not run since the move into typeshade/web; to be wired',
+  },
+};
+
+/** The check scripts a legacy workflow of `app` runs: `bun run x` / `pnpm x` / `npm run x` with a
+ *  check: or qa: name, and `node|bun scripts/check-*.{mjs,ts}`. Each comes back as the package
+ *  script name when it has one, so it can be found under either spelling. */
+function legacyChecks(app) {
+  const pkg = JSON.parse(read(`${app}/package.json`));
+  const scripts = pkg.scripts ?? {};
+  const byFile = new Map();
+  for (const [name, command] of Object.entries(scripts)) {
+    const file = /\bscripts\/[\w./-]+\.(?:mjs|ts|mts|js)\b/.exec(command)?.[0];
+    if (file && !byFile.has(file)) byFile.set(file, name);
+  }
+  const found = new Map();
+  for (const workflow of yamlFiles(`${app}/.github/workflows`)) {
+    for (const line of read(workflow).split('\n')) {
+      if (!/^\s*(?:-\s*)?run:/.test(line)) continue;
+      for (const m of line.matchAll(/\b(?:bun run|pnpm(?: run)?|npm run)\s+((?:check|qa):[\w:-]+)/g))
+        found.set(m[1], { name: m[1], file: /scripts\/[\w./-]+/.exec(scripts[m[1]] ?? '')?.[0] });
+      for (const m of line.matchAll(/\b(?:node|bun)\s+(scripts\/check-[\w.-]+\.(?:mjs|ts|mts))/g)) {
+        const name = byFile.get(m[1]) ?? m[1];
+        if (!found.has(name)) found.set(name, { name, file: m[1] });
+      }
+    }
+  }
+  return [...found.values()];
+}
+
+const runsInRoot = ({ name, file }) =>
+  ROOT_TEXT.includes(name) || (file !== undefined && ROOT_TEXT.includes(file));
+
+test('the browser checks of typeshade.dev run in the required job site (typeshade)', () => {
+  const site = jobText('.github/workflows/ci.yml', 'site');
+  for (const check of REQUIRED_IN_SITE_JOB)
+    assert.ok(site.includes(check), `the site job of .github/workflows/ci.yml does not run ${check}`);
+});
+
+test('every check a legacy app workflow ran runs in a root workflow, or is a listed gap', () => {
+  const apps = readdirSync(join(ROOT, 'apps')).map((name) => `apps/${name}`);
+  const missing = [];
+  const stale = [];
+  for (const app of apps) {
+    if (!existsSync(join(ROOT, app, 'package.json'))) continue;
+    const gaps = NOT_WIRED_YET[app] ?? {};
+    const checks = legacyChecks(app);
+    for (const check of checks) {
+      if (runsInRoot(check)) {
+        if (check.name in gaps) stale.push(`${app} ${check.name} runs now; remove it from NOT_WIRED_YET`);
+      } else if (!(check.name in gaps)) {
+        missing.push(`${app}: ${check.name}${check.file ? ` (${check.file})` : ''}`);
+      }
+    }
+    for (const name of Object.keys(gaps))
+      if (!checks.some((check) => check.name === name))
+        stale.push(`${app} ${name} is in NOT_WIRED_YET, and no legacy workflow runs it`);
+  }
+  assert.deepEqual(
+    missing,
+    [],
+    `these checks ran only in an apps/*/.github workflow, which GitHub never runs:\n  ${missing.join('\n  ')}`,
+  );
+  assert.deepEqual(stale, [], stale.join('\n'));
+});
+
+test('the reader of a job finds a job that is there, and stops at the next one', () => {
+  const site = jobText('.github/workflows/ci.yml', 'site');
+  assert.ok(site.includes('matrix'));
+  assert.ok(!site.includes('\n  scope:'));
+  assert.throws(() => jobText('.github/workflows/ci.yml', 'no-such-job'), /no job/);
+});

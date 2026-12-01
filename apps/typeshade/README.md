@@ -87,7 +87,7 @@ In a Claude Code session, `scripts/commit-gate.mjs` runs the checks that read on
 
 On a pull request, CI also checks what a compiler bump owes the site. The check runs `scripts/downstream-impact.ts` from the pinned compiler. It fails while a page, a component or a script still names an export or a file that the new pin removes. It also fails while a compiler change proposal that the new pin implements names this site and `compiler-changes.md` does not record its id. It also fails while a compiler `LINT.ThenChange(//typeshade.github.io/…)` target has not changed with its block. The site's own `LINT.IfChange` pairs are checked by the compiler's `scripts/ifchange.ts`. The compiler's `AGENTS.md` describes the convention.
 
-The root workflow `.github/workflows/ci.yml` runs these checks. Its `scope` job selects the apps from the changed paths, so a change under `apps/typeshade/` checks this site. The `site (typeshade)` job builds and reads `dist/`. The `typeshade-browser` and `typeshade-browser-floors` jobs then open `dist/` in Chromium (`check:playground`, `check:live`, `check:function-demos`). A docs-only change outside this app runs none of them.
+The root workflow `.github/workflows/ci.yml` runs these checks. Its `scope` job selects the apps from the changed paths, so a change under `apps/typeshade/` checks this site. The `site (typeshade)` job builds and reads `dist/`, then opens `dist/` in Chromium (`check:playground`, `check:live`, `check:function-demos`). These run inside that required job, so no ruleset entry is needed, and `scripts/ci-wiring.test.mjs` at the repository root fails when a check is wired only into a workflow GitHub does not run. A docs-only change outside this app runs none of them.
 
 ## Status
 
