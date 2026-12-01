@@ -24,3 +24,4 @@ apps/typeaudio/artifacts/
 apps/typeaudio/typeaudio-paths.json
 
 apps/typeaudio/.feedback/
+.env
