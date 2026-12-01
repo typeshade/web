@@ -24,7 +24,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:styles
       - run: pnpm test:code
-      - run: node --test scripts/deploy-preview-config.test.mjs scripts/deploy-worker-report.test.mjs scripts/check-production-http.test.mjs scripts/markdown-pages.test.mjs
+      - run: node --test scripts/deploy-preview-config.test.mjs scripts/deploy-worker-report.test.mjs scripts/check-production-http.test.mjs scripts/ci-wiring.test.mjs scripts/markdown-pages.test.mjs
       - run: pnpm check:ui
       - run: pnpm build:ui
       - run: pnpm exec playwright install --with-deps chromium
@@ -70,7 +70,7 @@ jobs:
       matrix:
         site: ${{ fromJSON(needs.scope.outputs.sites) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -121,6 +121,26 @@ jobs:
         run: pnpm --filter typeshade-site exec playwright install --with-deps chromium
       - if: matrix.site == 'typeshade'
         run: pnpm --filter typeshade-site check:null-values
+      # The Playground is a compiler behind an editor, and a build stays green while the page
+      # throws. These open dist/ in Chromium inside this required job, so no ruleset entry is
+      # needed: every picker example is drawn and its host.ts run with no host error, held to
+      # the floors (check-playground.mjs); the live examples; the function demos.
+      # scripts/ci-wiring.test.mjs fails when a browser check is wired only where nothing runs.
+      - if: matrix.site == 'typeshade'
+        name: TypeShade Playground in Chromium
+        working-directory: apps/typeshade
+        timeout-minutes: 40
+        run: node scripts/check-playground.mjs
+      - if: matrix.site == 'typeshade'
+        name: TypeShade live examples in Chromium
+        working-directory: apps/typeshade
+        timeout-minutes: 15
+        run: node scripts/check-live.mjs
+      - if: matrix.site == 'typeshade'
+        name: TypeShade function demos in Chromium
+        working-directory: apps/typeshade
+        timeout-minutes: 15
+        run: node scripts/check-function-demos.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: site-${{ matrix.site }}

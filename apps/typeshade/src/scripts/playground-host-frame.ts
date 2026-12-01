@@ -10,20 +10,25 @@
 // host.ts and each module it imports, as CommonJS, which a `require` of a few lines below runs.
 //
 // The run contract: host.ts runs top to bottom; then `animate(canvas)` is called when it exports
-// one, else `run(...)`. A compiler host example (`examples/hosts/`) gets the inputs
-// `examples/hosts/_drive.ts` calls it with, from the same `INPUTS`; any other `run` gets the
-// canvas. What `run` resolves to is shown in the Console tab, beside every console line and
-// every error host.ts gives, each with the line of host.ts it came from.
+// one, else `run(...)`. A compiler example that the workspace opened (`examples/hosts/`,
+// `examples/path/` and the rest of the compiler's gallery) gets the arguments that the compiler's
+// `RUN_CALLS` (`examples/run-calls.ts`) records for its id, the one table the compiler's own
+// harnesses call `run` from. This file keeps no copy of it. Any other `run`, a reader's own or one
+// with an id not in the table, is called with no arguments when it declares no parameter, so its
+// defaults hold, and with the canvas otherwise. What `run` resolves to is shown in the Console
+// tab, beside every console line and every error host.ts gives, each with the line of host.ts it
+// came from.
 import * as runtime from '../../vendor/shader-dsl/src/runtime.ts';
 import * as internal from '../../vendor/shader-dsl/src/runtime-internal.ts';
 import * as fuse from '../../vendor/shader-dsl/src/fuse.ts';
 import { INPUTS } from '../../vendor/shader-dsl/examples/hosts/_reference.ts';
+import { RUN_CALLS } from '../../vendor/shader-dsl/examples/run-calls.ts';
 
 /** What the page writes into the frame. */
 export interface FramePlan {
   readonly host: { readonly code: string; readonly lines: readonly number[] };
   readonly modules: Readonly<Record<string, string>>;
-  /** The compiler host example the workspace opened, whose inputs `run` gets. */
+  /** The compiler example the workspace opened, whose `RUN_CALLS` entry gives `run` its arguments. */
   readonly example?: string;
 }
 
@@ -165,22 +170,6 @@ function requireModule(specifier: string): unknown {
 
 // ── The run ────────────────────────────────────────────────────────────────────────────────
 
-/** The arguments `_drive.ts` calls each compiler host example's `run` with. */
-const DRIVE: Readonly<Record<string, (canvas: HTMLCanvasElement) => unknown[]>> = {
-  'host-draw': (canvas) => [canvas, INPUTS.draw.times],
-  'host-compute': () => [INPUTS.compute.n],
-  'host-kernel': () => [INPUTS.kernel.n],
-  'host-resident': () => [INPUTS.resident.n, INPUTS.resident.steps],
-  'host-helper': (canvas) => [canvas, INPUTS.helper.cursor],
-  'host-program': () => [INPUTS.program.size, INPUTS.program.size, INPUTS.program.times],
-  'loop-fuse': () => [
-    Float32Array.from(INPUTS.fuse.a),
-    Float32Array.from(INPUTS.fuse.b),
-    Float32Array.from(INPUTS.fuse.c),
-  ],
-  'host-set-unique': () => [INPUTS.collect.n],
-};
-
 /** `host-program` reads its frame back as RGBA bytes; the canvas shows them. */
 function paintPixels(canvas: HTMLCanvasElement, pixels: Uint8Array, size: number): void {
   const surface = canvas.getContext('2d');
@@ -224,8 +213,13 @@ async function start(): Promise<void> {
       await (host.animate as (canvas: HTMLCanvasElement) => unknown)(canvas);
     } else if (typeof host.run === 'function') {
       post({ kind: 'started', call: 'run' });
-      const args = (plan.example && DRIVE[plan.example]?.(canvas)) || [canvas];
-      const result = await (host.run as (...args: unknown[]) => unknown)(...args);
+      const run = host.run as (...args: unknown[]) => unknown;
+      const call =
+        plan.example !== undefined && Object.hasOwn(RUN_CALLS, plan.example)
+          ? RUN_CALLS[plan.example]
+          : undefined;
+      const args = call ? call(canvas) : run.length === 0 ? [] : [canvas];
+      const result = await run(...args);
       const size = INPUTS.program.size;
       if (
         plan.example === 'host-program' &&

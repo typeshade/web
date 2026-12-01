@@ -88,7 +88,11 @@ pin is a step with checks, not a memory:
   `git commit` and blocks the commit while one fails. A line of its own in the message, `NO_IFTTT=<reason>`, waives an unmet
   `LINT.ThenChange` and nothing else. Write it only after reading the target: a reviewer relies
   on it.
-- CI runs the same checks on every pull request (`.github/workflows/deploy.yml`).
+- CI runs the same checks on every pull request. The root workflow `.github/workflows/ci.yml`
+  runs them in the required job `site` (`site (typeshade)`): it builds, reads `dist/`, and opens
+  `dist/` in Chromium (`check:playground`, `check:live`, `check:function-demos`).
+  `apps/typeshade/.github/workflows/` is a retained reference and no workflow there runs; the
+  root test `scripts/ci-wiring.test.mjs` fails when a check is wired only there.
 
 The compiler's `AGENTS.md` (section "Docs follow the code") describes the conventions these
 checks come from.
@@ -119,7 +123,7 @@ the commit while one fails.
 ## Merging
 
 `main` is protected by a GitHub ruleset: a pull request, a Code Owner review (`.github/CODEOWNERS`)
-and the required checks (`build`). The repository admin can bypass it, and an agent acting
+and the required checks that the ruleset lists, which are jobs of `.github/workflows/ci.yml`. The repository admin can bypass it, and an agent acting
 through the owner's account can too, so the rule is written here:
 
 - Merge only when every required check is green on the pull request's current head. A red
@@ -132,7 +136,8 @@ through the owner's account can too, so the rule is written here:
   agent has no admin access to them. When one must change, write the owner a script for the
   GitHub CLI (`gh auth login`, then `gh api`), in PowerShell, since the owner works on Windows.
   Never ask for a token in the conversation: a token pasted there is a leaked token.
-- Each required check is a job's `name:` in `.github/workflows/deploy.yml`. Renaming or removing
+- Each required check is a job of `.github/workflows/ci.yml` (the matrix job `site` reports as
+  `site (typeshade)`). Renaming or removing
   that job leaves every pull request waiting on a check that never reports, so the ruleset
   (Settings > Rules > Rulesets > `main`) changes in the same step.
 - `.claude/skills/land-pr/SKILL.md` is the procedure, from reading the diff to the live page.

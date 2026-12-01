@@ -1,6 +1,7 @@
 import type { TypeshadeDiagnostic } from '../../../vendor/shader-dsl/src/language-service/index.ts';
 import type { startHostFrame, HostEvent, HostRun } from '../playground-host-run.ts';
 import { HOST_URI, type LanguageClient } from '../playground-language.ts';
+import { hostShown, type HostState } from '../../lib/example-host-state.ts';
 import { CONSOLE_SHOWN, createConsoleView } from './console-view.ts';
 import type { PlaygroundCopy, PlaygroundExample, View } from './contracts.ts';
 import { fillNumbers } from './view-helpers.ts';
@@ -77,6 +78,10 @@ export function createHostController({
    *  brought with nothing to compare it with. */
   let hostPristine: string | undefined;
 
+  /** What the compiler records for the example that is open, where it has no host.ts: the note
+   *  in the host.ts tab says so, and no starter is written for it. */
+  let hostWaits: Exclude<HostState, { kind: 'run' }> | undefined;
+
   /** Whether the reader has looked at host.ts or run it: until then it is not checked, so a
    *  reader who never opens it never downloads the declarations it is checked against. */
   let hostSeen = false;
@@ -123,6 +128,35 @@ export function createHostController({
       });
   };
 
+  /** Whether the host.ts tab shows the note: the open example has no host.ts, and the reader
+   *  has not brought one. */
+  const hostNoted = (): boolean => hostWaits !== undefined && !hostReady;
+
+  /** Sets what the compiler records for the example that opens, and paints the note. */
+  const setWaits = (example: PlaygroundExample | undefined): void => {
+    const state = example?.hostState;
+    hostWaits = hostShown(example) === 'note' && state && state.kind !== 'run' ? state : undefined;
+    paintTabs();
+  };
+
+  /** Shows the note in place of the editor while the host.ts tab is the open file, and takes
+   *  the Run button away while there is nothing to run. */
+  const paintWaits = (hostTabOpen: boolean): void => {
+    const note = root.querySelector('[data-host-waits]');
+    const editorNode = root.querySelector('[data-editor]');
+    const noted = hostNoted();
+    if (note instanceof HTMLElement) {
+      note.hidden = !(noted && hostTabOpen);
+      if (hostWaits)
+        note.textContent =
+          hostWaits.kind === 'pending'
+            ? w.hostWaits.replace('{waitsFor}', hostWaits.waitsFor)
+            : w.hostNoFile.replace('{reason}', hostWaits.reason);
+    }
+    if (editorNode instanceof HTMLElement) editorNode.hidden = noted && hostTabOpen;
+    if (runHostButton instanceof HTMLButtonElement) runHostButton.hidden = noted;
+  };
+
   /** Gives host.ts a text, or none (`undefined`), as the workspace opens. */
   const setHost = (text: string | undefined, pristine: string | undefined): void => {
     hostEpoch += 1;
@@ -144,7 +178,7 @@ export function createHostController({
   /** Writes the starter into a host.ts that has no text yet. The starter is of the main file the
    *  worker holds, so an answer about a version the editor has left is asked again. */
   const ensureHost = async (): Promise<void> => {
-    if (hostReady || !context.client) return;
+    if (hostReady || hostNoted() || !context.client) return;
     const epoch = hostEpoch;
     for (let tries = 0; tries < 4; tries += 1) {
       const asked = context.version;
@@ -366,6 +400,9 @@ export function createHostController({
     hostTypes,
     hostText,
     hostCarried,
+    setWaits,
+    paintWaits,
+    hostNoted,
     checkHost,
     setHost,
     ensureHost,

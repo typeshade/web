@@ -20,6 +20,7 @@ import {
   isRelativeSpecifier,
   resolveRelativeSpecifier,
 } from '../../vendor/shader-dsl/src/compiler/ts/specifier.ts';
+import { hostStateOf, type HostState } from './example-host-state.ts';
 import { EXAMPLES_DIR, orderedExampleDirs } from './example-index.ts';
 
 const examplesDir = EXAMPLES_DIR;
@@ -50,6 +51,9 @@ export interface PlaygroundExample {
   /** The `host.ts` that runs the module, where the example has one: a step of the learning
    *  path does (change 0145). */
   readonly host?: string;
+  /** What the compiler records about the example's host.ts: its own, one it waits for, or none
+   *  (`example.json`, read by `hostStateOf`). */
+  readonly hostState: HostState;
 }
 
 /** The files of the example's directory `name` imports, directly or through another, each once,
@@ -96,6 +100,7 @@ export function playgroundExamples(): readonly PlaygroundExample[] {
       dir: e.dir,
       imports: [...seen],
       ...(passes ? { passes } : {}),
+      hostState: hostStateOf(e.id, e.manifest),
       ...(e.hostFile ? { host: readFileSync(path.join(examplesDir, e.hostFile), 'utf8') } : {}),
     };
   });

@@ -1,6 +1,7 @@
 import { SHADE_STILL_EXAMPLES } from '../../scripts/artifacts.mjs';
 import { hostExamples } from '../../vendor/shader-dsl/examples/hosts/index.ts';
 import { copyFor, localePath, type Locale } from '../i18n/index.ts';
+import type { HostState } from './example-host-state.ts';
 import { twinUniformDefaults } from './hero-shader.ts';
 import { links } from './links.ts';
 import {
@@ -29,6 +30,8 @@ export function createPlaygroundModel(locale: Locale, seed?: string, runtime = f
     defaults: ReturnType<typeof twinUniformDefaults>;
     /** The host.ts of a host example or a step of the learning path. */
     host?: string;
+    /** What the compiler records about host.ts: its own, a dependency it waits for, or none. */
+    hostState: HostState;
   }
   const all: Entry[] = playgroundExamples().map((example) => ({
     id: example.id,
@@ -37,6 +40,7 @@ export function createPlaygroundModel(locale: Locale, seed?: string, runtime = f
     imports: example.imports,
     ...(example.passes ? { passes: example.passes } : {}),
     ...(example.host !== undefined ? { host: example.host } : {}),
+    hostState: example.hostState,
     title: shade.titles[example.id]!,
     description: shade.descriptions[example.id]!,
     // Where a source twin's uniform fields start: its `fn()` original's values, the frame its
@@ -57,6 +61,7 @@ export function createPlaygroundModel(locale: Locale, seed?: string, runtime = f
       dir: '',
       imports: [],
       host: example.hostSource,
+      hostState: { kind: 'run' } as HostState,
       title: host.titles[example.id]!,
       description: host.descriptions[example.id]!,
       defaults: twinUniformDefaults(undefined),
