@@ -29,6 +29,8 @@ same data (The gallery, below).
 | `/gallery/`, `/playground/gallery/`, `/ko/…` | the Worker: a redirect to `gallery.typeshade.dev`                     |
 | `/data/notice/`                              | the Worker: the notice over every page, or null                       |
 | `/data/issue-images/<name>`                  | the Worker: an image an earlier issue shows, from R2                  |
+| `/.well-known/api-catalog`                   | the Worker: the RFC 9727 catalog that points to `/openapi.json`       |
+| `/openapi.json`                              | static: the OpenAPI description of the read-only `/data/` routes      |
 | any other method than `GET` or `HEAD`        | the Worker: 405, the Workers only read                                |
 | `/s/<id>/`                                   | the Worker: a redirect to the share's page at `#share=<id>`           |
 | `/guide/examples/<id>/`, `/ko/...` built     | the static page, through the Worker                                   |
@@ -210,6 +212,10 @@ approved entry without a still and puts it in R2.
 names carry their content hash (`/_astro/`, Pagefind's fragments and index), and a week for the
 fonts. Everything else keeps the asset handler's default, `max-age=0, must-revalidate`, so a
 page is never older than the last deploy.
+
+It also gives the home pages, `/` and `/ko/`, a `Link` header for agent discovery (RFC 8288,
+RFC 9727 section 3). The header points to `/.well-known/api-catalog`, `/openapi.json`, this
+file's "What serves what" table on GitHub, `/llms.txt` and the page's Markdown copy.
 
 ## Publishing a release
 

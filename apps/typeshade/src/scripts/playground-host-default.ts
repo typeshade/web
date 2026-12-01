@@ -9,9 +9,13 @@
 //   - An image kernel taking a sampled image, an RGBA8 storage texture, width and height gets
 //     `run(canvas)`, which processes a generated image and draws the result.
 //   - Any other module gets `run()`, which opens the program runtime and logs the entries of
-//     the compiled program, the module's default export. Most of the gallery is this case: an
-//     entry that reads the `uv` the fullscreen triangle hands it is not one a host can draw yet
-//     (Rule 8.24), and hovering its name in the import says why.
+//     the compiled program, the module's default export. An entry that reads the `uv` the
+//     fullscreen triangle hands it is not one a host can draw yet (Rule 8.24), and hovering its
+//     name in the import says why.
+//
+// The Playground writes this starter only for a file that is no example: a file of the reader's
+// own, or the blank file. An example the compiler records as `pending` or `none` has no host.ts,
+// and the tab holds a note instead (src/lib/example-host-state.ts).
 //
 // A binding's value is written from the TypeScript type the host face gives the bindings
 // object, the first member of each union, so the call matches the module's own declaration.
@@ -37,10 +41,15 @@ const TYPED_ARRAYS = new Set([
 type Use = 'draw' | 'dispatch';
 
 /** A value of the type `node`, as source text, or undefined where none can be written. */
-function valueOf(node: ts.TypeNode, name: string, use: Use): string | undefined {
+function valueOf(
+  node: ts.TypeNode,
+  name: string,
+  use: Use,
+  boxed: ReadonlySet<string> = new Set(),
+): string | undefined {
   if (ts.isParenthesizedTypeNode(node) || ts.isTypeOperatorNode(node))
-    return valueOf(node.type, name, use);
-  if (ts.isUnionTypeNode(node)) return valueOf(node.types[0]!, name, use);
+    return valueOf(node.type, name, use, boxed);
+  if (ts.isUnionTypeNode(node)) return valueOf(node.types[0]!, name, use, boxed);
   if (node.kind === ts.SyntaxKind.NumberKeyword)
     return use === 'draw' && /^(time|t|seconds)$/i.test(name) ? 'time' : '1';
   if (node.kind === ts.SyntaxKind.BooleanKeyword) return 'false';
@@ -66,7 +75,7 @@ function valueOf(node: ts.TypeNode, name: string, use: Use): string | undefined 
     for (const member of node.members) {
       if (!ts.isPropertySignature(member) || !member.type || !member.name) return undefined;
       const key = member.name.getText();
-      const value = valueOf(member.type, key.replace(/^["']|["']$/g, ''), use);
+      const value = valueOf(member.type, key.replace(/^["']|["']$/g, ''), use, boxed);
       if (value === undefined) return undefined;
       fields.push(`${key}: ${value}`);
     }
@@ -75,6 +84,8 @@ function valueOf(node: ts.TypeNode, name: string, use: Use): string | undefined 
   if (ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName)) {
     const type = node.typeName.text;
     if (!TYPED_ARRAYS.has(type)) return undefined;
+    // A scalar the entry writes (an `atomic<u32>` counter) is passed boxed, one element long.
+    if (boxed.has(name)) return `new ${type}(1)`;
     return use === 'dispatch' && type === 'Float32Array'
       ? `Float32Array.from({ length: ${ELEMENTS} }, (_, i) => i)`
       : `new ${type}(${ELEMENTS})`;
@@ -84,11 +95,15 @@ function valueOf(node: ts.TypeNode, name: string, use: Use): string | undefined 
 }
 
 /** The bindings object a call passes, written from its type's text. */
-function bindingsValue(typeText: string, use: Use): string | undefined {
+function bindingsValue(
+  typeText: string,
+  use: Use,
+  boxed: ReadonlySet<string> = new Set(),
+): string | undefined {
   const file = ts.createSourceFile('b.ts', `type B = ${typeText};`, ts.ScriptTarget.ES2022, true);
   const alias = file.statements[0];
   if (!alias || !ts.isTypeAliasDeclaration(alias)) return undefined;
-  return valueOf(alias.type, '', use);
+  return valueOf(alias.type, '', use, boxed);
 }
 
 /** `text` as `//` comment lines of at most 100 columns. */
@@ -128,7 +143,12 @@ function starterCall(exports: readonly HostExport[]): StarterCall | undefined {
   }
   for (const exported of exports) {
     if (exported.kind !== 'compute') continue;
-    const bindings = bindingsValue(exported.bindingsType, 'dispatch');
+    const boxed = new Set(
+      exported.entry.bindings
+        .filter((b) => 'layout' in b && b.writes && b.layout.k === 's')
+        .map((b) => b.name),
+    );
+    const bindings = bindingsValue(exported.bindingsType, 'dispatch', boxed);
     if (bindings !== undefined) return { use: 'dispatch', exported, bindings };
   }
   for (const exported of exports) {

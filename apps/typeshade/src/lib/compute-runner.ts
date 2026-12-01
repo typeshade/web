@@ -6,7 +6,8 @@
 // It shares the page's one device and the resource builders with src/lib/shader-runtime.ts,
 // and like that file it imports nothing from the compiler.
 import { TEXEL_BYTES, type ResourceSpec } from './shader-bindings.ts';
-import { gpuResource, sharedDevice } from './shader-runtime.ts';
+import { sharedDevice } from './shader-runtime.ts';
+import { gpuResource } from './shader-runtime-webgpu-resources.ts';
 import {
   createRuntime,
   type Pack,

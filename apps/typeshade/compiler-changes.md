@@ -560,3 +560,19 @@ id first, then the pull request that did the work.
     uniform; owed.
   - 0151: the generated Korean pages of `BindEntry`, `OverrideInfo` and `PackBinding` say that
     `emittedGlsl` is present only when it differs from `emitted`; owed.
+- 0143: the language-service page names the optional `ambientLibUri` beside `readDocument` (en and
+  ko), and the editor page's feature list already says go to definition and stays as it is. The
+  work was done in #63 at the pin `df9dd3ab`. The record was nested under another item there, and
+  `scripts/downstream-impact.ts` reads only an item that starts with the id. Recorded again in
+  #64 as an item of its own, with the pin `4b8cc9dd`.
+- 0150: the ternary copy says that an explicit `select(f, t, c)` is a call that evaluates all
+  three arguments in order (en and ko). The work was done in #63 at the pin `df9dd3ab`, and this
+  item records it in the form the check reads (see 0143 above). Recorded in #64.
+- Pin `4b8cc9dd` (#64; the pin moved from `df9dd3ab`): the compiler's S-series split of large
+  files and PR #1768 (the eager runtime chunk shrinks). `TsCompilerDiagnostic` now lives in
+  `src/compiler/ts/diagnostic.ts` and `wgslType` in `src/core/backends/wgsl/spelling.ts`; both
+  files joined `CATEGORY_BY_FILE` in `src/lib/api.ts`, in the category of the file they left.
+  Rule 11.11 changed only in its list of linked files (a test moved), and its text did not
+  change; the WebGPU and WebGL2 concept page was read against it and stays as it is. PR #1742
+  added `RUN_CALLS` (`examples/run-calls.ts` of the compiler), which the Playground's host
+  frame reads instead of its own table of calls.

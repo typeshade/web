@@ -1239,6 +1239,12 @@ export const en = {
       // open and after an edit (docs/playground-one-runtime.md, phase 2). One a link carries
       // waits for the button.
       hostLinked: 'This link brings its own host.ts. It runs when you press Run host.ts.',
+      // The note in the host.ts tab of an example the compiler records as pending or none
+      // (change 0145, decision D-a). No generated host.ts stands in for the one it lacks.
+      hostWaits:
+        'The host.ts of this example is not written yet. It waits for compiler work ({waitsFor}). The module and its emit work now, and the site draws the picture in the Result tab.',
+      hostNoFile:
+        'This example has no host.ts. The compiler records this reason: {reason}. The module and its emit are in the other tabs.',
       // A host example's tile in the gallery: two files, and no still.
       hostTile: 'Module and host.ts',
     },

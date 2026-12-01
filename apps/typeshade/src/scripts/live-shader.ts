@@ -24,7 +24,7 @@ import {
   type LiveControl,
 } from '../lib/live-shader-contract.ts';
 import type { LiveEditor } from './live-shader-editor.ts';
-import { createPlotInteraction, type PlotBounds } from 'typeplot/interaction';
+import type { PlotBounds, createPlotInteraction } from 'typeplot/interaction';
 import type { LiveProject } from '../lib/live-shader-project.ts';
 import { playgroundLink } from './source-link.ts';
 
@@ -231,25 +231,34 @@ function setUp(root: HTMLElement): void {
   };
 
   let mounted: MountedShader | null = null;
-  const plotInteraction =
-    root.dataset.livePlot && payload.data.layout.fields.some((field) => field.name === 'plotCenter')
-      ? createPlotInteraction(canvas, JSON.parse(root.dataset.livePlot) as PlotBounds, () => {
-          const bounds = plotInteraction!.bounds();
-          for (const [selector, axis, index] of [
-            ['.live-x-min', 'x', 0],
-            ['.live-x-max', 'x', 1],
-            ['.live-y-min', 'y', 0],
-            ['.live-y-max', 'y', 1],
-          ] as const) {
-            const label = root.querySelector(selector);
-            if (label) {
-              const name = label.querySelector('code') ?? document.createTextNode(axis);
-              label.replaceChildren(name, ` = ${Number(bounds[axis][index].toPrecision(4))}`);
-            }
+  let plotInteraction: ReturnType<typeof createPlotInteraction> | null = null;
+  const wantsPlotInteraction =
+    Boolean(root.dataset.livePlot) &&
+    payload.data.layout.fields.some((field) => field.name === 'plotCenter');
+  const startPlotInteraction = async (): Promise<void> => {
+    if (!wantsPlotInteraction) return;
+    const { createPlotInteraction } = await import('typeplot/interaction');
+    plotInteraction = createPlotInteraction(
+      canvas,
+      JSON.parse(root.dataset.livePlot!) as PlotBounds,
+      () => {
+        const bounds = plotInteraction!.bounds();
+        for (const [selector, axis, index] of [
+          ['.live-x-min', 'x', 0],
+          ['.live-x-max', 'x', 1],
+          ['.live-y-min', 'y', 0],
+          ['.live-y-max', 'y', 1],
+        ] as const) {
+          const label = root.querySelector(selector);
+          if (label) {
+            const name = label.querySelector('code') ?? document.createTextNode(axis);
+            label.replaceChildren(name, ` = ${Number(bounds[axis][index].toPrecision(4))}`);
           }
-          mounted?.redraw();
-        })
-      : null;
+        }
+        mounted?.redraw();
+      },
+    );
+  };
   window.addEventListener('pagehide', (event) => {
     if (!event.persisted) {
       editorVersion++;
@@ -798,15 +807,21 @@ function setUp(root: HTMLElement): void {
 
   // ── mount ─────────────────────────────────────────────────────────────────
 
-  void mountShader(canvas, payload.data, {
-    interactive: true,
-    onDemand,
-    uniformValues,
-    labels: {
-      caption: { el: root.querySelector<HTMLElement>('[data-live-caption]'), text: copy.caption },
-      ariaLabel: copy.aria,
-    },
-  })
+  void startPlotInteraction()
+    .then(() =>
+      mountShader(canvas, payload.data, {
+        interactive: true,
+        onDemand,
+        uniformValues,
+        labels: {
+          caption: {
+            el: root.querySelector<HTMLElement>('[data-live-caption]'),
+            text: copy.caption,
+          },
+          ariaLabel: copy.aria,
+        },
+      }),
+    )
     .then((m) => {
       mounted = m;
     })

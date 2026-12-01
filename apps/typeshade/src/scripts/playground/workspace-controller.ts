@@ -138,6 +138,7 @@ export function createWorkspaceController({
   };
 
   const paintTabs = (): void => {
+    context.host.paintWaits(activeFile === context.host.HOST_TAB);
     if (!(fileTabs instanceof HTMLElement)) return;
     // A name being typed, for a new file or a rename, keeps the strip as it is until the
     // field closes; an analysis arriving meanwhile repaints the markers on the next paint.

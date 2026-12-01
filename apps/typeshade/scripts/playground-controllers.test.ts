@@ -246,6 +246,7 @@ test('replacing workspace files disposes models and listeners and closes worker 
     documentUri: 'file:///main.shade.ts',
     fileName: 'main.shade.ts',
     version: 1,
+    host: { HOST_TAB: 'host.ts', paintWaits() {} },
   };
   const workspace = createWorkspaceController({
     root: new ElementStub(),

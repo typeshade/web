@@ -1,0 +1,518 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TypeShade site data",
+    "version": "1.0.0",
+    "description": "Read-only JSON that typeshade.dev publishes about its shader examples, compiler releases, gallery and site notice. Responses allow any origin (CORS) and may be cached for up to a minute. The site's other `/data/` routes (opening existing short links, the images earlier issue reports show) serve its own pages and are not part of this API. The site takes no writes: any method other than GET or HEAD answers 405."
+  },
+  "externalDocs": {
+    "description": "What serves what on typeshade.dev",
+    "url": "https://github.com/typeshade/web/blob/main/apps/typeshade/docs/cloudflare.md#what-serves-what"
+  },
+  "servers": [
+    {
+      "url": "https://typeshade.dev"
+    }
+  ],
+  "paths": {
+    "/data/examples/": {
+      "get": {
+        "operationId": "getExampleIndex",
+        "summary": "List the current release's examples",
+        "description": "The index of the release the site currently serves: the compiler and site commits it was built from and an entry for each example.",
+        "responses": {
+          "200": {
+            "description": "The current release's index.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseIndex"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No release is current.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/examples/{id}/": {
+      "get": {
+        "operationId": "getExample",
+        "summary": "Get one example",
+        "description": "One example of the current release, with its source and the WGSL and GLSL ES 3.00 the compiler emitted for it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "example": "julia-twin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The example.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExampleRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The current release has no example with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/releases/": {
+      "get": {
+        "operationId": "listReleases",
+        "summary": "List example releases",
+        "description": "The 50 most recent example releases, newest first, and the id of the current one.",
+        "responses": {
+          "200": {
+            "description": "The releases.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "current",
+                    "releases"
+                  ],
+                  "properties": {
+                    "current": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "releases": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Release"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/gallery/": {
+      "get": {
+        "operationId": "listGallery",
+        "summary": "List gallery entries",
+        "description": "Up to 100 approved gallery entries, most recently approved first.",
+        "responses": {
+          "200": {
+            "description": "The approved entries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "entries"
+                  ],
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GalleryEntry"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/notice/": {
+      "get": {
+        "operationId": "getNotice",
+        "summary": "Get the site notice",
+        "description": "The notice shown above every page, or null when there is none.",
+        "responses": {
+          "200": {
+            "description": "The current notice.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notice"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Words": {
+        "type": "object",
+        "description": "The same text in English and Korean.",
+        "required": [
+          "en",
+          "ko"
+        ],
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "ko": {
+            "type": "string"
+          }
+        }
+      },
+      "PageMeta": {
+        "type": "object",
+        "required": [
+          "title",
+          "description"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "ExampleEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "corpus",
+          "group",
+          "file",
+          "title",
+          "blurb",
+          "page",
+          "renderable",
+          "still",
+          "sourceHref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "corpus": {
+            "type": "string",
+            "enum": [
+              "registry",
+              "shade"
+            ]
+          },
+          "group": {
+            "type": "string",
+            "description": "A registry category, a `.shade.ts` group key, or `new` for a file no group lists yet."
+          },
+          "file": {
+            "type": "string"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Words"
+          },
+          "blurb": {
+            "$ref": "#/components/schemas/Words",
+            "description": "The gallery's line about the example, with the code marks and links the dictionaries write."
+          },
+          "page": {
+            "type": "object",
+            "description": "The example page's `<title>` and meta description in each language.",
+            "required": [
+              "en",
+              "ko"
+            ],
+            "properties": {
+              "en": {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              "ko": {
+                "$ref": "#/components/schemas/PageMeta"
+              }
+            }
+          },
+          "renderable": {
+            "type": "boolean",
+            "description": "Whether the example has a GLSL ES 3.00 form."
+          },
+          "twinOf": {
+            "type": "string"
+          },
+          "still": {
+            "type": "boolean",
+            "description": "Whether the site's build has a still at `/stills/<id>.webp`."
+          },
+          "sourceHref": {
+            "type": "string",
+            "format": "uri",
+            "description": "The file on GitHub, at the compiler commit the release was read from."
+          }
+        }
+      },
+      "ExampleRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ExampleEntry"
+          },
+          {
+            "type": "object",
+            "required": [
+              "source",
+              "entryLine",
+              "emitted"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "The example's TypeShade source."
+              },
+              "entryLine": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The line the code pane opens on, counted from 0."
+              },
+              "emitted": {
+                "type": "object",
+                "description": "The compiler's output for the example.",
+                "properties": {
+                  "wgsl": {
+                    "type": "string"
+                  },
+                  "glsl": {
+                    "type": "object",
+                    "required": [
+                      "vertex",
+                      "fragment"
+                    ],
+                    "properties": {
+                      "vertex": {
+                        "type": "string"
+                      },
+                      "fragment": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ReleaseIndex": {
+        "type": "object",
+        "required": [
+          "release",
+          "compiler",
+          "site",
+          "createdAt",
+          "examples"
+        ],
+        "properties": {
+          "release": {
+            "type": "string"
+          },
+          "compiler": {
+            "type": "object",
+            "required": [
+              "commit",
+              "date"
+            ],
+            "properties": {
+              "commit": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              }
+            }
+          },
+          "site": {
+            "type": "object",
+            "required": [
+              "commit"
+            ],
+            "properties": {
+              "commit": {
+                "type": "string"
+              }
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExampleEntry"
+            }
+          }
+        }
+      },
+      "Release": {
+        "type": "object",
+        "required": [
+          "id",
+          "compiler_commit",
+          "compiler_date",
+          "site_commit",
+          "example_count",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "compiler_commit": {
+            "type": "string"
+          },
+          "compiler_date": {
+            "type": "string"
+          },
+          "site_commit": {
+            "type": "string"
+          },
+          "example_count": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GalleryEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "author",
+          "path",
+          "views",
+          "approvedAt",
+          "url",
+          "page",
+          "still"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "The site page the entry opens: `/playground/` or an example page, in either language."
+          },
+          "views": {
+            "type": "integer"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "description": "The entry's short link on typeshade.dev, as a path."
+          },
+          "page": {
+            "type": "string",
+            "format": "uri",
+            "description": "The entry on gallery.typeshade.dev."
+          },
+          "still": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "The entry's still image, or null for an entry sent in before the Playground captured one."
+          }
+        }
+      },
+      "Notice": {
+        "type": "object",
+        "required": [
+          "notice"
+        ],
+        "properties": {
+          "notice": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "text",
+                  "href"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "text": {
+                    "$ref": "#/components/schemas/Words"
+                  },
+                  "href": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

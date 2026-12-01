@@ -31,6 +31,7 @@ import {
 import { GALLERY_ORIGIN, galleryStillPath } from '../src/lib/gallery-data.ts';
 import { listEntries } from './gallery-store.ts';
 import { cleanupBenchmarks } from './benchmarks.ts';
+import { API_CATALOG_PATH, apiCatalog } from './api-catalog.ts';
 
 export interface Env {
   readonly ASSETS: Fetcher;
@@ -478,6 +479,7 @@ export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/data/')) return api(request, url, env, ctx);
+    if (url.pathname === API_CATALOG_PATH) return apiCatalog(request, url);
     if (url.pathname.startsWith('/s/')) return openShare(url, env, ctx);
     if (/^(\/ko)?\/guide\/examples\//.test(url.pathname)) return examplePage(request, url, env);
     const gallery = GALLERY_PATH.exec(url.pathname);

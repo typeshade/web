@@ -18,6 +18,7 @@
     "check:typecv": "pnpm --filter typecv-site check",
     "prepare:source": "node scripts/prepare-source.mjs",
     "test:scope": "node --test scripts/affected.test.mjs",
+    "test:markdown": "node --test scripts/markdown-pages.test.mjs",
     "test:ui": "node packages/ui/scripts/smoke-sites.mjs",
     "dev:ui": "pnpm --filter @typeshade/ui-preview dev",
     "build:ui": "pnpm --filter @typeshade/ui-preview build",

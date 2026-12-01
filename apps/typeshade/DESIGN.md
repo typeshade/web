@@ -554,16 +554,22 @@ cards takes the column. A third measure needs a reason.
   the host view `hostFace()` writes for each `.shade.ts` file it imports. Those declarations
   are one JSON asset (`scripts/playground-host-types.mjs`) fetched the first time host.ts is
   shown, so a reader who never opens it never downloads them. Hover and completion answer in
-  it, and its diagnostics are markers on its model and red on its tab. A host example opens
-  with its own `host.ts`. Any other file gets a starter written from its host face the first
+  it, and its diagnostics are markers on its model and red on its tab. An example whose
+  `example.json` says `"host": "run"` opens with its own `host.ts`. An example that says
+  `"pending"` or `"none"` has no file: the tab holds a note that names what the file waits for or
+  why there is none (`hostWaits` and `hostNoFile` in the dictionaries), no starter is written
+  for it, and the site's runner draws its picture (compiler change 0145, decision D-a). The state
+  is read from the pinned compiler's `example.json` (`src/lib/example-host-state.ts`) and
+  `scripts/playground-host-default.test.ts` holds each example of the picker to it. Any other file, a
+  file of the reader's own or the blank file, gets a starter written from its host face the first
   time host.ts is shown, run or downloaded (`src/scripts/playground-host-default.ts`): a
   full-screen `@fragment` entry drawn in `animate(canvas)`, else a `@compute` entry dispatched
   once in `run()`, else an image kernel taking a sampled image, an RGBA8 storage texture,
   width and height called in `device.fuse()` by `run(canvas)`. That starter processes a generated
   gradient and draws the result, using WebGPU or the CPU tier. Other modules get `run()`
   opening the program runtime and listing the program's entries.
-  For a host example, and for a module whose starter calls an entry (the first three cases
-  above) and that has no vertex entry of its own, host.ts's frame is the Result tab
+  For a host example, and for a file of the reader's whose starter calls an entry (the first
+  three cases above) and that has no vertex entry of its own, host.ts's frame is the Result tab
   (`docs/playground-one-runtime.md`, phase 2). The page runs host.ts when the module compiles and again once an edit to either file
   settles. It hides the transport, the engine picker and the bindings panel there, since they
   drive the site's runner. A host.ts that a link carries waits for Run until the reader edits

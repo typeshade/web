@@ -257,7 +257,7 @@ function sitemap(): Response {
   );
 }
 
-const ROBOTS = `User-agent: *\nAllow: /\n\nSitemap: ${GALLERY_ORIGIN}/sitemap.xml\n`;
+const ROBOTS = `User-agent: *\nContent-Signal: ai-train=no, search=yes, ai-input=yes\nAllow: /\n\nSitemap: ${GALLERY_ORIGIN}/sitemap.xml\n`;
 
 export default {
   async fetch(request, env): Promise<Response> {
