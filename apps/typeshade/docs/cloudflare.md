@@ -199,8 +199,19 @@ Two layers keep writes out:
   `HEAD` and `OPTIONS` on `typeshade.dev`, `cv.typeshade.dev`, `nn.typeshade.dev` and
   `audio.typeshade.dev`, apart from `/cdn-cgi/`. It answers 403 at the edge, before a Worker
   runs, and it went in before the code that removes the routes was deployed.
-- **The Workers.** The code has no write route left. A version uploaded as a preview answers at
-  `workers.dev` outside the zone's rules, so the read-only code is what holds there.
+- **The Workers.** The code has no write route left, and neither Worker has a `workers.dev`
+  address or version preview URLs (`workers_dev` and `preview_urls` false), so nothing answers
+  outside the zone's rules.
+
+Since 2026-12-02 the zone also adds security headers to every response of `typeshade.dev`,
+`gallery.typeshade.dev`, `nn.typeshade.dev`, `cv.typeshade.dev` and `audio.typeshade.dev`, the
+Workers' own included: a response header transform rule sets `X-Content-Type-Options: nosniff`,
+`X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` and a
+`Permissions-Policy` that turns off camera, microphone, geolocation and payment. The static files
+also send `Content-Security-Policy: frame-ancestors 'none'` from each site's `public/_headers`;
+the rule leaves CSP alone so a route's own policy (the issue images' `default-src 'none'`) stays.
+HSTS (six months, without subdomains) is on for `typeshade.dev` and `typeshade.com` in the zones'
+edge certificates settings.
 
 "Report a problem" links go to GitHub's own new-issue form. Gallery stills are made only by
 `gallery-setup.yml` (`scripts/gallery-stills.ts`), which builds the site, photographs each
@@ -265,8 +276,9 @@ GitHub Pages were removed and the custom domain attached in their place. The
 organization on GitHub.
 
 The Worker has no `workers.dev` address of its own (`workers_dev: false` in `wrangler.jsonc`),
-so no second copy of the site answers outside the domain. A pull request's preview version still
-answers at `pr-<n>-typeshade-site.<account>.workers.dev` (`preview_urls: true`).
+so no second copy of the site answers outside the domain, and `preview_urls: false` keeps
+version preview URLs off for the same reason. Pull request previews run as Workers of their own
+(`preview.yml`, `scripts/deploy-preview-config.mjs`).
 
 ## Locally
 

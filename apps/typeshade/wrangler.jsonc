@@ -10,11 +10,10 @@
   "account_id": "7c029c2ac777ff3c45a4bcbe67918a1e",
   "compatibility_date": "2026-09-01",
   // The site answers at typeshade.dev only: typeshade-site.<account>.workers.dev would be a
-  // second copy of every page. A pull request's preview version (deploy.yml's
-  // cloudflare-preview) keeps its own workers.dev URL, which preview_urls turns on apart from
-  // workers_dev (it would follow workers_dev if left out).
+  // second copy of every page, and a version's preview URL would answer outside the zone's WAF
+  // and headers rules. Pull request previews run as Workers of their own (preview.yml).
   "workers_dev": false,
-  "preview_urls": true,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
