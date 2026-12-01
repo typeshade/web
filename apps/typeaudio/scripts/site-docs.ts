@@ -29,6 +29,6 @@ for (const name of names) {
 }
 await copyFile('website/docs.css', `${out}/docs.css`);
 await writeFile(`${out}/404.html`, '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found · TypeAudio</title><link rel="stylesheet" href="/docs.css"><main class="doc"><h1>Page not found.</h1><p><a href="/">Return to TypeAudio</a></p></main></html>');
-await writeFile(`${out}/robots.txt`, 'User-agent: *\nAllow: /\nSitemap: https://audio.typeshade.dev/sitemap.xml\n');
+await writeFile(`${out}/robots.txt`, 'User-agent: *\nContent-Signal: ai-train=no, search=yes, ai-input=no\nAllow: /\nSitemap: https://audio.typeshade.dev/sitemap.xml\n');
 await writeFile(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(url => `<url><loc>${url}</loc></url>`).join('')}</urlset>`);
 console.log(`Built ${names.length} documentation pages, sitemap, and 404 page.`);
