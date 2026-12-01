@@ -643,7 +643,7 @@ export const ko: Copy = {
           name: '어트리뷰트',
           summary:
             '`@`로 쓰는 속성입니다. 진입점의 스테이지, 커널 함수의 워크그룹 크기, 속성 타입의 데코레이터 형태를 적습니다.',
-          description: `\`@\`로 쓰는 속성 ${facts.languageAttributes}개입니다. 진입점의 스테이지, 커널 함수의 워크그룹 크기, 그리고 속성 타입의 데코레이터 형태입니다.`,
+          description: `\`@\`로 쓰는 속성 ${facts.languageAttributes}개입니다. 진입점의 스테이지, 커널 함수의 워크그룹 크기, 그리고 속성 타입의 데코레이터 형태를 다룹니다.`,
         },
         builtin: {
           name: '내장 값',
