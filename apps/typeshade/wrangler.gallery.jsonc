@@ -10,10 +10,10 @@
   "main": "worker/gallery.ts",
   "account_id": "7c029c2ac777ff3c45a4bcbe67918a1e",
   "compatibility_date": "2026-09-01",
-  // The gallery answers at its own address only; a pull request's preview version keeps a
-  // workers.dev URL of its own (deploy.yml's cloudflare-preview).
+  // The gallery answers at its own address only, with no workers.dev or version preview URL
+  // outside the zone's rules.
   "workers_dev": false,
-  "preview_urls": true,
+  "preview_urls": false,
   "routes": [{ "pattern": "gallery.typeshade.dev", "custom_domain": true }],
   "assets": {
     "directory": "./dist",

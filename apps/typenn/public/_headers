@@ -1,0 +1,9 @@
+# Response headers for the static assets the Worker serves. Workers reads this file and does not
+# serve it. No page on any of the sites frames another page, so no site may frame these pages.
+# The Permissions-Policy turns off browser features the site does not use.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()

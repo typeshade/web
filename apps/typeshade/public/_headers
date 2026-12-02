@@ -1,6 +1,17 @@
 # Response headers for the static assets the Worker serves (docs/cloudflare.md). Workers reads
 # this file and does not serve it. A file whose name carries its content hash never changes
 # under that name, so a browser keeps it for a year and does not ask again.
+#
+# Every asset response gets the security headers. No page on any of the sites frames another
+# page (the Playground frame is a sandboxed srcdoc), so no site may frame these pages. The
+# Permissions-Policy turns off browser features the site does not use. Responses that the Worker
+# builds itself (worker/index.ts, worker/gallery.ts) do not get these headers.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 /pagefind/fragment/*
