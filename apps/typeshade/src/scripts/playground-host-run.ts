@@ -43,7 +43,7 @@ export function startHostFrame(
   frame.srcdoc =
     '<!doctype html><html><head><meta charset="utf-8">' +
     `<style>html,body{margin:0;height:100%;overflow:hidden;background:${options.background}}` +
-    'canvas{display:block;width:100%;height:100%}</style></head><body><canvas></canvas>' +
+    'canvas{display:block;width:100%;height:100%;object-fit:contain}</style></head><body><canvas></canvas>' +
     `<script>window.__typeshadeHost=${inline(plan)};</script>` +
     `<script src="${attribute(script)}" onerror="parent.postMessage({typeshadeHost:{kind:'unloaded'}},'*')"></script>` +
     '</body></html>';

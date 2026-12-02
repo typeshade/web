@@ -149,6 +149,10 @@ export async function runComputeOnGpu(job: ComputeJob): Promise<ComputeResult> {
     }
     return { buffers, textures, ms: performance.now() - started, consoleEvents, dropped };
   } finally {
+    // The runtime hands its pooled buffers back when the submit's promises settle, a few
+    // microtasks after submit() resolves. A destroy before that leaves them in a drained pool,
+    // so one macrotask lets them return first.
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     for (const r of reads) r.staging.destroy();
     for (const o of owned) o.destroy();
     rt.destroy();

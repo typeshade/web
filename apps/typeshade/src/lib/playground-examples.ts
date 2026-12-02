@@ -51,6 +51,10 @@ export interface PlaygroundExample {
   /** The `host.ts` that runs the module, where the example has one: a step of the learning
    *  path does (change 0145). */
   readonly host?: string;
+  /** The plain TypeScript files host.ts imports from its own directory (`painting.ts`), by their
+   *  path relative to the example's directory. They are no shader files and no workspace tabs:
+   *  the page carries their text for the host build, as it carries the shader imports. */
+  readonly hostFiles?: readonly string[];
   /** What the compiler records about the example's host.ts: its own, one it waits for, or none
    *  (`example.json`, read by `hostStateOf`). */
   readonly hostState: HostState;
@@ -75,6 +79,27 @@ function importsOf(dir: string, name: string, text: string, seen = new Set<strin
   return [...seen];
 }
 
+/** The files of the example's directory that its host.ts imports and that are no shader files
+ *  (`painting.ts`), each once, with what they import in turn. A specifier that names no file
+ *  throws, as it does for a shader import. */
+function hostFilesOf(dir: string, hostText: string): string[] {
+  const seen = new Set<string>();
+  const visit = (name: string, text: string): void => {
+    for (const { fileName: specifier } of ts.preProcessFile(text, true, true).importedFiles) {
+      if (!isRelativeSpecifier(specifier) || /\.shade(\.ts)?$/.test(specifier)) continue;
+      const imported = path.posix.normalize(path.posix.join(path.posix.dirname(name), specifier));
+      if (seen.has(imported) || imported.startsWith('..')) continue;
+      const onDisk = path.join(examplesDir, dir, imported);
+      if (!existsSync(onDisk))
+        throw new Error(`[playground] ${name} imports "${specifier}", and ${onDisk} is no file`);
+      seen.add(imported);
+      visit(imported, readFileSync(onDisk, 'utf8'));
+    }
+  };
+  visit('host.ts', hostText);
+  return [...seen];
+}
+
 /** The examples, in curated order, with their sources. */
 export function playgroundExamples(): readonly PlaygroundExample[] {
   return directories.map((e) => {
@@ -94,6 +119,8 @@ export function playgroundExamples(): readonly PlaygroundExample[] {
         seen,
       );
     }
+    const host = e.hostFile ? readFileSync(path.join(examplesDir, e.hostFile), 'utf8') : undefined;
+    const hostFiles = host === undefined ? [] : hostFilesOf(e.dir, host);
     return {
       id: e.id,
       source,
@@ -101,7 +128,8 @@ export function playgroundExamples(): readonly PlaygroundExample[] {
       imports: [...seen],
       ...(passes ? { passes } : {}),
       hostState: hostStateOf(e.id, e.manifest),
-      ...(e.hostFile ? { host: readFileSync(path.join(examplesDir, e.hostFile), 'utf8') } : {}),
+      ...(host === undefined ? {} : { host }),
+      ...(hostFiles.length > 0 ? { hostFiles } : {}),
     };
   });
 }
@@ -110,12 +138,12 @@ export function playgroundExamples(): readonly PlaygroundExample[] {
  *  example that imports it, so two examples that each carry a `noise.shade.ts` would collide
  *  here; the page keeps the first and the Playground opens one example at a time. */
 export function playgroundLibrary(
-  examples: readonly Pick<PlaygroundExample, 'id' | 'imports'>[],
+  examples: readonly Pick<PlaygroundExample, 'id' | 'imports' | 'hostFiles'>[],
 ): Readonly<Record<string, string>> {
   const files: Record<string, string> = {};
   const dirs = new Map(directories.map((e) => [e.id, e.dir]));
   for (const example of examples)
-    for (const name of example.imports)
+    for (const name of [...example.imports, ...(example.hostFiles ?? [])])
       files[name] ??= readFileSync(path.join(examplesDir, dirs.get(example.id)!, name), 'utf8');
   return files;
 }
