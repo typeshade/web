@@ -3705,8 +3705,10 @@ async function checkMultipass(browser, origin) {
       // The program itself holds no 0.9; the pass's fade, as edited above, does.
       if (!wgsl.includes('0.9'))
         problems.push("the WGSL tab does not show the pass's own module while its tab is open");
-      // Download writes the workspace as a zip of a folder: the edited pass file, and
-      // typeshade.json naming the main file and the graph (src/scripts/workspace-folder.ts).
+      // Download writes the workspace as a project under one folder: the edited pass file
+      // under src/, typeshade.json naming the main file and the graph, src/main.ts drawing
+      // them, and package.json depending on the compiler package the site hosts
+      // (src/lib/project-export.ts, scripts/compiler-package.mjs).
       const [download] = await Promise.all([
         page.waitForEvent('download', { timeout: 10_000 }),
         page.click('[data-download]'),
@@ -3715,22 +3717,26 @@ async function checkMultipass(browser, origin) {
       const text = zip.toString('utf8');
       const manifest = /\{\n {2}"main"[\s\S]*?\n\}\n/.exec(text)?.[0];
       const parsed = manifest ? JSON.parse(manifest) : undefined;
+      const compiler = /"typeshade": "([^"]+)"/.exec(text)?.[1] ?? '';
       if (
         zip.readUInt32LE(0) !== 0x04034b50 ||
         zip.readUInt32LE(zip.length - 22) !== 0x06054b50 ||
         download.suggestedFilename() !== 'feedback-trail.zip' ||
-        parsed?.main !== 'feedback-trail.shade.ts' ||
-        !text.includes('feedback-trail.shade.ts') ||
+        parsed?.main !== 'src/feedback-trail.shade.ts' ||
+        !text.includes('feedback-trail/src/feedback-trail.shade.ts') ||
         parsed?.passes?.[0]?.name !== 'trail' ||
-        parsed?.passes?.[0]?.file !== 'trail.shade.ts' ||
-        !text.includes('trail.shade.ts') ||
-        !text.includes('.vscode/extensions.json') ||
+        parsed?.passes?.[0]?.file !== 'src/trail.shade.ts' ||
+        !text.includes('feedback-trail/src/trail.shade.ts') ||
+        !text.includes('feedback-trail/src/main.ts') ||
+        !text.includes('feedback-trail/package.json') ||
+        !text.includes('feedback-trail/.vscode/extensions.json') ||
+        !/\/packages\/typeshade-[\d.]+-[0-9a-f]{12}\.tgz$/.test(compiler) ||
         !/\b0\.9\b/.test(text)
       )
         problems.push(
-          `the folder download is not the workspace: ${download.suggestedFilename()}, ${zip.length} bytes, typeshade.json ${JSON.stringify(parsed)}`,
+          `the project download is not the workspace: ${download.suggestedFilename()}, ${zip.length} bytes, typeshade.json ${JSON.stringify(parsed)}, typeshade ${compiler}`,
         );
-      report.push(`folder ${zip.length} bytes`);
+      report.push(`project ${zip.length} bytes`);
       // Open in VS Code: the anchor's click is caught before it navigates, so the page stays.
       // There is no Worker here, so the link the uri carries is the page's own URL.
       await page.evaluate(() => {
