@@ -9,7 +9,10 @@ import { serveDist } from './serve-dist.mjs';
 const server = await serveDist(path.resolve('dist'), 9189);
 const browser = await launchChromium();
 try {
-  const source = readFileSync('vendor/shader-dsl/examples/gallery/null-values/null-values.shade.ts', 'utf8');
+  const source = readFileSync(
+    'vendor/shader-dsl/examples/gallery/null-values/null-values.shade.ts',
+    'utf8',
+  );
   for (const locale of ['', '/ko']) {
     for (const backend of ['webgpu', 'webgl2']) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });

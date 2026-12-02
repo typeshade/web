@@ -802,7 +802,7 @@ export const ko: Copy = {
         UNKNOWN_TYPE:
           '아무것도 선언하지 않은 타입 이름입니다. 매개변수, 타입 인자, 별칭, `implements` 절, 기반 클래스 어디에 써도 걸리고, 이 표면이 매퍼가 읽는 자리에서 받지 않는 타입도 여기에 속합니다(규칙 2.1). 파일이 선언했지만 구조체로 모으지 않은 기반은 `STRUCT_FIELD`입니다.',
         STRUCT_FIELD:
-          '구조체 필드나 선언의 모양이 잘못되었습니다. 필드가 없는 클래스는 받아들입니다. 이 코드는 잘못된 필드 선언과, 클래스가 아닌 빈 구조체를 다룹니다.',
+          '구조체 필드나 선언의 모양이 잘못되었습니다. 필드가 없는 클래스는 받아들입니다. 이 코드는 잘못된 필드 선언, 클래스가 아닌 빈 구조체, 적용되지 않는 필드의 `@align`, 사용처마다 location이 둘로 갈리는 사용자 정의 값을 다룹니다(규칙 6.6).',
         HOST_STMT:
           '셰이더에 없는 호스트 제어 흐름과 JavaScript 런타임 형태입니다. `await`, `yield`, `async` 함수와 제너레이터 함수, `try`/`catch`/`throw`, `for…in`, `var`, 객체 리터럴 밖의 스프레드, 템플릿 문자열이 그렇습니다. `new`는 클래스 규칙이어서 `CLASS_MEMBER`입니다.',
         SWITCH_CASE:
@@ -817,7 +817,7 @@ export const ko: Copy = {
         UNKNOWN_NAME:
           'TypeShade가 풀지 못하는 이름을 가리킵니다. 함수 호출(`UNKNOWN_FN`)이나 타입 이름(`UNKNOWN_TYPE`)은 아닙니다. 라이브러리가 TypeScript 자체를 위해 선언한 이름(`Object`, `Math`, `Symbol`)이나 파일이 enum, 네임스페이스, 클래스, 타입으로 선언한 이름을 값으로 읽으면, 메시지가 그 이름이 무엇인지 알려 줍니다.',
         DUPLICATE_SYMBOL:
-          '한 범위에서 같은 함수, 바인딩, 모듈 상수, 구조체 이름을 두 번 선언합니다. 구조체는 세 가지 표기 중 무엇으로 선언했든 셉니다. 클래스, 인터페이스, 타입 별칭이 같은 이름이면 구조체 하나이므로 두 번째 선언은 중복입니다.',
+          '한 범위에서 같은 함수, 바인딩, 모듈 상수, 구조체 이름을 두 번 선언합니다. 구조체는 어떤 표기로 선언했든 셉니다. 클래스, 인터페이스, 타입 별칭이 같은 이름이면 구조체 하나이므로 두 번째 선언은 중복입니다.',
         BUILTIN_NAME:
           '`@builtin("...")`의 이름 인자가 잘못되었거나, WGSL 내장 어휘에 없는 id입니다.',
         BUILTIN_STAGE:
@@ -827,7 +827,7 @@ export const ko: Copy = {
         MAT_UNSUPPORTED:
           '정방이 아닌 `matCxR<f64>`입니다. fp64 패스는 차원마다 double-float 본문 하나를 두므로 정방 double 행렬만 낮출 수 있습니다. 모든 `matCxR<f32>`는 타입입니다.',
         ATTRIBUTE_NAME:
-          '이 표면이 읽지 않는 데코레이터입니다. 속성 어휘(`@vertex`, `@fragment`, `@compute`, `@builtin`, `@location`) 밖의 식별자(`@vertx` 같은 오타), 표면이 다른 방식으로 쓰거나 빌려 오지 않는 WGSL 속성, `vertex(f)`처럼 호출로 쓴 스테이지, 데코레이터를 받지 않는 선언이나 자리에 붙은 데코레이터가 그렇습니다(규칙 6.7). 이 코드가 없으면 데코레이터를 붙인 함수나 필드가 아무 말 없이 진입점이나 IO 필드가 아니게 됩니다.',
+          '이 표면이 읽지 않는 데코레이터나 진입점 형태입니다. 속성 어휘(`@vertex`, `@fragment`, `@compute`, `@builtin`, `@location`) 밖의 식별자(`@vertx` 같은 오타), 표면이 다른 방식으로 쓰거나 빌려 오지 않는 WGSL 속성(직접 쓴 `@diagnostic(…)` 같은 것), `vertex(f)`처럼 호출로 쓴 스테이지, `export default`처럼 규칙 8.1이 거부하는 형태로 쓴 진입점, 데코레이터를 받지 않는 선언이나 자리에 붙은 데코레이터가 그렇습니다(규칙 6.7). 이 코드가 없으면 데코레이터를 붙인 함수나 필드가 아무 말 없이 진입점이나 IO 필드가 아니게 됩니다.',
         STRUCT_FIELD_MISSING_ATTR:
           'compute 진입점의 사용자 정의 입력입니다. `builtin<…>`가 없는 매개변수나 그 구조체의 필드가 그렇습니다. WGSL의 compute 진입점에는 사용자 정의 입력이 없으므로 프런트엔드가 거부합니다. 정점이나 프래그먼트 진입점에서는 속성이 없는 값이 사용자 정의 값이고, 컴파일러가 location을 줍니다(규칙 6.6).',
         SYNTAX:
@@ -845,7 +845,7 @@ export const ko: Copy = {
         MATH_ARGUMENT:
           '시그니처가 받지 않는 인자로 수학 내장 함수를 부릅니다. 모양이 맞아야 하는 두 값(`dot(vec3, vec2)`), 내장 함수에 해당 형태가 없는 요소 종류(정수 벡터의 `sin`), 벡터가 와야 할 곳의 스칼라(`normalize(s)`), 타입이 잘못된 계수, 지수, 오프셋, 개수가 그렇습니다. 메시지는 문제의 인자와, 짧게 고칠 수 있으면 방법을 알려 줍니다. 스칼라를 펼치거나, 한쪽을 변환하거나, 벡터 크기를 맞춥니다.',
         WORKGROUP_ARG:
-          '`@compute(...)`의 인자가 정수 하나에서 셋으로 이루어진 배열 리터럴이 아닙니다. 객체, 숫자 하나, 식별자, 빈 배열, 4개짜리 배열이 그렇습니다. 기본 한도 검사는 `WORKGROUP_SHAPE`입니다.',
+          '`@compute(...)`의 인자가 정수 하나에서 셋으로 이루어진 배열 리터럴이 아닙니다. 객체, 숫자 하나, 식별자, 빈 배열, 원소가 넷인 배열이 그렇습니다. 기본 한도 검사는 `WORKGROUP_SHAPE`입니다.',
         F64_ENTRY_IO:
           '에뮬레이트한 double(`f64`나 `vec64`)이 진입점의 IO 경계에 있습니다. `@location` 매개변수, IO 구조체의 `@location` 필드, 진입점의 반환값이 그렇습니다. double은 낮춘 뒤 `f32` 워드 두 개이고, varying은 워드를 따로 보간합니다. `f32(x)`로 좁히거나, 필요한 스테이지에서 double을 읽으세요. uniform과 스토리지 바인딩은 `f64`를 담을 수 있습니다.',
         TEXTURE_ARGUMENT:
@@ -855,7 +855,7 @@ export const ko: Copy = {
         LAYOUT:
           '버퍼 바인딩의 저장 타입이 WGSL의 호스트 공유 규칙 하나를 어깁니다. `uniform`이나 `storage` 바인딩 안의 `bool`(단독이든 벡터든), 구조체의 마지막 멤버가 아닌 런타임 크기 `array<T>`, uniform 안의 런타임 크기 배열, uniform 안의 두 행 행렬(`mat2x2`, `mat3x2`, `mat4x2`)이 그렇습니다. 마지막은 WGSL과 std140이 서로 다른 오프셋에 배치합니다(규칙 4.8).',
         UNIFORMITY:
-          '균일한 제어 흐름이 필요한 호출(`textureSample`과 암묵적 LOD를 쓰는 다른 형태, 도함수, 배리어, `workgroupUniformLoad`)이 함께 실행되는 호출들에서 균일하지 않은 조건 아래에 있거나, 그런 조건 아래에서 실행한 `return`, `break`, `continue` 뒤에 있습니다.',
+          '배리어, `workgroupUniformLoad`, 그리고 컴파일러의 재작성이 닿지 못하는 도함수나 암묵적 LOD 샘플이 균일하지 않은 값에 대한 조건 아래에 있거나, 그런 조건 아래에서 실행한 `return`, `break`, `continue` 뒤에 있습니다(규칙 8.5). 메시지가 작성자가 쓴 그대로의 값과 그 문장을 알려 줍니다.',
         RESERVED_NAME:
           '변수, 매개변수, 함수가 `eval`이나 `arguments`를 이름으로 씁니다. ECMAScript의 엄격 모드와 그에 따르는 TypeScript가 어떤 선언도 허용하지 않는 이름입니다(규칙 2.1).',
         MISPLACED_DIRECTIVE:
@@ -2442,6 +2442,7 @@ export const ko: Copy = {
         'bouncing-balls': '튀는 공',
         'double-array': '배열을 두 배로',
         'image-blur': '이미지 블러',
+        'sum-array': '배열의 합',
         'parallel-sum': '병렬 합',
         histogram: '히스토그램',
         'ray-tracer': '레이 트레이서',
@@ -2567,6 +2568,8 @@ export const ko: Copy = {
           '첫 컴퓨트 커널입니다. `@compute` 진입점이 스토리지 배열의 숫자를 하나씩 두 배로 만듭니다.',
         'image-blur':
           '2D `@compute([8, 8])` 진입점이 이미지의 각 픽셀을 이웃한 여덟 픽셀과 평균합니다.',
+        'sum-array':
+          '배열을 받아 숫자 하나를 돌려주는 함수는 커널 함수입니다. `for` 루프가 GPU에서 실행되고 호스트는 합을 기다립니다.',
         'parallel-sum':
           '워크그룹 하나가 배열을 더하며, `workgroup` 메모리에서 `workgroupBarrier()`로 부분합을 절반씩 줄여 갑니다.',
         histogram:

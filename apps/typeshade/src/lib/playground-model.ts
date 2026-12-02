@@ -24,6 +24,8 @@ export function createPlaygroundModel(locale: Locale, seed?: string, runtime = f
     source: string;
     dir: string;
     imports: readonly string[];
+    /** Plain TypeScript files host.ts imports (`painting.ts`), carried to the host build. */
+    hostFiles?: readonly string[];
     passes?: readonly { readonly name: string; readonly file: string }[];
     title: string;
     description: string;
@@ -38,6 +40,7 @@ export function createPlaygroundModel(locale: Locale, seed?: string, runtime = f
     source: example.source,
     dir: example.dir,
     imports: example.imports,
+    ...(example.hostFiles ? { hostFiles: example.hostFiles } : {}),
     ...(example.passes ? { passes: example.passes } : {}),
     ...(example.host !== undefined ? { host: example.host } : {}),
     hostState: example.hostState,

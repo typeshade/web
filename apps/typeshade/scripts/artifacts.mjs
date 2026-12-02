@@ -113,6 +113,7 @@ export const PLAYGROUND_STILL_KINDS = {
   'host-program': 'host',
   'double-array': 'host-values',
   'image-blur': 'host-values',
+  'sum-array': 'host-values',
   'parallel-sum': 'host-values',
   histogram: 'host-values',
   'host-compute': 'host-values',

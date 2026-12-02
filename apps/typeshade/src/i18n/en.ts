@@ -774,7 +774,7 @@ export const en = {
         UNKNOWN_TYPE:
           'A type name that nothing declares, in a parameter, a type argument, an alias, an `implements` clause or a base class, or a type that this surface does not take where the mapper reads one (Rule 2.1). A base that the file declares and does not collect as a struct is `STRUCT_FIELD`.',
         STRUCT_FIELD:
-          'An invalid struct field or declaration shape. A class with no fields is accepted; this code covers an invalid field declaration and an empty struct that is not a class.',
+          'An invalid struct field or declaration shape. A class with no fields is accepted; this code covers an invalid field declaration, an empty struct that is not a class, an `@align` on a field, which is not applied, and a user-defined value whose uses give it two locations (Rule 6.6).',
         HOST_STMT:
           'Host control flow and JavaScript runtime forms that no shader has: `await`, `yield`, an `async` or generator function, `try`/`catch`/`throw`, `for…in`, `var`, a spread outside an object literal and a template string. A `new` is a class rule, `CLASS_MEMBER`.',
         SWITCH_CASE:
@@ -790,7 +790,7 @@ export const en = {
         UNKNOWN_NAME:
           "A reference to a name that TypeShade cannot resolve and that is not a function call (`UNKNOWN_FN`) or a type name (`UNKNOWN_TYPE`). A name that the library declares for TypeScript's own use (`Object`, `Math`, `Symbol`), or that the file declares as an enum, a namespace, a class or a type, and that is read as a value, says what it is.",
         DUPLICATE_SYMBOL:
-          'The same function, binding, module constant or struct name declared twice in one scope. A struct counts whichever of its three spellings each declaration uses: a class, an interface and a type alias of one name are one struct, so a second declaration is a duplicate.',
+          'The same function, binding, module constant or struct name declared twice in one scope. A struct counts whichever spelling each declaration uses: a class, an interface and a type alias of one name are one struct, so a second declaration is a duplicate.',
         BUILTIN_NAME:
           'A `@builtin("...")` with a malformed name argument, or with an id outside WGSL\'s builtin vocabulary.',
         BUILTIN_STAGE:
@@ -800,7 +800,7 @@ export const en = {
         MAT_UNSUPPORTED:
           'A non-square `matCxR<f64>`: the fp64 pass carries one double-float body for each dimension, so only a square matrix of doubles lowers. Every `matCxR<f32>` is a type.',
         ATTRIBUTE_NAME:
-          'A decorator that this surface does not read: an identifier outside the attribute vocabulary (`@vertex`, `@fragment`, `@compute`, `@builtin`, `@location`), such as a misspelled `@vertx`; a WGSL attribute that the surface writes another way or does not borrow; a stage written as a call, such as `vertex(f)`; or a decorator on a declaration or in a place that takes none (Rule 6.7). Without this code the decorated function or field would silently stop being an entry point or an I/O field.',
+          'A decorator or an entry form that this surface does not read: an identifier outside the attribute vocabulary (`@vertex`, `@fragment`, `@compute`, `@builtin`, `@location`), such as a misspelled `@vertx`; a WGSL attribute that the surface writes another way or does not borrow, such as a written `@diagnostic(…)`; a stage written as a call, such as `vertex(f)`; an entry that is written in a form that Rule 8.1 refuses, such as `export default`; or a decorator on a declaration or in a place that takes none (Rule 6.7). Without this code the decorated function or field would silently stop being an entry point or an I/O field.',
         STRUCT_FIELD_MISSING_ATTR:
           'A user-defined input of a compute entry: a parameter, or a field of its struct, that carries no `builtin<…>`. A compute entry has no user-defined input in WGSL, so the front end refuses it. On a vertex or fragment entry a value with no attribute is user-defined, and the compiler gives it its location (Rule 6.6).',
         SYNTAX:
@@ -828,7 +828,7 @@ export const en = {
         LAYOUT:
           "A buffer binding's store type that breaks one of WGSL's host-shareable rules: a `bool`, alone or in a vector, in a `uniform` or `storage` binding; a runtime-sized `array<T>` that is not the last member of its struct; a runtime-sized array in a uniform; or a two-row matrix (`mat2x2`, `mat3x2`, `mat4x2`) in a uniform, which WGSL and std140 lay out at different offsets (Rule 4.8).",
         UNIFORMITY:
-          'A call that needs uniform control flow (`textureSample` and the other implicit-LOD forms, the derivatives, a barrier, or `workgroupUniformLoad`) reached under a condition that is not uniform across the invocations that run together, or after a `return`, `break` or `continue` taken under one.',
+          "A barrier, a `workgroupUniformLoad`, or a derivative or implicit-LOD sample that the compiler's rewrite cannot reach, reached under a condition on a non-uniform value, or after a `return`, `break` or `continue` taken under one (Rule 8.5). The message names the value as the author wrote it and the statement.",
         RESERVED_NAME:
           "`eval` or `arguments` bound by a variable, a parameter or a function, which ECMAScript's strict mode, and TypeScript with it, lets no declaration do (Rule 2.1).",
         MISPLACED_DIRECTIVE:
