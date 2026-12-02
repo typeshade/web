@@ -1,6 +1,6 @@
 {
   "bundler": "bun@1.4.3",
-  "measurement": "526cd16a8fd1bdc0d2e4aebf7f6551367ba6f3ff5869d812afeda79bbc0a34f6",
+  "measurement": "13cc52095f4cdf3f0e55eb6c52419a3d6c89bbbbceb0f0b9fc143edbb39f51f4",
   "workloadRevision": "applications-5",
   "instrument": "unified-4",
   "workload": "2e08c5caf7102eaedf6c3167b3ea4290409581741de37f19650eff2c2cd413c3",
@@ -1068,5 +1068,5 @@
       ]
     }
   ],
-  "digest": "d9b9c4f3b1b72864d4adc2ffe58d2be7b8bfa268a250651ae184ce573eb9b4bf"
+  "digest": "630a0986b6d21c153cc2bb439edf1e96213ca515acadf854ff45a7a932827a59"
 }

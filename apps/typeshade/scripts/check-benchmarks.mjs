@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { launchChromium } from './playwright.mjs';
-import { checkRegressions } from './check-regressions.mjs';
+import { checkRegressions, siteAnalytics } from './check-regressions.mjs';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'typeshade-benchmarks-'));
 const port = 40000 + Math.floor(Math.random() * 2000);
@@ -41,8 +41,6 @@ server.stderr.on('data', (s) => {
   logs += s;
 });
 let browser;
-const siteAnalytics =
-  /^https:\/\/(analytics\.google\.com|stats\.g\.doubleclick\.net)\/g\/collect\?v=2&tid=G-PM5GB63EJ7&/;
 const catalog = JSON.parse(readFileSync('src/lib/benchmarks/catalog-v1.json', 'utf8'));
 try {
   let ready = false;
