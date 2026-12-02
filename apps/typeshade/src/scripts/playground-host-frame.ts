@@ -18,6 +18,7 @@
 // defaults hold, and with the canvas otherwise. What `run` resolves to is shown in the Console
 // tab, beside every console line and every error host.ts gives, each with the line of host.ts it
 // came from.
+import { describeResult, type ResultData } from './playground/result-data.ts';
 import * as runtime from '../../vendor/shader-dsl/src/runtime.ts';
 import * as internal from '../../vendor/shader-dsl/src/runtime-internal.ts';
 import * as fuse from '../../vendor/shader-dsl/src/fuse.ts';
@@ -46,6 +47,8 @@ export type FrameMessage =
       readonly kind: 'returned';
       readonly call: 'run';
       readonly text: string;
+      /** The result as data for a table, bars or a tree; absent when the text says it best. */
+      readonly data?: ResultData;
       /** Whether anything asked the frame's canvas for a context, so the canvas may show what
        *  the run drew. A run that drew nothing has only its value and its lines to show. */
       readonly drew: boolean;
@@ -228,7 +231,13 @@ async function start(): Promise<void> {
       )
         paintPixels(canvas, result, size);
       // `undefined` is shown too: a run that returns nothing says so.
-      post({ kind: 'returned', call: 'run', text: show(result), drew });
+      post({
+        kind: 'returned',
+        call: 'run',
+        text: show(result),
+        data: describeResult(result),
+        drew,
+      });
     } else {
       post({ kind: 'started', call: 'none' });
     }

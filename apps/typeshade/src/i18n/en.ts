@@ -1232,6 +1232,12 @@ export const en = {
         'host.ts is running in a sandboxed frame over the canvas. Its console lines are in the Console tab.',
       hostConsole:
         'The lines host.ts printed, the newest last. It runs in a sandboxed frame over the canvas until you stop it.',
+      resultIndex: 'Index',
+      resultValue: 'Value',
+      resultBin: 'Bin',
+      resultCount: 'Count',
+      resultShowMore: 'Show more',
+      resultRange: 'Showing {shown} of {length}',
       hostNone: 'host.ts exports neither animate nor run, so only its top level ran.',
       hostUnloaded: 'The frame could not load the runtime, so host.ts did not run.',
       hostStopped: 'host.ts stopped, and its frame is gone.',

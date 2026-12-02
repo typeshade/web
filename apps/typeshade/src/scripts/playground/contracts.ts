@@ -181,6 +181,12 @@ export interface PlaygroundCopy {
     readonly stopHost: string;
     readonly hostFrame: string;
     readonly hostConsole: string;
+    readonly resultIndex: string;
+    readonly resultValue: string;
+    readonly resultBin: string;
+    readonly resultCount: string;
+    readonly resultShowMore: string;
+    readonly resultRange: string;
     readonly hostNone: string;
     readonly hostUnloaded: string;
     readonly hostStopped: string;

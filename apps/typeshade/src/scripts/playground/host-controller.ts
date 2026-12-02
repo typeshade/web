@@ -4,6 +4,7 @@ import { HOST_URI, type LanguageClient } from '../playground-language.ts';
 import { hostShown, type HostState } from '../../lib/example-host-state.ts';
 import { CONSOLE_SHOWN, createConsoleView } from './console-view.ts';
 import type { PlaygroundCopy, PlaygroundExample, View } from './contracts.ts';
+import { renderResult } from './result-view.ts';
 import { fillNumbers } from './view-helpers.ts';
 
 interface HostContext {
@@ -225,6 +226,27 @@ export function createHostController({
     hostResult.hidden = text === undefined;
   };
 
+  const resultView = root.querySelector('[data-host-result-view]');
+
+  const resultLabels = {
+    index: w.resultIndex,
+    value: w.resultValue,
+    bin: w.resultBin,
+    count: w.resultCount,
+    showMore: w.resultShowMore,
+    showLess: '',
+    range: (shown: number, length: number): string =>
+      w.resultRange.replace('{shown}', String(shown)).replace('{length}', String(length)),
+  };
+
+  /** Draws what run() returned as a number, a table, bars or a tree; hides the view otherwise. */
+  const showHostValue = (data: Parameters<typeof renderResult>[1] | undefined): void => {
+    if (!(resultView instanceof HTMLElement)) return;
+    if (data) renderResult(resultView, data, resultLabels);
+    else resultView.replaceChildren();
+    resultView.hidden = !data;
+  };
+
   let hostRun: HostRun | undefined;
 
   /** Raised by every Run and Stop, so a build that comes back after either is dropped. */
@@ -257,6 +279,7 @@ export function createHostController({
     hostTicket += 1;
     window.clearTimeout(autoTimer);
     showHostResult(undefined);
+    showHostValue(undefined);
     if (!hostRun) {
       syncRunHost();
       return;
@@ -317,7 +340,11 @@ export function createHostController({
         // the Result tab an empty frame, so the tab with its value comes to the front; one
         // that drew keeps its picture, with the value on a line under it. A run the page
         // started keeps the reader's tab and puts the value under the frame either way.
-        if (event.drew || hostAuto) showHostResult(`run() ${event.text}`);
+        // A result with a structured view (a table, bars, a tree) fills the panel under the
+        // frame and keeps the reader on the Result tab; its one line stays above it. A run
+        // that drew shows a plain number in the line alone.
+        showHostValue(event.data?.kind === 'number' && event.drew ? undefined : event.data);
+        if (event.data || event.drew || hostAuto) showHostResult(`run() ${event.text}`);
         else showHostReport();
         return;
       case 'started':
