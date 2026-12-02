@@ -141,6 +141,14 @@ jobs:
         working-directory: apps/typeshade
         timeout-minutes: 15
         run: node scripts/check-function-demos.mjs
+      # Every picker example downloaded as a project: installed with npm (the compiler package
+      # comes from dist/ on loopback), checked and built with its own scripts, and served; its
+      # frame at a held clock is compared with the Playground's (check-projects.mjs).
+      - if: matrix.site == 'typeshade'
+        name: TypeShade downloaded projects
+        working-directory: apps/typeshade
+        timeout-minutes: 60
+        run: node scripts/check-projects.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: site-${{ matrix.site }}
