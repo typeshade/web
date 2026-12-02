@@ -456,9 +456,15 @@ export function computeMainTs(p: ProgramFill, c: ComputeFill): string {
     return v;
   };
   for (const [name, value] of Object.entries(c.values)) {
+    const expr = data(value, '');
+    // A vector, a matrix or a fixed array a binding takes is written in the dispatch, where the
+    // binding's type reads the literal as a tuple; a variable would widen it to number[].
+    if (!written.has(name) && Array.isArray(value)) {
+      names.push(`${key(name)}: ${expr}`);
+      continue;
+    }
     const v = variable(name);
     names.push(property(name, v));
-    const expr = data(value, '');
     out(`const ${v} = ${written.has(name) ? `array(${expr})` : expr};`);
   }
   for (const [name, t] of Object.entries(c.storageTextures)) {

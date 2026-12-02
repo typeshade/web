@@ -50,6 +50,9 @@ const EDITOR_TIMEOUT = Number(process.env.PLAYGROUND_TIMEOUT ?? 60_000);
 /** How long a project page that requests no animation frame is given to draw once: a host.ts
  *  whose `run` draws a single frame and returns. */
 const RUN_DRAW_WAIT = 10_000;
+/** How long both sides keep drawing at the held clock before a photograph, for a draw started
+ *  before the clock was held to land. */
+const SETTLE_AFTER_HOLD = 1_500;
 /** How long each npm step may take, in ms. */
 const INSTALL_TIMEOUT = 10 * 60_000;
 const STEP_TIMEOUT = 5 * 60_000;
@@ -310,6 +313,9 @@ async function photographHost(page) {
     await frame.evaluate((ms) => (window.__clock = ms), SECONDS * 1000);
     const at = await frame.evaluate(() => window.__frames);
     await poll(() => frame.evaluate((n) => window.__frames >= n + 3, at), 60_000);
+    // A frame counts when it is requested, and an `animate` that starts an async draw each frame
+    // (bouncing-balls) may still be drawing one from clock 0: the held clock's draws land after.
+    await page.waitForTimeout(SETTLE_AFTER_HOLD);
   }
   await groundFrame(page, true);
   // The frame's own page has the ground the Result frame had when it started.
@@ -457,6 +463,7 @@ async function projectFrame(browser, dir, size) {
       const at = await page.evaluate(() => window.__frames);
       const drawn = await poll(() => page.evaluate((n) => window.__frames >= n + 3, at), 30_000);
       if (!drawn) errors.push('drew no frame at the held clock within 30 s');
+      await page.waitForTimeout(SETTLE_AFTER_HOLD);
     }
     errors.push(...(await project.shown()));
     if (errors.length > 0) return { errors };
