@@ -34,44 +34,41 @@ node scripts/markdown-pages.mjs apps/typenn/dist --origin https://nn.typeshade.d
 
 ## Zone rule
 
-The rule is zone configuration and is not deployed by CI. URL rewrite rules are available on
-every Cloudflare plan, including Free. Create it once in the dashboard under **Rules** >
-**Overview** > **Create rule** > **URL Rewrite Rule**:
+The rule is zone configuration, so CI does not deploy it. It has been live on the
+`typeshade.dev` zone (Free plan) since 2026-12-01:
 
-- **Rule name:** `Markdown for agents`
-- **Custom filter expression:**
+| Field | Value |
+| --- | --- |
+| Zone | `typeshade.dev`, `4973bd1b5758a62df53fb84c616986fb` |
+| Phase | `http_request_transform` (URL Rewrite Rules) |
+| Ruleset | `89b91c28c3774e02be73265b56b47c95`, the zone's entry point for that phase |
+| Rule | `fd39a98360ff4bcd9534447cafb0a709`, ref `markdown_for_agents` |
+| Expression | below |
+| Path rewrite | dynamic: `concat(http.request.uri.path, "index.md")` |
+| Query | preserved |
 
-  ```txt
-  (http.host in {"typeshade.dev" "cv.typeshade.dev" "nn.typeshade.dev" "audio.typeshade.dev"}
-   and any(http.request.headers["accept"][*] contains "text/markdown")
-   and http.request.uri.path wildcard r"*/")
-  ```
+```txt
+(http.host in {"typeshade.dev" "cv.typeshade.dev" "nn.typeshade.dev" "audio.typeshade.dev"}
+ and any(http.request.headers["accept"][*] contains "text/markdown")
+ and http.request.uri.path wildcard r"*/")
+```
 
-- **Path:** Rewrite to, **Dynamic**: `concat(http.request.uri.path, "index.md")`
-- **Query:** Preserve
-
-Or with the API, using a token that can edit the zone's Transform Rules. This replaces the
-whole `http_request_transform` entry point, so first read it
-(`GET .../rulesets/phases/http_request_transform/entrypoint`) and include any rules that are
-already there:
+In the dashboard it is under **Rules** > **Overview**, named `Markdown for agents (typeshade/web
+docs/markdown-for-agents.md)`. The API reads it with a token that can read the zone's Transform Rules:
 
 ```bash
-curl -X PUT "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/rulesets/phases/http_request_transform/entrypoint" \
-  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-  -H "Content-Type: application/json" \
-  --data '{
-    "rules": [
-      {
-        "description": "Markdown for agents",
-        "expression": "(http.host in {\"typeshade.dev\" \"cv.typeshade.dev\" \"nn.typeshade.dev\" \"audio.typeshade.dev\"} and any(http.request.headers[\"accept\"][*] contains \"text/markdown\") and http.request.uri.path wildcard r\"*/\")",
-        "action": "rewrite",
-        "action_parameters": {
-          "uri": { "path": { "expression": "concat(http.request.uri.path, \"index.md\")" } }
-        }
-      }
-    ]
-  }'
+curl -s "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/rulesets/phases/http_request_transform/entrypoint" \
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
 ```
+
+To turn the rule off or on, `PATCH .../rulesets/<ruleset>/rules/<rule>` with the rule's fields
+and `"enabled": false` or `true`. Writing the entry point itself with `PUT` replaces every rule
+in the phase, so a `PUT` must include the rules already there.
+
+The rewrite only works when a site has its `.md` copies. Before the rule was turned on it was
+tested and then turned off, because the deployed builds had no copies yet and every Markdown
+request got a 404. A new host in the rule needs the same order: deploy the copies first, then add
+the host.
 
 Cloudflare's own Markdown for Agents setting (Pro plan and above) converts HTML at the edge
 instead. It is not needed with this rule, and it adds `Content-Signal: ai-train=yes` to a
@@ -80,12 +77,17 @@ converted response unless the origin sends its own header, which would contradic
 
 ## Checking it
 
-Once a build with the copies is deployed and the rule is active:
-
 ```bash
 curl -sI -H "Accept: text/markdown" https://typeshade.dev/guide/quick-start/
 ```
 
 The response should be `200` with `content-type: text/markdown`. The same request without the
-header should still return `text/html`. Before the rule exists, the copy is reachable at its own
-address, for example `https://typeshade.dev/guide/quick-start/index.md`.
+header should return `text/html`. A copy is also reachable at its own address, for example
+`https://typeshade.dev/guide/quick-start/index.md`.
+
+Last checked on 2026-12-01 after the deploys of `6ea1eb3` (typeshade/web#65). Markdown requests
+to typeshade.dev (`/`, `/ko/`, `/guide/quick-start/`), `cv.typeshade.dev/docs/`,
+`nn.typeshade.dev/` and `audio.typeshade.dev/docs/vision/` returned `text/markdown`, including
+with `Accept: text/markdown, text/html;q=0.9`. The same pages without the header returned HTML.
+`gallery.typeshade.dev` returned HTML, as intended. A path without its slash answered `301` to
+the slash form. The isitagentready.com scan reported `markdownNegotiation` as `pass`.
