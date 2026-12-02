@@ -989,7 +989,6 @@ export class MultiVideoJob {
       const job = createDenseJob(dense.clean, dense.mesh, dense.fusion);
       const context: DenseRunContext = {
         dense: job,
-        component: index,
         options: dense.options,
         statistics: () => device.statistics,
         reconstruct: (scene, images, options) =>
@@ -1001,7 +1000,7 @@ export class MultiVideoJob {
         mesh: api.meshDenseCloudGpu
           ? (points) => api.meshDenseCloudGpu!(device, points)
           : undefined,
-        // Display previews are not drawn; lossless diagnostic artifacts still reach the record.
+        // Display previews (`denseDepth`) are not drawn, so they are not posted.
         post: (message, transfer) => {
           if (message.type !== "denseDepth")
             this.post({ ...message, component: index }, transfer);

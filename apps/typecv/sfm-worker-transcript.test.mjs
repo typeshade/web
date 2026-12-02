@@ -304,8 +304,8 @@ test('precomputed features: calibrated photographs, the 32-entry pair minimum', 
   );
 });
 
-test('dense: the device swap, the fake MVS, the archive, the cleanup and the mesh', async () => {
-  const spec = { depthDiagnostics: true, shift: { 0: [0, 0], 1: [8, 0], 2: [16, 0] } };
+test('dense: the device swap, the fake MVS, the cleanup and the mesh, with no depth archive', async () => {
+  const spec = { shift: { 0: [0, 0], 1: [8, 0], 2: [16, 0] } };
   await transcript(
     'dense',
     spec,
@@ -326,7 +326,7 @@ test('dense: the device swap, the fake MVS, the archive, the cleanup and the mes
       const [dense] = posted(h, 'denseResult');
       assert.equal(dense.failure, null);
       assert.equal(dense.gpuTimestamps, false);
-      assert.ok(posted(h, 'denseArtifact').length >= 2);
+      assert.equal(posted(h, 'denseArtifact').length, 0);
       assert.equal(posted(h, 'denseMesh').length, 1);
       assert.equal(posted(h, 'denseClean').length, 1);
     },

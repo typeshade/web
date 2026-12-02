@@ -1763,9 +1763,6 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
         setMvActivity(message as MultiVideoActivity);
         board = touchStages(board, performance.now());
       }
-      // Depth archives were kept only to send them with the record; the collector closed on
-      // 2026-12-01, so the page drops them.
-      if (message.type === 'denseArtifact') return;
       if (message.type === 'features' && current)
         setOverlay({ frame: current, points: message.points });
       if (message.type === 'graph') {
@@ -2412,9 +2409,6 @@ function SfmLabContent({ locale = 'en', dark = false }: { locale?: 'en' | 'ko'; 
       if (message.id !== id || signal.aborted) return;
       armTimeout();
       lastEventAt.current = performance.now();
-      // Depth archives were kept only to send them with the record; the collector closed on
-      // 2026-12-01, so the page drops them.
-      if (message.type === 'denseArtifact') return;
       if (message.type === 'preparing' && isGpuPreparationPhase(message.phase)) {
         stage = 'preparing ' + message.phase;
         setPreparation((previous) => previous && { ...previous, phase: message.phase });

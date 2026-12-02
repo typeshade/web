@@ -8,10 +8,10 @@
 // moves it on (by `stepMs`, or to `at`) and fires the timers that come due on the way. So a
 // duration that the worker measures inside one request is 0, and one that spans requests is the
 // time the harness gave it.
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { gunzipSync } from 'node:zlib';
 import { build } from 'esbuild';
-import { canonical, jsonLines, sha256 } from './lab-baseline.mjs';
+import { canonical, jsonLines } from './lab-baseline.mjs';
 import { createFakeRuntime } from './lab-fake-runtime.mjs';
 import { fft2d } from './src/lib/phase-correlation.ts';
 
@@ -59,7 +59,7 @@ export function framePixels(content, [dx, dy] = [0, 0], source = SCENE, width = 
   rgba[3] = content;
   return rgba;
 }
-const WORKER = new URL('./src/workers/sfm.worker.ts', import.meta.url).pathname;
+const WORKER = fileURLToPath(new URL('./src/workers/sfm.worker.ts', import.meta.url));
 
 /** The adapter that `navigator.gpu.requestAdapter()` gives the worker. */
 export const ADAPTER = {
@@ -107,18 +107,6 @@ const COPY = `(function copy(value) {
   for (const key of Object.keys(value)) out[key] = copy(value[key]);
   return out;
 })`;
-
-/** A gzip part of the depth archive: its bytes depend on the zlib build, its content does not. */
-function encodeOut(data) {
-  if (data && data.type === 'denseArtifact' && ArrayBuffer.isView(data.data)) {
-    const inflated = gunzipSync(data.data);
-    return canonical({
-      ...data,
-      data: { gzip: { length: inflated.length, sha256: sha256(inflated) } },
-    });
-  }
-  return canonical(data);
-}
 
 /** The message types that end a request, as the page waits for them. */
 function ends(message, dense) {
@@ -191,7 +179,7 @@ export class WorkerHarness {
         this.outgoing.push(data);
         this.events.push({
           t: 'out',
-          data: encodeOut(data),
+          data: canonical(data),
           ...(transfer && transfer.length ? { transfer: transfer.length } : {}),
         });
       },
