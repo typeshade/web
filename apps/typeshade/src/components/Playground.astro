@@ -61,7 +61,8 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
               <li>
                 <a class="gallery-tile" href={`#example=${tile.id}`} data-open-example={tile.id}>
                   <span class="tile-cover">
-                    {tile.host !== undefined ? <span class="tile-none">{w.hostTile}</span> : tile.still ? <img src={`/stills/${tile.id}.webp`} alt="" loading="lazy" decoding="async" /> : <span class="tile-none">{w.stillKinds[NO_STILL_REASONS[tile.id as keyof typeof NO_STILL_REASONS] as keyof typeof w.stillKinds] ?? w.noStill}</span>}
+                    {tile.still ? <img src={`/stills/${tile.id}.webp`} alt="" loading="lazy" decoding="async" /> : <span class="tile-none">{w.stillKinds[NO_STILL_REASONS[tile.id as keyof typeof NO_STILL_REASONS] as keyof typeof w.stillKinds] ?? w.noStill}</span>}
+                    {tile.host !== undefined && <span class="tile-host">{w.hostTile}</span>}
                   </span>
                   <span class="tile-title">{tile.title}</span>
                   <span class="tile-note"><Rich text={tile.description} locale={locale} inert /></span>
@@ -325,6 +326,7 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
   .tile-cover { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; background: var(--color-surface-2); }
   .tile-cover img { inline-size: 100%; block-size: 100%; object-fit: cover; }
   .tile-none { color: var(--color-text-3); font: 400 .6875rem/1.4 var(--font-mono); }
+  .tile-host { position: absolute; inset-block-end: 6px; inset-inline-start: 6px; padding: 0 7px; border: 1px solid var(--color-line-1); border-radius: var(--radius-sm); background: var(--color-surface-1); color: var(--color-text-2); font: 400 .6875rem/1.6667 var(--font-sans); }
   .tile-title { padding: 10px 12px 0; color: var(--color-text-1); font-size: .875rem; font-weight: 600; line-height: 1.4; }
   .gallery-tile:hover .tile-title { color: var(--color-accent); }
   .tile-note { margin: 2px 12px 12px; padding: 0; color: var(--color-text-2); font-size: .75rem; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

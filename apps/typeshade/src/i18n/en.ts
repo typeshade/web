@@ -1179,7 +1179,7 @@ export const en = {
         texture: 'Needs textures',
         uniform: 'Host data',
         'vertex-buffer': 'Vertex buffer',
-        host: 'Runs from host.ts',
+        'returns-values': 'Returns values',
       },
       files: 'Files',
       newFile: 'New file',
@@ -1245,7 +1245,7 @@ export const en = {
         'The host.ts of this example is not written yet. It waits for compiler work ({waitsFor}). The module and its emit work now, and the site draws the picture in the Result tab.',
       hostNoFile:
         'This example has no host.ts. The compiler records this reason: {reason}. The module and its emit are in the other tabs.',
-      // A host example's tile in the gallery: two files, and no still.
+      // The mark on the tile of an example that a host.ts runs: two files, with the still above it.
       hostTile: 'Module and host.ts',
     },
   },
@@ -2562,7 +2562,8 @@ export const en = {
           'This example declares a uniform field the page has no value for, so the page shows no picture.',
         'vertex-buffer':
           'This example reads its vertex attributes from a buffer the page does not bind, so the page shows no picture.',
-        host: 'This example is run by its own `host.ts`, which the Playground runs as written, so the page shows no picture. Open it in the Playground to see it draw.',
+        'returns-values':
+          'The `host.ts` of this example returns what it computed and draws into no canvas, so the page shows no picture. Open it in the Playground to see the values it returns in the Console tab.',
       },
     },
     glsl: {

@@ -87,13 +87,32 @@ export const SHADE_STILL_EXAMPLES = [
   'rt-renderer-class',
 ];
 
-/** Why one example has no still, keyed by id, for every example that is not in the list
- *  above. The per-example page (src/components/pages/ExamplePage.astro)
+/** The learning-path steps and the host examples that draw into a canvas through their own
+ *  host.ts. The Playground runs that file in its Result frame, and scripts/capture-stills.ts
+ *  photographs the frame there, on WebGL2. The gallery tile of each shows the picture.
+ *  The steps and the host examples whose host.ts draws into no canvas are in
+ *  NO_STILL_REASONS with the reason `returns-values`. */
+export const HOST_STILL_EXAMPLES = [
+  'first-color',
+  'uv-gradient',
+  'moving-wave',
+  'sdf-shapes',
+  'tile-pattern',
+  'fractal',
+  'palette',
+  'bouncing-balls',
+  'ray-tracer',
+  'host-draw',
+  'host-helper',
+];
+
+/** Why one example has no still, keyed by id, for every example that is in neither
+ *  SHADE_STILL_EXAMPLES nor HOST_STILL_EXAMPLES. The per-example page (src/components/pages/ExamplePage.astro)
  *  prints the sentence its language writes for the reason instead of an empty frame, and
  *  src/lib/example-pages.ts holds this table against the registry in both directions,
  *  so an example added upstream stops the build here instead of shipping a blank picture.
  *
- *  The six reasons, each the refusal src/lib/hero-shader.ts already raises:
+ *  The six reasons, the first five the refusal src/lib/hero-shader.ts already raises:
  *   - `no-glsl`      the registry marks it as having no GLSL ES 3.00 form that links
  *   - `control`      a control kind src/lib/shader-runtime.ts has no packer for
  *   - `texture`      a texture the page has no data for; only the fp64 guard is supplied
@@ -101,24 +120,24 @@ export const SHADE_STILL_EXAMPLES = [
  *                    itself nor covered by a source twin's controls
  *   - `vertex-buffer` vertex attributes read from a buffer, which a page that draws one
  *                    fullscreen triangle and binds no vertex buffer cannot fill
- *   - `host`         a step of the learning path, which its own `host.ts` runs and the
- *                    page's canvas does not */
+ *   - `returns-values` an example whose own `host.ts` returns what it computed (numbers, arrays,
+ *                    or pixels read back as bytes) and draws into no canvas, so the
+ *                    Playground's Result frame stays empty */
 export const NO_STILL_REASONS = {
-  // The steps of the learning path (change 0145) are run by their own host.ts: the module has
-  // no vertex stage of its own for the page's canvas to draw.
-  'first-color': 'host',
-  'uv-gradient': 'host',
-  'moving-wave': 'host',
-  'sdf-shapes': 'host',
-  'tile-pattern': 'host',
-  fractal: 'host',
-  palette: 'host',
-  'bouncing-balls': 'host',
-  'double-array': 'host',
-  'image-blur': 'host',
-  'parallel-sum': 'host',
-  histogram: 'host',
-  'ray-tracer': 'host',
+  // The compute steps of the learning path (change 0145) and the host examples that dispatch
+  // compute entries or read a rendered texture back: their host.ts returns values and draws no
+  // frame into the Playground's Result canvas.
+  'double-array': 'returns-values',
+  'image-blur': 'returns-values',
+  'parallel-sum': 'returns-values',
+  histogram: 'returns-values',
+  'host-compute': 'returns-values',
+  'host-kernel': 'returns-values',
+  'host-resident': 'returns-values',
+  'host-set-unique': 'returns-values',
+  'string-keys-record': 'returns-values',
+  'loop-fuse': 'returns-values',
+  'host-program': 'returns-values',
   'hello-vsin': 'vertex-buffer',
   // A bare uniform has a GLSL ES 3.00 form since compiler change 0127. The page still has no
   // value for `scale`, so the reason is the uniform, not the missing GLSL.
@@ -161,7 +180,7 @@ export const NO_STILL_REASON_KEYS = [
   'texture',
   'uniform',
   'vertex-buffer',
-  'host',
+  'returns-values',
 ];
 
 export const STILLS = [
@@ -186,6 +205,15 @@ export const STILLS = [
   // One tile per example the runtime can draw, photographed on the build-only /capture-stills/
   // page. The examples gallery and the front page show them as pictures.
   ...SHADE_STILL_EXAMPLES.map((id) => ({ id, example: id, page: '/capture-stills/' })),
+  // The steps and host examples that host.ts draws, photographed in the Playground's Result
+  // frame with the runtime held on WebGL2.
+  ...HOST_STILL_EXAMPLES.map((id) => ({
+    id,
+    example: id,
+    host: true,
+    page: '/playground/',
+    backend: 'webgl2',
+  })),
 ];
 
 export const ARTIFACTS = [

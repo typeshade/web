@@ -6,6 +6,13 @@
 // Run: bun run capture:stills  (builds with STILLS_REBASELINE=1 first, then runs this)
 // STILLS_ONLY=<id>,<id> captures those stills alone and leaves every other file as it is, for
 // an example added upstream whose neighbours have not moved.
+//
+// An entry with `host: true` is a learning-path step or a host example that its own host.ts runs.
+// It is captured from the Playground, where the Result tab runs host.ts in a sandboxed frame. The
+// capture hides navigator.gpu in that frame, so the runtime picks WebGL2, and it fixes the frame
+// at 400 x 300 CSS pixels and the animation clock at its first frame, so the capture repeats. The
+// Playground loads Monaco from jsDelivr; PLAYGROUND_MONACO_VIA_NODE=1 fetches it with Node, for a
+// network that only Node can reach.
 import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +27,100 @@ if (!existsSync(path.join(dist, 'index.html'))) {
   throw new Error(`[stills] ${dist}/index.html is missing; run the build first.`);
 }
 
+const HOST_FRAME_WIDTH = 400;
+const HOST_FRAME_HEIGHT = 300;
+const HOST_SETTLE_MS = 2500;
+
+const hostFrameSetup = ({ width, height }: { width: number; height: number }) => {
+  const style = () => {
+    const sheet = document.createElement('style');
+    sheet.textContent = `.gpu-frame{inline-size:${width}px!important;block-size:${height}px!important;aspect-ratio:auto!important}`;
+    document.documentElement.append(sheet);
+  };
+  if (window !== window.top) {
+    const seen: { contexts: { type: string; ok: boolean }[] } = { contexts: [] };
+    (window as unknown as { __capture: typeof seen }).__capture = seen;
+    const original = HTMLCanvasElement.prototype.getContext as (...args: unknown[]) => unknown;
+    (HTMLCanvasElement.prototype as unknown as { getContext: unknown }).getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...rest: unknown[]
+    ) {
+      const context = original.call(this, type, ...rest);
+      seen.contexts.push({ type, ok: context !== null });
+      return context;
+    };
+    let first = true;
+    window.requestAnimationFrame = (callback) => {
+      if (!first) return 0;
+      first = false;
+      return window.setTimeout(() => callback(0), 0);
+    };
+    Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined });
+  } else {
+    document.addEventListener('DOMContentLoaded', style);
+  }
+};
+
+const backendOf = (contexts: { type: string; ok: boolean }[]): string => {
+  const made = new Set(contexts.filter((c) => c.ok).map((c) => c.type));
+  if (made.has('webgpu')) return 'webgpu';
+  if (made.has('webgl2')) return 'webgl2';
+  if (made.has('2d')) return 'cpu';
+  return 'none';
+};
+
+async function captureHostStill(
+  context: import('playwright').BrowserContext,
+  id: string,
+  route: string,
+  expected: string | undefined,
+): Promise<void> {
+  const hostPage = await context.newPage();
+  try {
+    await hostPage.goto(`${server.url}${route}#example=${id}`, { waitUntil: 'load' });
+    const frame = await hostPage
+      .waitForSelector('iframe[data-host-frame]', { timeout: 180_000 })
+      .then((handle) => handle.contentFrame());
+    if (!frame) throw new Error(`[stills] '${id}' has no host frame`);
+    await frame.waitForFunction(
+      () =>
+        (
+          window as unknown as { __capture?: { contexts: { ok: boolean }[] } }
+        ).__capture?.contexts.some((c) => c.ok),
+      undefined,
+      { timeout: 60_000 },
+    );
+    await hostPage.waitForTimeout(HOST_SETTLE_MS);
+    const errors = await hostPage.$$eval('[data-console-block="host"] li.error', (nodes) =>
+      nodes.map((node) => node.textContent ?? ''),
+    );
+    if (errors.length > 0)
+      throw new Error(`[stills] '${id}' host.ts reported ${errors.join(' | ')}`);
+    const contexts = await frame.evaluate(
+      () =>
+        (window as unknown as { __capture: { contexts: { type: string; ok: boolean }[] } })
+          .__capture.contexts,
+    );
+    const backend = backendOf(contexts);
+    if (backend === 'none') throw new Error(`[stills] '${id}' did not draw on any backend`);
+    if (expected && backend !== expected)
+      throw new Error(`[stills] '${id}' was drawn on ${backend}; its entry says ${expected}`);
+    const png = (await hostPage
+      .locator('iframe[data-host-frame]')
+      .screenshot({ type: 'png' })) as Buffer;
+    const width = png.readUInt32BE(16);
+    const height = png.readUInt32BE(20);
+    const webp = await sharp(png).webp({ quality: 82 }).toBuffer();
+    const digest = writeHashed(root, `stills/${id}.webp`, webp);
+    console.log(
+      `public/stills/${id}.webp  ${width} x ${height}  ${webp.length} B  ${backend}  sha256 ${digest.slice(0, 16)}`,
+    );
+  } finally {
+    await hostPage.close();
+  }
+}
+
 const server = await serveDist(dist, Number(process.env.STILLS_PORT ?? 4472));
 const browser = await launchChromium();
 try {
@@ -29,13 +130,36 @@ try {
     // One frame at a fixed clock, so the capture is repeatable.
     reducedMotion: 'reduce',
   });
+  await context.addInitScript(hostFrameSetup, {
+    width: HOST_FRAME_WIDTH,
+    height: HOST_FRAME_HEIGHT,
+  });
+  if (process.env.PLAYGROUND_MONACO_VIA_NODE === '1') {
+    await context.route('https://cdn.jsdelivr.net/**', async (route) => {
+      try {
+        const response = await fetch(route.request().url());
+        return route.fulfill({
+          status: response.status,
+          headers: { 'content-type': response.headers.get('content-type') ?? 'text/javascript' },
+          body: Buffer.from(await response.arrayBuffer()),
+        });
+      } catch {
+        return route.abort();
+      }
+    });
+  }
   const page = await context.newPage();
   let current = '';
   const only = (process.env.STILLS_ONLY ?? '').split(',').filter(Boolean);
   const wanted = only.length > 0 ? STILLS.filter((s) => only.includes(s.id)) : STILLS;
   if (only.length > 0 && wanted.length !== only.length)
     throw new Error(`[stills] STILLS_ONLY names a still STILLS does not have: ${only.join(', ')}`);
-  for (const { id, example, live, page: route, forceWebGl2, backend: expected } of wanted) {
+  for (const { id, example, live, host, page: route, forceWebGl2, backend: expected } of wanted) {
+    if (host) {
+      await captureHostStill(context, id, route, expected);
+      current = '';
+      continue;
+    }
     if (route !== current) {
       await page.goto(`${server.url}${route}`, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);
