@@ -65,7 +65,7 @@ import { diagnosticsForDocument } from './playground-diagnostics.ts';
 import { createLanguageClient, type Analysis, type LanguageClient } from './playground-language.ts';
 import { installOracleTextures } from './playground-oracle-textures.ts';
 import { encodeSource, parseAspect, PLAYGROUND_ASPECT } from './source-link.ts';
-import { workspaceFolder, zipStored } from './workspace-folder.ts';
+import { createProjectDownload } from './playground/project-download.ts';
 // host.ts (compiler change 0062): the declarations the worker checks it against, as one asset
 // it fetches the first time host.ts is opened, and the sandboxed frame a run happens in.
 
@@ -1277,26 +1277,33 @@ function mount(root: HTMLElement): void {
     paintConsole,
   });
 
-  // Download: the workspace as a zip of a folder VS Code opens, the files as the tabs hold them
-  // and the pass graph in typeshade.json (src/scripts/workspace-folder.ts).
-  const downloadButton = root.querySelector('[data-download]');
-  if (downloadButton instanceof HTMLButtonElement)
-    downloadButton.addEventListener('click', async () => {
-      if (!model) return;
-      await host.ensureHost();
-      const folder = workspaceFolder(
-        { path: fileName, text: model.getValue() },
-        workspace.workspaceFiles(),
-        workspace.passGraph,
-        host.hostReady ? host.hostText() : undefined,
-      );
-      const url = URL.createObjectURL(new Blob([zipStored(folder)], { type: 'application/zip' }));
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `${fileName.replace(/\.shade\.ts$/, '')}.zip`;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    });
+  // Download: the workspace as a project npm installs, checks, builds and runs, drawing what
+  // the Result tab draws (src/scripts/playground/project-download.ts).
+  createProjectDownload({
+    root,
+    copy,
+    bindings,
+    currentChoice,
+    workspace,
+    host,
+    state: {
+      get model() {
+        return model;
+      },
+      get fileName() {
+        return fileName;
+      },
+      get openedExample() {
+        return openedExample;
+      },
+      get entries() {
+        return entries;
+      },
+      get hostResult() {
+        return resultBy === 'host';
+      },
+    },
+  });
   // Open in VS Code: the extension's uri handler takes the same link Share copies and opens
   // the workspace it names (vscode-typeshade, docs/playground-bridge.md). An anchor click
   // hands the uri to the browser, which asks the reader before it launches the editor, and
