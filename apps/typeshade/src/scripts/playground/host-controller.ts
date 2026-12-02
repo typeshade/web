@@ -340,10 +340,11 @@ export function createHostController({
         // the Result tab an empty frame, so the tab with its value comes to the front; one
         // that drew keeps its picture, with the value on a line under it. A run the page
         // started keeps the reader's tab and puts the value under the frame either way.
-        // A result with a structured view fills the panel under the frame instead of one line.
-        showHostValue(event.data);
-        if (event.data) showHostResult(undefined);
-        else if (event.drew || hostAuto) showHostResult(`run() ${event.text}`);
+        // A result with a structured view (a table, bars, a tree) fills the panel under the
+        // frame and keeps the reader on the Result tab; its one line stays above it. A run
+        // that drew shows a plain number in the line alone.
+        showHostValue(event.data?.kind === 'number' && event.drew ? undefined : event.data);
+        if (event.data || event.drew || hostAuto) showHostResult(`run() ${event.text}`);
         else showHostReport();
         return;
       case 'started':
