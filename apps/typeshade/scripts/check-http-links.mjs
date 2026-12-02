@@ -156,12 +156,13 @@ for (const r of results) {
 console.log(
   `\nok ${results.length - broken.length - warned.length} · warn ${warned.length} · BROKEN ${broken.length}`,
 );
+// process.exit() cuts stdout short when it is a pipe, which hid the BROKEN rows in CI logs.
 if (broken.length) {
   console.log('FAIL — a destination on the page does not resolve');
-  process.exit(1);
-}
-if (warned.length === results.length && results.length > 0) {
+  process.exitCode = 1;
+} else if (warned.length === results.length && results.length > 0) {
   console.log('INCONCLUSIVE — nothing could be resolved from this network; NEEDS-LOCAL-RUN');
-  process.exit(2);
+  process.exitCode = 2;
+} else {
+  console.log('PASS');
 }
-console.log('PASS');
