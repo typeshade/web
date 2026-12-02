@@ -15,7 +15,12 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Astro bundles this file into dist/.prerender when Playground.astro imports it, so the site is
+// found from where the build runs (apps/typeshade) when the file's own folder is not scripts/.
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SITE = existsSync(path.join(HERE, '../vendor/shader-dsl/package.json'))
+  ? path.resolve(HERE, '..')
+  : process.cwd();
 const VENDOR = path.join(SITE, 'vendor/shader-dsl');
 const CACHE = path.join(SITE, 'node_modules/.cache/compiler-package');
 
