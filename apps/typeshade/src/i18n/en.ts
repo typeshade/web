@@ -1174,11 +1174,7 @@ export const en = {
       // What a tile with nothing to draw says instead, keyed by the reason in NO_STILL_REASONS
       // (scripts/artifacts.mjs). The tile names what the example is, not what is missing.
       stillKinds: {
-        'no-glsl': 'WGSL only',
-        control: 'Host controls',
-        texture: 'Needs textures',
-        uniform: 'Host data',
-        'vertex-buffer': 'Vertex buffer',
+        'no-entry': 'No entry point',
       },
       files: 'Files',
       newFile: 'New file',
@@ -2558,15 +2554,8 @@ export const en = {
       /** What the page says where it draws no picture, one line per reason in
        *  NO_STILL_REASONS (scripts/artifacts.mjs). */
       noPicture: {
-        'no-glsl': `This example has no ${glsl} form, and the canvas runs one program on both backends, so the page shows no picture.`,
-        control:
-          'This example is steered by a control the page has no value for, so the page shows no picture.',
-        texture:
-          'This example reads a texture the page has no data for, so the page shows no picture.',
-        uniform:
-          'This example declares a uniform field the page has no value for, so the page shows no picture.',
-        'vertex-buffer':
-          'This example reads its vertex attributes from a buffer the page does not bind, so the page shows no picture.',
+        'no-entry':
+          'This example has no entry point and no host.ts that calls its functions, so nothing runs here and the page shows no picture.',
       },
     },
     glsl: {

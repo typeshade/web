@@ -7,7 +7,7 @@
 // STILLS_ONLY=<id>,<id> captures those stills alone and leaves every other file as it is, for
 // an example added upstream whose neighbours have not moved.
 //
-// An entry with `playground` is captured from the Playground's Result tab, by one of three kinds:
+// An entry with `playground` is captured from the Playground's Result tab, by one of these kinds:
 //   host     a learning-path step or a host example that its own host.ts runs. host.ts runs in a
 //            sandboxed frame; the frame is photographed. The
 //            capture hides navigator.gpu in that frame, so the runtime picks WebGL2, and it fixes the
@@ -17,6 +17,10 @@
 //   compute  a module whose only entry is `@compute`: the site's runner dispatches it on WebGPU and
 //            the Result canvas plots the buffers it wrote (2D). The backend is the dispatch's.
 //   webgl2   a render module drawn with `backend=webgl2` and the Bindings panel's own data.
+//   webgpu   a render module with no GLSL ES 3.00 form, drawn on WebGPU with the Bindings panel's own
+//            data. A headless WebGPU canvas cannot present, so the capture hands the page's canvas an
+//            offscreen texture in place of the swap chain and reads that texture back with
+//            copyTextureToBuffer. The pixels are the ones the page's own pipeline drew.
 // Every kind fixes the Result frame at 400 x 300 CSS pixels. The Playground loads Monaco from jsDelivr; PLAYGROUND_MONACO_VIA_NODE=1 fetches it with Node, for a
 // network that only Node can reach.
 import { existsSync, rmSync } from 'node:fs';
@@ -89,6 +93,85 @@ const hostFrameSetup = ({
   }
 };
 
+const offscreenWebGpuSetup = () => {
+  type Held = {
+    device: GPUDevice | null;
+    format: GPUTextureFormat | null;
+    texture: GPUTexture | null;
+  };
+  const held: Held = { device: null, format: null, texture: null };
+  const original = HTMLCanvasElement.prototype.getContext as (
+    this: HTMLCanvasElement,
+    type: string,
+    ...rest: unknown[]
+  ) => unknown;
+  HTMLCanvasElement.prototype.getContext = function (
+    this: HTMLCanvasElement,
+    type: string,
+    ...rest: unknown[]
+  ) {
+    if (type !== 'webgpu') return original.call(this, type, ...rest);
+    const canvas = this;
+    return {
+      canvas,
+      configure(config: { device: GPUDevice; format: GPUTextureFormat }) {
+        held.device = config.device;
+        held.format = config.format;
+      },
+      unconfigure() {},
+      getCurrentTexture() {
+        const { width, height } = canvas;
+        if (held.texture?.width !== width || held.texture?.height !== height) {
+          held.texture?.destroy();
+          held.texture = held.device!.createTexture({
+            size: [width, height],
+            format: held.format!,
+            usage:
+              GPUTextureUsage.RENDER_ATTACHMENT |
+              GPUTextureUsage.COPY_SRC |
+              GPUTextureUsage.TEXTURE_BINDING,
+          });
+        }
+        return held.texture;
+      },
+    };
+  } as typeof HTMLCanvasElement.prototype.getContext;
+  (window as unknown as { __readOffscreen: () => Promise<string> }).__readOffscreen = async () => {
+    const { device, texture, format } = held;
+    if (!device || !texture) throw new Error('the page drew no WebGPU frame');
+    const { width, height } = texture;
+    const rowBytes = Math.ceil((width * 4) / 256) * 256;
+    const buffer = device.createBuffer({
+      size: rowBytes * height,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    });
+    const encoder = device.createCommandEncoder();
+    encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: rowBytes }, [width, height]);
+    device.queue.submit([encoder.finish()]);
+    await buffer.mapAsync(GPUMapMode.READ);
+    const source = new Uint8Array(buffer.getMappedRange());
+    const swap = format!.startsWith('bgra');
+    const rgba = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) {
+        const from = y * rowBytes + x * 4;
+        const to = (y * width + x) * 4;
+        rgba[to] = source[from + (swap ? 2 : 0)]!;
+        rgba[to + 1] = source[from + 1]!;
+        rgba[to + 2] = source[from + (swap ? 0 : 2)]!;
+        rgba[to + 3] = source[from + 3]!;
+      }
+    buffer.destroy();
+    const scratch = new OffscreenCanvas(width, height);
+    scratch.getContext('2d')!.putImageData(new ImageData(rgba, width, height), 0, 0);
+    const blob = await scratch.convertToBlob({ type: 'image/png' });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  };
+};
+
 const backendOf = (contexts: { type: string; ok: boolean }[]): string => {
   const made = new Set(contexts.filter((c) => c.ok).map((c) => c.type));
   if (made.has('webgpu')) return 'webgpu';
@@ -110,10 +193,11 @@ async function capturePlaygroundStill(
     height: HOST_FRAME_HEIGHT,
     hideGpu: kind === 'host',
   });
+  if (kind === 'webgpu') await hostPage.addInitScript(offscreenWebGpuSetup);
   try {
     const forced = kind === 'webgl2' ? '&backend=webgl2' : '';
     await hostPage.goto(`${server.url}${route}#example=${id}${forced}`, { waitUntil: 'load' });
-    if (kind === 'compute' || kind === 'webgl2') {
+    if (kind === 'compute' || kind === 'webgl2' || kind === 'webgpu') {
       const wanted = expected ?? 'none';
       await hostPage.waitForFunction(
         (backend) =>
@@ -124,6 +208,13 @@ async function capturePlaygroundStill(
       );
       await hostPage.waitForTimeout(HOST_SETTLE_MS);
       const backend = await hostPage.locator('[data-gpu-canvas]').getAttribute('data-backend');
+      if (kind === 'webgpu') {
+        const encoded = await hostPage.evaluate(() =>
+          (window as unknown as { __readOffscreen: () => Promise<string> }).__readOffscreen(),
+        );
+        await writeStill(id, Buffer.from(encoded, 'base64'), backend ?? 'none');
+        return;
+      }
       const png = (await hostPage
         .locator('[data-gpu-frame]')
         .screenshot({ type: 'png' })) as Buffer;
