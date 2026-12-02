@@ -653,7 +653,7 @@ export const en = {
       coreP:
         'The `SDxxxx` codes, from the `CODES` catalogue in `typeshade/dev`. The core IR layer raises them under the [`fn()`](apiFn) builder and under a `"use typeshade"` file alike, and the front end refuses many of the same mistakes first under a code of its own.',
       numberingH: 'Numbering',
-      numberingP: "The front end's registry explains its numbers in its own header:",
+      numberingP: "The front end's registry records each gap in its numbering, with the reason:",
       exampleTag: 'Example',
       groups: {
         file: 'The file',
@@ -747,8 +747,9 @@ export const en = {
         index: 'Error codes',
         builderPage: 'The `fn()` builder',
       },
-      // The line a front-end code leads with where its constant has no JSDoc. When the
-      // registry documents one of these, the build stops and asks for its line to go.
+      // The line a front-end code leads with. The compiler's registry keeps no comments on
+      // its constants, so each live code has its line here. When the registry documents one of
+      // these again, the build stops and asks for its line to go.
       lines: {
         MISSING_DIRECTIVE:
           'A file compiled as TypeShade that has no `"use typeshade"` directive at all.',
@@ -770,6 +771,86 @@ export const en = {
         BACKEND:
           "A backend that refused to emit a module the front end accepted. The message is the backend's own.",
         INDEX_OOB: 'A constant index outside the length of what it indexes.',
+        UNKNOWN_TYPE:
+          'A type name that nothing declares, in a parameter, a type argument, an alias, an `implements` clause or a base class, or a type that this surface does not take where the mapper reads one (Rule 2.1). A base that the file declares and does not collect as a struct is `STRUCT_FIELD`.',
+        STRUCT_FIELD:
+          'An invalid struct field or declaration shape. A class with no fields is accepted; this code covers an invalid field declaration and an empty struct that is not a class.',
+        HOST_STMT:
+          'Host control flow and JavaScript runtime forms that no shader has: `await`, `yield`, an `async` or generator function, `try`/`catch`/`throw`, `for…in`, `var`, a spread outside an object literal and a template string. A `new` is a class rule, `CLASS_MEMBER`.',
+        SWITCH_CASE:
+          'An invalid `switch` case: a label that is not an integer constant, does not fit the selector or repeats another; an empty clause with no body below it to share; a body whose end is reachable above a clause with a body, which TypeScript runs on into and WGSL does not (Rule 7.3); or a `continue` in a switch that no loop encloses.',
+        ASSIGN_TARGET:
+          'An assignment or `++`/`--` target that is not a writable place, such as a temporary. An unknown name is `UNKNOWN_NAME`, and a write to a known immutable binding is `CONST_ASSIGN`.',
+        ARITY_MISMATCH:
+          'A wrong number of arguments, elements or fields at a call or a constructor.',
+        FUNCTION_SHAPE:
+          'A function declaration or parameter shape that TypeShade does not support, such as a missing name or body, a rest parameter or a destructured parameter.',
+        RETURN_SHAPE:
+          'A `return` of the wrong shape: a bare `return` where a value is required, a function that returns `undefined` and no value, or a compute entry with no return type annotation that returns a value.',
+        UNKNOWN_NAME:
+          "A reference to a name that TypeShade cannot resolve and that is not a function call (`UNKNOWN_FN`) or a type name (`UNKNOWN_TYPE`). A name that the library declares for TypeScript's own use (`Object`, `Math`, `Symbol`), or that the file declares as an enum, a namespace, a class or a type, and that is read as a value, says what it is.",
+        DUPLICATE_SYMBOL:
+          'The same function, binding, module constant or struct name declared twice in one scope. A struct counts whichever of its three spellings each declaration uses: a class, an interface and a type alias of one name are one struct, so a second declaration is a duplicate.',
+        BUILTIN_NAME:
+          'A `@builtin("...")` with a malformed name argument, or with an id outside WGSL\'s builtin vocabulary.',
+        BUILTIN_STAGE:
+          'A `@builtin(...)` id used as the input or output of the wrong stage, for example `frag_depth` on a vertex return or `front_facing` on a vertex parameter.',
+        WORKGROUP_SHAPE:
+          "A warning: `@compute([x, y, z])` exceeds one of WebGPU's default compute limits (256 for `x` and `y`, 64 for `z`, 256 invocations in all), so a device requested without a raised limit refuses the pipeline.",
+        MAT_UNSUPPORTED:
+          'A non-square `matCxR<f64>`: the fp64 pass carries one double-float body for each dimension, so only a square matrix of doubles lowers. Every `matCxR<f32>` is a type.',
+        ATTRIBUTE_NAME:
+          'A decorator that this surface does not read: an identifier outside the attribute vocabulary (`@vertex`, `@fragment`, `@compute`, `@builtin`, `@location`), such as a misspelled `@vertx`; a WGSL attribute that the surface writes another way or does not borrow; a stage written as a call, such as `vertex(f)`; or a decorator on a declaration or in a place that takes none (Rule 6.7). Without this code the decorated function or field would silently stop being an entry point or an I/O field.',
+        STRUCT_FIELD_MISSING_ATTR:
+          'A user-defined input of a compute entry: a parameter, or a field of its struct, that carries no `builtin<…>`. A compute entry has no user-defined input in WGSL, so the front end refuses it. On a vertex or fragment entry a value with no attribute is user-defined, and the compiler gives it its location (Rule 6.6).',
+        SYNTAX:
+          'A TypeScript parse error in a `"use typeshade"` file, such as an unclosed parenthesis, a missing brace or an unexpected token. The file is not lowered or emitted. The language service shows TypeScript\'s own syntactic diagnostic in its place.',
+        RECURSION:
+          'A call cycle: a function that reaches itself, directly or through other functions. WGSL has no call stack, so the compiler refuses the cycle before a target sees it.',
+        UNSIZED_ARRAY_LENGTH:
+          '`.length` on an `array<T>` with no size that is not in storage: a `uniform<array<T>>`, a local or a parameter. A runtime-sized storage array reads its length from the buffer. Any other array needs an explicit size.',
+        MODULE_VAR:
+          'A module variable declared or used where its address space forbids it: a `const` with an address-space wrapper, a `workgroup` variable with an initializer, a type that the space cannot hold (a texture, a runtime-sized array, an atomic in a per-invocation variable), an initializer that is not a constant, or a `workgroup` variable reached from a vertex or fragment entry. Also the retired `perInvocation<T>` wrapper, which a plain top-level `let` replaced.',
+        BARRIER_PLACEMENT:
+          '`workgroupBarrier()` or `storageBarrier()` where a barrier cannot stand: in a vertex or fragment entry, which has no workgroup, or as a value, since a barrier is a statement. A barrier under control flow that the invocations do not share is `UNIFORMITY`.',
+        CLASS_MEMBER:
+          'A class member shape that the surface does not take, a use of a member that the class rules refuse, or a `new` that builds no class (Rule 8.13). Getters and setters, static fields and methods, overload signatures, abstract members, `#` private names and methods that change their object all compile. The message names the member or the target and the edit.',
+        MATH_ARGUMENT:
+          'A math builtin called with arguments that its signature does not take: two shapes that had to agree (`dot(vec3, vec2)`), an element kind that the builtin has no form for (`sin` on an integer vector), a scalar where a vector is due (`normalize(s)`), or a factor, exponent, offset or count of the wrong type. The message names the offending argument and, where one is short, the fix: splat the scalar, cast one side, or give the vectors one size.',
+        WORKGROUP_ARG:
+          '`@compute(...)` with an argument that is not an array literal of one to three whole numbers: an object, a bare number, an identifier, or an empty or four-wide array. The check of the default limits is `WORKGROUP_SHAPE`.',
+        F64_ENTRY_IO:
+          "An emulated double (`f64` or a `vec64`) on an entry's IO boundary: a `@location` parameter, a `@location` field of an IO struct or an entry's return. A double is a pair of `f32` words after lowering, and a varying interpolates each word on its own. Narrow with `f32(x)`, or read the double in the stage that needs it, since a uniform or a storage binding carries an `f64`.",
+        TEXTURE_ARGUMENT:
+          "A plain argument of a texture read that the target has no overload for: a coordinate or gradient of the wrong width for the texture's dimension or of an element kind that the read does not take, a layer, mip level or sample index that is not a whole number of 0 or more, or a `level`, `bias` or `depth_ref` that is not an `f32`. A texture that is wrong for the call, such as a sampled texture handed to `textureStore`, is `TYPE_MISMATCH`.",
+        ENABLE_NAME:
+          'A file-level `"enable <extension>";` directive that names an extension outside the vocabulary of the WGSL backend\'s capability profile. A misspelled name would otherwise be an ordinary string statement and silently enable nothing.',
+        LAYOUT:
+          "A buffer binding's store type that breaks one of WGSL's host-shareable rules: a `bool`, alone or in a vector, in a `uniform` or `storage` binding; a runtime-sized `array<T>` that is not the last member of its struct; a runtime-sized array in a uniform; or a two-row matrix (`mat2x2`, `mat3x2`, `mat4x2`) in a uniform, which WGSL and std140 lay out at different offsets (Rule 4.8).",
+        UNIFORMITY:
+          'A call that needs uniform control flow (`textureSample` and the other implicit-LOD forms, the derivatives, a barrier, or `workgroupUniformLoad`) reached under a condition that is not uniform across the invocations that run together, or after a `return`, `break` or `continue` taken under one.',
+        RESERVED_NAME:
+          "`eval` or `arguments` bound by a variable, a parameter or a function, which ECMAScript's strict mode, and TypeScript with it, lets no declaration do (Rule 2.1).",
+        MISPLACED_DIRECTIVE:
+          'A `"use typeshade"` directive after another top-level statement (Rule 3.1). In ECMAScript a directive is only a leading string statement, so TypeScript reads a late one as an ordinary string. The fix is to move the directive, not to add one; a file with no directive at all is `MISSING_DIRECTIVE`.',
+        KERNEL_LOOP_ON_CPU:
+          'A warning on a loop of a kernel function (Rule 8.22) that the independence proof refused: the loop runs on the CPU. The message names the line and the names that stop it, and the remedy. The program is correct either way.',
+        CONSOLE_NOT_RECORDED:
+          "A warning under `compile(src, { console: 'gpu' })`: a `console` call that the WGSL does not record. The message gives the reason: a vertex entry reaches the call, an argument has no fixed size or is not a value, or the stage has no room for another storage buffer. The call still reaches the sink on the CPU (Rule 11.9).",
+        IMPORT:
+          "An import that the compiler does not follow (Rule 3.9): a path that names no file or one that this compile cannot read, a file that is not a shader module, a package that no `node_modules` holds, a subpath that a package's `exports` does not name, a name that the module does not export, or a form that a shader module has no use for (a default import or export, an import that names nothing, `import(...)`, `require`).",
+        REFERENCE:
+          "A reference form that is not supported yet (Rule 8.8, change 0142): `@inout` or `@out`, which are removed because an object parameter is the caller's object with no mark, and a call that may give back an object that has a name. The message names the edit.",
+        REFERENCE_ALIAS:
+          'Two names for one object in one call, where a write reaches one of them: `f(a, a)` where `f` writes one of the two, or a module variable passed to a function that also uses its name. The message says that the form is not supported yet (change 0142).',
+        UNASSIGNED_READ:
+          "A read of a local before it is assigned on every path (Rule 7.6), by TypeScript's rule for its TS2454. An argument is a read, and no call assigns the caller's local. The editor shows this code where TypeScript reports TS2454.",
+        KERNEL_WORKGROUP_REDUCES:
+          'A kernel function with `@workgroup_size` that has a loop which reduces (Rule 8.22). A reduction always runs in the tree of 256, so an attribute that asks for another size cannot be honored. The message names the function and the remedy.',
+        HOST_RESERVED_FIELD:
+          "A field of the class of an exported binding that is named like a member of its host accessor (Rule 6.1): `set` on the class of an exported `uniform<T>` or of the element of an exported storage array, and `needsUpdate` or `dispose` on the class of an exported `uniform<T>`. The host sets a field through its accessor (`camera.pos.set(…)`), so a field of the accessor's own name cannot be reached.",
+        UNSUPPORTED:
+          'The catch-all for a diagnostic whose site does not yet deserve its own code. It stays parked at TS8099, past the sequential range.',
       },
     },
     // The design rules at /reference/rules/: one page per rule of the compiler's design

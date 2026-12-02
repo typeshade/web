@@ -121,6 +121,11 @@ export const PLAYGROUND_STILL_KINDS = {
   'host-set-unique': 'host-values',
   'string-keys-record': 'host-values',
   'loop-fuse': 'host-values',
+  'kernel-push': 'host-values',
+  'kernel-set-unique': 'host-values',
+  'kernel-array-methods': 'host-values',
+  'loop-kernel': 'host-values',
+  'loop-reduction': 'host-values',
   'array-length': 'compute',
   'compute-reduction-twin': 'compute',
   'atomic-histogram': 'compute',
@@ -161,14 +166,9 @@ export const PLAYGROUND_STILL_EXAMPLES = Object.keys(PLAYGROUND_STILL_KINDS);
  *  (PLAYGROUND_STILL_KINDS), and a host.ts that returns numbers by `host-values`. */
 export const NO_STILL_REASONS = {
   'hello-camera': 'no-entry',
-  'loop-kernel': 'no-entry',
-  'loop-reduction': 'no-entry',
   'loop-struct-array': 'no-entry',
   'loop-on-cpu': 'no-entry',
-  'kernel-array-methods': 'no-entry',
   'kernel-image-invert': 'no-entry',
-  'kernel-push': 'no-entry',
-  'kernel-set-unique': 'no-entry',
 };
 
 /** The reason keys above, so a dictionary can be held to one sentence for each. */

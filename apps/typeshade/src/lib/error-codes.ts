@@ -3,8 +3,8 @@
 //
 //   TS_CODES  vendor/shader-dsl/src/compiler/ts/codes.ts, the "use typeshade" front end's
 //             codes. The file is parsed, since the package does not export it: the constant
-//             name, the code, the JSDoc paragraph above it, and the header comment that
-//             explains the numbering and names the retired numbers.
+//             name, the code and the JSDoc paragraph above it, where the constant has one. The gaps in
+//             the numbering, and which numbers are retired, are CODE_GAPS of code-gaps.ts, imported.
 //   CODES     vendor/shader-dsl/src/core/diagnostics/codes.ts, the core's SD codes, imported
 //             from typeshade/dev, which exports it: the summary and the hint are the
 //             registry's own, with the comments the file writes on an entry.
@@ -32,6 +32,7 @@ import ts from 'typescript';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { compile } from '../../vendor/shader-dsl/src/index.ts';
+import { CODE_GAPS } from '../../vendor/shader-dsl/src/compiler/ts/code-gaps.ts';
 import { CODES, diagnose } from '../../vendor/shader-dsl/src/dev.ts';
 import { emitModule } from '../../vendor/shader-dsl/src/core/backends/wgsl.ts';
 import { emitGlslStages } from '../../vendor/shader-dsl/src/core/backends/glsl.ts';
@@ -225,8 +226,8 @@ export interface ErrorCodeEntry {
   readonly name: string | null;
   readonly group: ErrorGroup;
   /** The registry's own documentation, one Markdown paragraph per item. For a TS code it is
-   *  the JSDoc above the constant, or the header's sentences about it where the constant has
-   *  none; for an SD code the summary. Empty where the registry says nothing. */
+   *  the JSDoc above the constant where it has one, or for a retired number the reason
+   *  CODE_GAPS records; for an SD code the summary. Empty where the registry says nothing. */
   readonly docs: readonly string[];
   /** The first sentence of the docs, the line the index and the page lead with. Empty where
    *  the registry documents nothing, and the page takes the dictionary's line instead. */
@@ -275,28 +276,20 @@ function jsdocParagraphs(comment: string): string[] {
   return out.filter((p) => p.length > 0);
 }
 
-/** The file's leading `//` comment, as paragraphs. */
-function headerParagraphs(text: string): string[] {
-  const out: string[] = [];
-  let current: string[] = [];
-  for (const raw of text.split('\n')) {
-    if (!raw.startsWith('//')) break;
-    const l = raw.replace(/^\/\/ ?/, '').trimEnd();
-    if (l.trim() === '') {
-      if (current.length > 0) out.push(current.join(' '));
-      current = [];
-    } else current.push(l.trim());
-  }
-  if (current.length > 0) out.push(current.join(' '));
-  return out;
-}
+/** One gap's reason as a sentence: the first letter capital, a stop at the end. */
+const sentenceOf = (why: string): string => {
+  const text = why.replace(/\s+/g, ' ').trim();
+  const capital = text.charAt(0).toUpperCase() + text.slice(1);
+  return /[.!?]$/.test(capital) ? capital : `${capital}.`;
+};
 
-/** Sentences, split at a stop followed by a capital or a code span. */
-const sentences = (paragraph: string): string[] =>
-  paragraph
-    .split(/(?<=[.!?])\s+(?=[A-Z`"])/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
+/** CODE_GAPS, one paragraph for each gap, for the index's note on numbering. */
+function gapParagraphs(): string[] {
+  return CODE_GAPS.map((gap) => {
+    const range = gap.from === gap.to ? `TS${gap.from}` : `TS${gap.from} to TS${gap.to}`;
+    return `${range}: ${sentenceOf(gap.why)}`;
+  });
+}
 
 /** The first sentence of a paragraph, the lead a row and a page carry. A stop inside a code
  *  span or an `e.g.` is not the end of it. */
@@ -345,7 +338,7 @@ function readTsRegistry(): TsRegistry {
   if (!literal)
     throw new Error(`[error-codes] ${TS_FILE} no longer declares TS_CODES as an object literal`);
 
-  const header = headerParagraphs(text);
+  const header = gapParagraphs();
   const codes: RawCode[] = [];
   for (const prop of literal.properties) {
     if (
@@ -361,49 +354,31 @@ function readTsRegistry(): TsRegistry {
     const code = prop.initializer.text;
     const ranges = ts.getLeadingCommentRanges(text, prop.pos) ?? [];
     const doc = [...ranges].reverse().find((r) => text.slice(r.pos, r.pos + 3) === '/**');
-    let docs = doc ? jsdocParagraphs(text.slice(doc.pos, doc.end)) : [];
-    // A constant with no JSDoc may still be what the header explains: TS8099 is.
-    if (docs.length === 0) {
-      const about = header
-        .flatMap(sentences)
-        .filter((s) => s.includes(`\`${name}\``) || s.includes(code));
-      docs = about.length > 0 ? [about.join(' ')] : [];
-    }
+    const docs = doc ? jsdocParagraphs(text.slice(doc.pos, doc.end)) : [];
     codes.push({ code, name, docs, hint: '', family: 'ts' });
   }
 
-  // A retired number is one the header says is retired. It is never reused, and it has a page
+  // A retired number is one CODE_GAPS records as retired. It is never reused, and it has a page
   // that says so, since a reader who meets it in an old log has nowhere else to look.
   const numbers = new Set(codes.map((c) => c.code));
-  // "8011 is retired", and "8011 and 8012 are retired" once there are two.
-  const retired = [
-    ...new Set(
-      [
-        ...header
-          .join(' ')
-          .matchAll(/\b((?:\d{4}(?:,\s*|\s+and\s+))*\d{4})\s+(?:is|are)\s+retired\b/g),
-      ]
-        .flatMap((m) => m[1]!.match(/\d{4}/g) ?? [])
-        .map((digits) => `TS${digits}`),
-    ),
-  ];
-  for (const code of retired) {
+  const retired = CODE_GAPS.filter((gap) => /^retired\b/.test(gap.why)).flatMap((gap) =>
+    Array.from({ length: gap.to - gap.from + 1 }, (_, i) => ({ code: `TS${gap.from + i}`, gap })),
+  );
+  for (const { code, gap } of retired) {
     if (numbers.has(code))
       throw new Error(
-        `[error-codes] the header of ${TS_FILE} calls ${code} retired, and TS_CODES still carries it`,
+        `[error-codes] CODE_GAPS calls ${code} retired, and TS_CODES still carries it`,
       );
-    const digits = code.slice(2);
-    const about = header.flatMap(sentences).filter((s) => s.includes(digits));
     codes.push({
       code,
       name: null,
-      docs: about.length > 0 ? [about.join(' ')] : [],
+      docs: [sentenceOf(gap.why)],
       hint: '',
       family: 'ts',
     });
   }
   codes.sort((a, b) => a.code.localeCompare(b.code));
-  tsCache = { codes, header, retired };
+  tsCache = { codes, header, retired: retired.map((r) => r.code) };
   return tsCache;
 }
 
@@ -516,7 +491,7 @@ function printable(code: RawCode): RawCode {
   };
 }
 
-/** The TS_CODES header, paragraph by paragraph, for the index's note on numbering. */
+/** The gaps in the front end's numbering, one paragraph each, for the index's note on numbering. */
 export function tsRegistryHeader(): readonly string[] {
   return readTsRegistry().header;
 }
