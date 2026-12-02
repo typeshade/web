@@ -80,9 +80,6 @@ export async function captureRenderFrame<D extends object>(
       height,
     };
   } finally {
-    // The runtime returns its pooled buffers a few microtasks after submit() resolves; a macrotask
-    // lets them return before destroy() drains the pool.
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     target?.destroy();
     runtime.destroy();
   }
