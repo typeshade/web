@@ -244,11 +244,10 @@ recommends when the folder opens, checks the shaders as you type.
 
 // ── main.ts in host mode ─────────────────────────────────────────────────────────────────
 
-/** Whether a call draws on the page's canvas: `animate`, a `run` handed the canvas, and the run
- *  whose pixels main.ts paints. Any other run's value is listed on the page. */
+/** Whether a call draws on the page's canvas: `animate`, and a `run` handed the canvas. Any other
+ *  run's value is listed on the page. */
 const drawsOnCanvas = (call: HostCall): boolean =>
   call.call === 'animate' ||
-  call.pixels !== undefined ||
   call.args.some((a) => typeof a === 'object' && a !== null && 'canvas' in a);
 
 /** A literal of a value `run` is called with. */
@@ -298,12 +297,6 @@ function hostMainTs(call: HostCall): string {
         : []),
       `try {`,
       `  ${flat.length <= 98 ? flat : `const result = await run(\n    ${args.join(',\n    ')},\n  );`}`,
-      ...(call.pixels !== undefined
-        ? [
-            `  // run returns its last frame as RGBA bytes, ${call.pixels} by ${call.pixels} pixels: painted onto the canvas.`,
-            `  paint(result, ${call.pixels});`,
-          ]
-        : []),
       `  if (result !== undefined) console.log(result);`,
       ...(canvasPage ? [] : [`  show('run', result);`]),
       `} catch (error) {`,
@@ -342,21 +335,6 @@ function hostMainTs(call: HostCall): string {
       `  const title = document.createElement('h2');`,
       `  title.textContent = name;`,
       `  main.append(title, pre);`,
-      `}`,
-    );
-  if (call.call === 'run' && call.pixels !== undefined)
-    out(
-      '',
-      `/** RGBA bytes of a square frame, drawn over the middle of the canvas without smoothing. */`,
-      `function paint(pixels: Uint8Array, size: number): void {`,
-      `  const small = document.createElement('canvas');`,
-      `  small.width = size;`,
-      `  small.height = size;`,
-      `  small.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(pixels), size, size), 0, 0);`,
-      `  const surface = canvas.getContext('2d')!;`,
-      `  surface.imageSmoothingEnabled = false;`,
-      `  const side = Math.min(canvas.width, canvas.height);`,
-      `  surface.drawImage(small, (canvas.width - side) / 2, (canvas.height - side) / 2, side, side);`,
       `}`,
     );
   return `${lines.join('\n')}\n`;

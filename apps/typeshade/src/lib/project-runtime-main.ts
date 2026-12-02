@@ -204,11 +204,12 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
   if (lives.has('mouse'))
     out(
       '',
-      `// The pointer, from 0 to 1 across the canvas, as the Playground gives it.`,
-      `const mouse = [0, 0];`,
+      `// The pointer, from 0 to 1 across the canvas from the bottom left, as the Playground gives`,
+      `// it; (0.5, 0.5) until the pointer moves over the canvas.`,
+      `const mouse = [0.5, 0.5];`,
       `canvas.addEventListener('pointermove', (event) => {`,
-      `  mouse[0] = event.offsetX / canvas.clientWidth;`,
-      `  mouse[1] = event.offsetY / canvas.clientHeight;`,
+      `  mouse[0] = Math.min(1, Math.max(0, event.offsetX / canvas.clientWidth));`,
+      `  mouse[1] = Math.min(1, Math.max(0, 1 - event.offsetY / canvas.clientHeight));`,
       `});`,
     );
   out('', `const start = performance.now();`, `let last = start;`, `let frames = 0;`);

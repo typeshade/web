@@ -5,7 +5,6 @@
 // passes and the main file drawn with the values the canvas draws them with.
 import type { ModuleDecl } from '../../../vendor/shader-dsl/src/core/ir/nodes.ts';
 import { reflect } from '../../../vendor/shader-dsl/src/core/reflect.ts';
-import { INPUTS } from '../../../vendor/shader-dsl/examples/hosts/_reference.ts';
 import { RUN_CALLS } from '../../../vendor/shader-dsl/examples/run-calls.ts';
 import { FRAGMENT_PRELUDE, isReserved } from '../../lib/live-shader-compile-contract.ts';
 import { fieldShape } from '../../lib/shader-bindings.ts';
@@ -117,11 +116,7 @@ function hostCallOf(text: string, example: string): HostCall | { readonly why: s
       if (arg === undefined) return { why: `host.ts: an argument of run that no literal holds` };
       args.push(arg);
     }
-    return {
-      call: 'run',
-      args,
-      ...(example === 'host-program' ? { pixels: INPUTS.program.size } : {}),
-    };
+    return { call: 'run', args };
   }
   const empty = /export\s+(?:async\s+)?function\s+run\s*(?:<[^>]*>)?\(\s*\)/.test(text);
   return { call: 'run', args: empty ? [] : [{ canvas: true }] };

@@ -108,13 +108,7 @@ export type HostArgument = DataValue | string | { readonly canvas: true };
  *  `RUN_CALLS` records for the example, or with the canvas when `run` takes a parameter. */
 export type HostCall =
   | { readonly call: 'animate' }
-  | {
-      readonly call: 'run';
-      readonly args: readonly HostArgument[];
-      /** Set for `host-program`, whose `run` returns its frame as RGBA bytes of this side, which
-       *  main.ts paints onto the canvas as the frame does. */
-      readonly pixels?: number;
-    };
+  | { readonly call: 'run'; readonly args: readonly HostArgument[] };
 
 /** What a project is made from. */
 export interface ProjectFill {

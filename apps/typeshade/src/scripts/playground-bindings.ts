@@ -1041,13 +1041,14 @@ export class BindingsModel {
             : element === 'i32'
               ? 'Int32Array'
               : undefined;
-      // What the entry writes is read back from an `array()` buffer, which holds scalars only
-      // (the compiler's change 0138, Amendment A11, Q4), so it is handed as a typed array.
+      // A storage array of scalars is handed as a typed array, the host value its binding takes
+      // whether or not it states a size. What the entry writes is read back from an `array()`
+      // buffer, which holds scalars only (the compiler's change 0138, Amendment A11, Q4).
       const writes = written.includes(b.binding.name);
       if (writes && !(typed && Array.isArray(value)))
         return { why: `${b.binding.name}: a storage array of structs or vectors a dispatch writes` };
       values[b.binding.name] =
-        (b.runtimeSized || writes) && typed && Array.isArray(value)
+        typed && Array.isArray(value)
           ? { $typed: typed, values: value as number[] }
           : (value as DataValue);
     }
