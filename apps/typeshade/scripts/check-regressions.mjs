@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
+// The site-wide Google Analytics tag posts to these two collect endpoints; a benchmark record
+// never goes there, and every other request with a body still counts.
+export const siteAnalytics =
+  /^https:\/\/(analytics\.google\.com|stats\.g\.doubleclick\.net)\/g\/collect\?v=2&tid=G-PM5GB63EJ7&/;
 export async function checkRegressions(page, url) {
   const active = JSON.parse(readFileSync('src/lib/benchmarks/regression-catalog.json', 'utf8'));
   // The page keeps every record in the browser: no run sends a request with a body.
   let posts = 0;
   const countPost = (request) => {
-    if (request.method() !== 'GET' && request.method() !== 'HEAD') posts++;
+    if (
+      request.method() !== 'GET' &&
+      request.method() !== 'HEAD' &&
+      !siteAnalytics.test(request.url())
+    )
+      posts++;
   };
   page.on('request', countPost);
   // Supply faults in the real nested-worker realm; Chromium does not route its script requests.
@@ -86,7 +95,7 @@ export async function checkRegressions(page, url) {
   const extended = await run();
   assert.equal(extended.status, 'complete');
   assert.equal(extended.results.length, 204);
-  assert.equal(extended.results.filter(refusedRow).length, 9);
+  assert.equal(extended.results.filter(refusedRow).length, refusedIds.length * 3);
   assert(
     extended.results.every((r) =>
       refusedRow(r)
@@ -120,9 +129,9 @@ export async function checkRegressions(page, url) {
   assert.equal(noTiming.metadata.webgl.debugExtension, false);
   assert.equal(noTiming.metadata.webgl.unmaskedRenderer, null);
   await page.unroute('**/regression.worker-*.js');
-  // A device without the subgroups extension skips the subgroup cases the candidate compiled
-  // as unsupported and still completes; the baseline's refusals stand, and the one case that
-  // needs no extension runs on both builds.
+  // A device without the subgroups extension skips the subgroup cases that either build
+  // compiled as unsupported and still completes; the one case that needs no extension runs on
+  // both builds.
   await fault(
     "const hasFeature=GPUSupportedFeatures.prototype.has;GPUSupportedFeatures.prototype.has=function(n){return n==='subgroups'?false:hasFeature.call(this,n)};const listFeatures=GPUSupportedFeatures.prototype[Symbol.iterator];GPUSupportedFeatures.prototype[Symbol.iterator]=function*(){for(const f of listFeatures.call(this))if(f!=='subgroups')yield f;};",
   );
@@ -135,11 +144,10 @@ export async function checkRegressions(page, url) {
     'The adapter has no subgroups extension. The subgroup cases are skipped.',
   );
   const skipped = noSubgroups.results.filter((r) => r.reason === 'unsupported');
-  assert.equal(skipped.length, 3);
-  assert(
-    skipped.every((r) => r.build === 'candidate' && r.status === 'failed' && r.wallMs.length === 0),
-  );
-  assert.equal(noSubgroups.results.filter((r) => r.reason === 'refused').length, 3);
+  assert.equal(skipped.length, 6);
+  assert(skipped.every((r) => r.status === 'failed' && r.wallMs.length === 0));
+  assert.deepEqual([...new Set(skipped.map((r) => r.build))].sort(), ['baseline', 'candidate']);
+  assert.equal(noSubgroups.results.filter((r) => r.reason === 'refused').length, refusedIds.length);
   assert.deepEqual([...new Set(skipped.map((r) => r.id))].sort(), [
     'atomics-bins-1-subgroup',
     'reduction-subgroup',

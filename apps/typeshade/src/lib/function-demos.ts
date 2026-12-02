@@ -4,6 +4,7 @@ import { typeplotShaderFiles } from './typeplot-shaders.ts';
 import { FUNCTION_DEMOS, type FunctionDemo } from './function-demo-catalog.mjs';
 import type { ControlProps } from './live-shader-contract.ts';
 import { compile, compileModule } from '../../vendor/shader-dsl/src/index.ts';
+import { languageEntryPage } from './language-reference.ts';
 
 export { FUNCTION_DEMOS };
 
@@ -104,7 +105,7 @@ export function relatedDemos(name: string): readonly string[] {
     ['length', 'distance', 'dot', 'normalize', 'hypot'],
   ];
   return (groups.find((group) => group.includes(name)) ?? [])
-    .filter((other) => other !== name)
+    .filter((other) => other !== name && languageEntryPage('function', other) !== undefined)
     .slice(0, 4);
 }
 

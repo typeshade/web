@@ -58,18 +58,7 @@ const REQUIRED_IN_SITE_JOB = [
  *  a known gap with its reason. The list may only shrink: wiring one makes its entry stale, and
  *  the test below fails until the entry goes. A new gap fails the test until it is wired or
  *  listed here on purpose. */
-const NOT_WIRED_YET = {
-  'apps/typeshade': {
-    'check:benchmarks': 'not run since the move into typeshade/web; to be wired',
-    'check:mnist': 'not run since the move into typeshade/web; to be wired',
-    'check:standalone-learning': 'not run since the move into typeshade/web; to be wired',
-    'check:glsl-precision': 'not run since the move into typeshade/web; to be wired',
-    'check:docs-navigation': 'not run since the move into typeshade/web; to be wired',
-    'check:operation-models': 'not run since the move into typeshade/web; to be wired',
-    'check:operation-lessons': 'not run since the move into typeshade/web; to be wired',
-    'qa:links': 'not run since the move into typeshade/web; to be wired',
-  },
-};
+const NOT_WIRED_YET = {};
 
 /** The check scripts a legacy workflow of `app` runs: `bun run x` / `pnpm x` / `npm run x` with a
  *  check: or qa: name, and `node|bun scripts/check-*.{mjs,ts}`. Each comes back as the package

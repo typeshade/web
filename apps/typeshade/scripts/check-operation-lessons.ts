@@ -30,7 +30,12 @@ for (const name of names) {
   const ko = korean[name as keyof typeof korean] ?? koreanConstructor(name);
   assert(en && ko, `${name}: missing translation`);
   const model = operationModel(name);
-  assert.equal(model?.cases.length, 3, `${name}: three contrasting cases`);
+  const lanes = name.startsWith('subgroup') && !name.startsWith('subgroupMatrix');
+  assert.equal(
+    model?.cases.length,
+    lanes ? 2 : 3,
+    lanes ? `${name}: four-lane and one-lane cases` : `${name}: three contrasting cases`,
+  );
   for (const related of model!.related)
     assert(
       functions.some((e) => e.name === related),
@@ -74,7 +79,7 @@ try {
           { waitUntil: 'load' },
         );
         const lesson = page.locator('[data-operation-lesson]');
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < caseCount; i++) {
           const modelCase = lesson.locator('details').nth(i);
           if ((await modelCase.getAttribute('open')) === null)
             await modelCase.locator('summary').click();
@@ -114,7 +119,8 @@ try {
         assert.equal(response?.status(), 200, name);
         const lesson = page.locator(`[data-operation-lesson="${name}"]`);
         assert.equal(await lesson.getAttribute('lang'), locale, name);
-        assert.equal(await lesson.locator('details').count(), 3, name);
+        const caseCount = operationModel(name)!.cases.length;
+        assert.equal(await lesson.locator('details').count(), caseCount, name);
         const first = lesson.locator('details').nth(0),
           second = lesson.locator('details').nth(1);
         assert.notEqual(await first.getAttribute('open'), null, `${name}: first example open`);
@@ -126,7 +132,7 @@ try {
           `${name}: native example selection`,
         );
         assert.equal(await first.getAttribute('open'), null, `${name}: examples stay compact`);
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < caseCount; i++) {
           const modelCase = lesson.locator('details').nth(i);
           await modelCase.locator('summary').focus();
           if ((await modelCase.getAttribute('open')) === null) await page.keyboard.press('Enter');

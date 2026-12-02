@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { launchChromium } from './playwright.mjs';
-import { checkRegressions } from './check-regressions.mjs';
+import { checkRegressions, siteAnalytics } from './check-regressions.mjs';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'typeshade-benchmarks-'));
 const port = 40000 + Math.floor(Math.random() * 2000);
@@ -63,7 +63,7 @@ try {
   let posts = 0;
   let workerLoads = 0;
   page.on('request', (r) => {
-    if (r.method() !== 'GET' && r.method() !== 'HEAD') posts++;
+    if (r.method() !== 'GET' && r.method() !== 'HEAD' && !siteAnalytics.test(r.url())) posts++;
     if (/regression\.worker-.*\.js/.test(r.url())) workerLoads++;
   });
   const root = page.locator('[data-benchmarks]');
@@ -93,20 +93,11 @@ try {
   assert.equal(first.revision, 'applications-5');
   assert.equal(first.instrument, 'unified-4');
   assert.equal(first.results.length, 68);
-  // The baseline build predates compiler change 0117 and refuses the three cases that call
-  // the subgroup built-in functions: their rows say so and measure nothing.
-  const refused = (r) =>
-    r.build === 'baseline' &&
-    ['reduction-subgroup', 'reduction-subgroup-levels', 'atomics-bins-1-subgroup'].includes(r.id);
-  assert.equal(first.results.filter(refused).length, 3);
+  // Both builds now compile the subgroup built-in functions (compiler change 0117), so no row
+  // is refused: every row passed, detected a planted corruption and took three samples.
   assert(
-    first.results.every((r) =>
-      refused(r)
-        ? r.status === 'failed' &&
-          r.reason === 'refused' &&
-          !r.corruptionDetected &&
-          r.wallMs.length === 0
-        : r.status === 'passed' && r.corruptionDetected && r.wallMs.length === 3,
+    first.results.every(
+      (r) => r.status === 'passed' && r.corruptionDetected && r.wallMs.length === 3,
     ),
   );
   assert.equal(new Set(first.results.map((r) => `${r.id}:${r.n}:${r.build}`)).size, 68);
