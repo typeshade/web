@@ -87,25 +87,16 @@ export const SHADE_STILL_EXAMPLES = [
   'rt-renderer-class',
 ];
 
-/** Why one example has no still, keyed by id, for every example that is not in the list
- *  above. The per-example page (src/components/pages/ExamplePage.astro)
- *  prints the sentence its language writes for the reason instead of an empty frame, and
- *  src/lib/example-pages.ts holds this table against the registry in both directions,
- *  so an example added upstream stops the build here instead of shipping a blank picture.
- *
- *  The six reasons, each the refusal src/lib/hero-shader.ts already raises:
- *   - `no-glsl`      the registry marks it as having no GLSL ES 3.00 form that links
- *   - `control`      a control kind src/lib/shader-runtime.ts has no packer for
- *   - `texture`      a texture the page has no data for; only the fp64 guard is supplied
- *   - `uniform`      a uniform field that is neither one of the three the runtime fills by
- *                    itself nor covered by a source twin's controls
- *   - `vertex-buffer` vertex attributes read from a buffer, which a page that draws one
- *                    fullscreen triangle and binds no vertex buffer cannot fill
- *   - `host`         a step of the learning path, which its own `host.ts` runs and the
- *                    page's canvas does not */
-export const NO_STILL_REASONS = {
-  // The steps of the learning path (change 0145) are run by their own host.ts: the module has
-  // no vertex stage of its own for the page's canvas to draw.
+/** The examples whose still is photographed in the Playground's Result tab
+ *  (scripts/capture-stills.ts), by what draws the tab:
+ *   - `host`    the example's own host.ts draws into a canvas, in the Result frame, on WebGL2
+ *   - `host-values` host.ts draws nothing and returns numbers: the frame plots them with the
+ *               Playground's own buffer plot (src/lib/buffer-plot.ts), compute on WebGPU
+ *   - `compute` a module whose only entry is `@compute`: the site's runner dispatches it on
+ *               WebGPU and the canvas plots the first buffer it wrote, or its first storage texture
+ *   - `webgl2`  a render module drawn on WebGL2 with the Bindings panel's own data
+ *  The examples whose host.ts draws into no canvas keep a reason in NO_STILL_REASONS. */
+export const PLAYGROUND_STILL_KINDS = {
   'first-color': 'host',
   'uv-gradient': 'host',
   'moving-wave': 'host',
@@ -114,36 +105,65 @@ export const NO_STILL_REASONS = {
   fractal: 'host',
   palette: 'host',
   'bouncing-balls': 'host',
-  'double-array': 'host',
-  'image-blur': 'host',
-  'parallel-sum': 'host',
-  histogram: 'host',
   'ray-tracer': 'host',
-  'hello-vsin': 'vertex-buffer',
+  'host-draw': 'host',
+  'host-helper': 'host',
+  'host-program': 'host',
+  'double-array': 'host-values',
+  'image-blur': 'host-values',
+  'parallel-sum': 'host-values',
+  histogram: 'host-values',
+  'host-compute': 'host-values',
+  'host-kernel': 'host-values',
+  'host-resident': 'host-values',
+  'host-set-unique': 'host-values',
+  'string-keys-record': 'host-values',
+  'loop-fuse': 'host-values',
+  'array-length': 'compute',
+  'compute-reduction-twin': 'compute',
+  'atomic-histogram': 'compute',
+  'subgroup-reduce': 'compute',
+  'gpu-console': 'compute',
+  'workgroup-scratch': 'compute',
+  'workgroup-reduce': 'compute',
+  'workgroup-override': 'compute',
+  'storage-texture': 'compute',
+  'particle-step': 'compute',
+  'compute-sync': 'compute',
+  'workgroup-tile-2d': 'compute',
+  'sample-branch': 'webgl2',
+  'textured-quad': 'webgl2',
+  'shadow-compare': 'webgl2',
+  'cube-env': 'webgl2',
+  'hello-vsin': 'webgl2',
+};
+export const PLAYGROUND_STILL_EXAMPLES = Object.keys(PLAYGROUND_STILL_KINDS);
+
+/** Why one example has no still, keyed by id, for every example that is in neither
+ *  SHADE_STILL_EXAMPLES nor PLAYGROUND_STILL_EXAMPLES. The per-example page (src/components/pages/ExamplePage.astro)
+ *  prints the sentence its language writes for the reason instead of an empty frame, and
+ *  src/lib/example-pages.ts holds this table against the registry in both directions,
+ *  so an example added upstream stops the build here instead of shipping a blank picture.
+ *
+ *  The five reasons, each the refusal src/lib/hero-shader.ts already raises:
+ *   - `no-glsl`      the registry marks it as having no GLSL ES 3.00 form that links
+ *   - `control`      a control kind src/lib/shader-runtime.ts has no packer for
+ *   - `texture`      a texture the page has no data for; only the fp64 guard is supplied
+ *   - `uniform`      a uniform field that is neither one of the three the runtime fills by
+ *                    itself nor covered by a source twin's controls
+ *   - `vertex-buffer` vertex attributes read from a buffer, which a page that draws one
+ *                    fullscreen triangle and binds no vertex buffer cannot fill
+ *  A learning-path step or host example whose host.ts returns numbers and draws nothing is
+ *  pictured by the frame's plot of them (PLAYGROUND_STILL_KINDS, `host-values`). */
+export const NO_STILL_REASONS = {
   // A bare uniform has a GLSL ES 3.00 form since compiler change 0127. The page still has no
   // value for `scale`, so the reason is the uniform, not the missing GLSL.
   'hello-uniform': 'uniform',
   'hello-camera': 'no-glsl',
-  'textured-quad': 'texture',
-  'compute-reduction-twin': 'no-glsl',
-  'array-length': 'no-glsl',
-  'atomic-histogram': 'no-glsl',
-  'subgroup-reduce': 'no-glsl',
-  'gpu-console': 'no-glsl',
-  'workgroup-scratch': 'no-glsl',
-  'workgroup-reduce': 'no-glsl',
-  'workgroup-override': 'no-glsl',
-  'shadow-compare': 'texture',
-  'cube-env': 'texture',
   'cube-array-gather': 'no-glsl',
   'msaa-resolve': 'no-glsl',
-  'storage-texture': 'no-glsl',
-  'particle-step': 'no-glsl',
   'clip-planes': 'no-glsl',
-  'compute-sync': 'no-glsl',
   'packed-bytes': 'no-glsl',
-  'sample-branch': 'uniform',
-  'workgroup-tile-2d': 'no-glsl',
   'loop-kernel': 'no-glsl',
   'loop-reduction': 'no-glsl',
   'loop-struct-array': 'no-glsl',
@@ -155,14 +175,7 @@ export const NO_STILL_REASONS = {
 };
 
 /** The reason keys above, so a dictionary can be held to one sentence for each. */
-export const NO_STILL_REASON_KEYS = [
-  'no-glsl',
-  'control',
-  'texture',
-  'uniform',
-  'vertex-buffer',
-  'host',
-];
+export const NO_STILL_REASON_KEYS = ['no-glsl', 'control', 'texture', 'uniform', 'vertex-buffer'];
 
 export const STILLS = [
   // The gradient pass and the deep zoom, drawn at the aspect their own pages use. The ids are
@@ -186,6 +199,15 @@ export const STILLS = [
   // One tile per example the runtime can draw, photographed on the build-only /capture-stills/
   // page. The examples gallery and the front page show them as pictures.
   ...SHADE_STILL_EXAMPLES.map((id) => ({ id, example: id, page: '/capture-stills/' })),
+  // The Playground stills: host.ts frames on WebGL2, compute plots on WebGPU, and render
+  // modules on WebGL2 (PLAYGROUND_STILL_KINDS).
+  ...PLAYGROUND_STILL_EXAMPLES.map((id) => ({
+    id,
+    example: id,
+    playground: PLAYGROUND_STILL_KINDS[id],
+    page: '/playground/',
+    backend: ['compute', 'host-values'].includes(PLAYGROUND_STILL_KINDS[id]) ? 'webgpu' : 'webgl2',
+  })),
 ];
 
 export const ARTIFACTS = [

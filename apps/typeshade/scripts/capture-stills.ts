@@ -6,6 +6,19 @@
 // Run: bun run capture:stills  (builds with STILLS_REBASELINE=1 first, then runs this)
 // STILLS_ONLY=<id>,<id> captures those stills alone and leaves every other file as it is, for
 // an example added upstream whose neighbours have not moved.
+//
+// An entry with `playground` is captured from the Playground's Result tab, by one of three kinds:
+//   host     a learning-path step or a host example that its own host.ts runs. host.ts runs in a
+//            sandboxed frame; the frame is photographed. The
+//            capture hides navigator.gpu in that frame, so the runtime picks WebGL2, and it fixes the
+//            animation clock at its first frame, so the capture repeats.
+//   host-values  a host.ts that draws nothing and returns numbers: the frame plots them with the
+//            Playground's own buffer plot. The runtime keeps WebGPU, so the compute runs there.
+//   compute  a module whose only entry is `@compute`: the site's runner dispatches it on WebGPU and
+//            the Result canvas plots the buffers it wrote (2D). The backend is the dispatch's.
+//   webgl2   a render module drawn with `backend=webgl2` and the Bindings panel's own data.
+// Every kind fixes the Result frame at 400 x 300 CSS pixels. The Playground loads Monaco from jsDelivr; PLAYGROUND_MONACO_VIA_NODE=1 fetches it with Node, for a
+// network that only Node can reach.
 import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +33,150 @@ if (!existsSync(path.join(dist, 'index.html'))) {
   throw new Error(`[stills] ${dist}/index.html is missing; run the build first.`);
 }
 
+const HOST_FRAME_WIDTH = 400;
+const HOST_FRAME_HEIGHT = 300;
+const HOST_SETTLE_MS = 2500;
+
+const hostFrameSetup = ({
+  width,
+  height,
+  hideGpu,
+}: {
+  width: number;
+  height: number;
+  hideGpu: boolean;
+}) => {
+  const style = () => {
+    const sheet = document.createElement('style');
+    sheet.textContent = `.gpu-frame{inline-size:${width}px!important;block-size:${height}px!important;aspect-ratio:auto!important}`;
+    document.documentElement.append(sheet);
+  };
+  if (window !== window.top) {
+    const seen: { contexts: { type: string; ok: boolean }[] } = { contexts: [] };
+    (window as unknown as { __capture: typeof seen }).__capture = seen;
+    const wrap = (prototype: { getContext: unknown }) => {
+      const original = prototype.getContext as (...args: unknown[]) => unknown;
+      prototype.getContext = function (this: unknown, type: string, ...rest: unknown[]) {
+        const context = original.call(this, type, ...rest);
+        seen.contexts.push({ type, ok: context !== null });
+        return context;
+      };
+    };
+    wrap(HTMLCanvasElement.prototype);
+    if (typeof OffscreenCanvas !== 'undefined') wrap(OffscreenCanvas.prototype);
+    let first = true;
+    window.requestAnimationFrame = (callback) => {
+      if (!first) return 0;
+      first = false;
+      return window.setTimeout(() => callback(0), 0);
+    };
+    if (hideGpu) Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined });
+    else {
+      const adapter = (
+        window as unknown as { GPUAdapter?: { prototype: { requestDevice: unknown } } }
+      ).GPUAdapter;
+      if (adapter) {
+        const request = adapter.prototype.requestDevice as (...args: unknown[]) => Promise<unknown>;
+        adapter.prototype.requestDevice = async function (this: unknown, ...rest: unknown[]) {
+          const device = await request.call(this, ...rest);
+          seen.contexts.push({ type: 'webgpu', ok: device !== null });
+          return device;
+        };
+      }
+    }
+  } else {
+    document.addEventListener('DOMContentLoaded', style);
+  }
+};
+
+const backendOf = (contexts: { type: string; ok: boolean }[]): string => {
+  const made = new Set(contexts.filter((c) => c.ok).map((c) => c.type));
+  if (made.has('webgpu')) return 'webgpu';
+  if (made.has('webgl2')) return 'webgl2';
+  if (made.has('2d')) return 'cpu';
+  return 'none';
+};
+
+async function capturePlaygroundStill(
+  context: import('playwright').BrowserContext,
+  id: string,
+  route: string,
+  kind: string,
+  expected: string | undefined,
+): Promise<void> {
+  const hostPage = await context.newPage();
+  await hostPage.addInitScript(hostFrameSetup, {
+    width: HOST_FRAME_WIDTH,
+    height: HOST_FRAME_HEIGHT,
+    hideGpu: kind === 'host',
+  });
+  try {
+    const forced = kind === 'webgl2' ? '&backend=webgl2' : '';
+    await hostPage.goto(`${server.url}${route}#example=${id}${forced}`, { waitUntil: 'load' });
+    if (kind === 'compute' || kind === 'webgl2') {
+      const wanted = expected ?? 'none';
+      await hostPage.waitForFunction(
+        (backend) =>
+          document.querySelector('[data-gpu-frame]')?.getAttribute('data-settled') != null &&
+          document.querySelector('[data-gpu-canvas]')?.getAttribute('data-backend') === backend,
+        wanted,
+        { timeout: 180_000 },
+      );
+      await hostPage.waitForTimeout(HOST_SETTLE_MS);
+      const backend = await hostPage.locator('[data-gpu-canvas]').getAttribute('data-backend');
+      const png = (await hostPage
+        .locator('[data-gpu-frame]')
+        .screenshot({ type: 'png' })) as Buffer;
+      await writeStill(id, png, backend ?? 'none');
+      return;
+    }
+    const frame = await hostPage
+      .waitForSelector('iframe[data-host-frame]', { timeout: 180_000 })
+      .then((handle) => handle.contentFrame());
+    if (!frame) throw new Error(`[stills] '${id}' has no host frame`);
+    await frame.waitForFunction(
+      (wanted) =>
+        (
+          window as unknown as { __capture?: { contexts: { type: string; ok: boolean }[] } }
+        ).__capture?.contexts.some((c) => c.ok && (wanted === '' || c.type === wanted)),
+      kind === 'host-values' ? '2d' : '',
+      // Not 'raf': the frame holds requestAnimationFrame at its first call.
+      { timeout: 180_000, polling: 100 },
+    );
+    await hostPage.waitForTimeout(HOST_SETTLE_MS);
+    const errors = await hostPage.$$eval('[data-console-block="host"] li.error', (nodes) =>
+      nodes.map((node) => node.textContent ?? ''),
+    );
+    if (errors.length > 0)
+      throw new Error(`[stills] '${id}' host.ts reported ${errors.join(' | ')}`);
+    const contexts = await frame.evaluate(
+      () =>
+        (window as unknown as { __capture: { contexts: { type: string; ok: boolean }[] } })
+          .__capture.contexts,
+    );
+    const backend = backendOf(contexts);
+    if (backend === 'none') throw new Error(`[stills] '${id}' did not draw on any backend`);
+    if (expected && backend !== expected)
+      throw new Error(`[stills] '${id}' was drawn on ${backend}; its entry says ${expected}`);
+    const png = (await hostPage
+      .locator('iframe[data-host-frame]')
+      .screenshot({ type: 'png' })) as Buffer;
+    await writeStill(id, png, backend);
+  } finally {
+    await hostPage.close();
+  }
+}
+
+async function writeStill(id: string, png: Buffer, backend: string): Promise<void> {
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  const webp = await sharp(png).webp({ quality: 82 }).toBuffer();
+  const digest = writeHashed(root, `stills/${id}.webp`, webp);
+  console.log(
+    `public/stills/${id}.webp  ${width} x ${height}  ${webp.length} B  ${backend}  sha256 ${digest.slice(0, 16)}`,
+  );
+}
+
 const server = await serveDist(dist, Number(process.env.STILLS_PORT ?? 4472));
 const browser = await launchChromium();
 try {
@@ -29,13 +186,40 @@ try {
     // One frame at a fixed clock, so the capture is repeatable.
     reducedMotion: 'reduce',
   });
+  if (process.env.PLAYGROUND_MONACO_VIA_NODE === '1') {
+    await context.route('https://cdn.jsdelivr.net/**', async (route) => {
+      try {
+        const response = await fetch(route.request().url());
+        return route.fulfill({
+          status: response.status,
+          headers: { 'content-type': response.headers.get('content-type') ?? 'text/javascript' },
+          body: Buffer.from(await response.arrayBuffer()),
+        });
+      } catch {
+        return route.abort();
+      }
+    });
+  }
   const page = await context.newPage();
   let current = '';
   const only = (process.env.STILLS_ONLY ?? '').split(',').filter(Boolean);
   const wanted = only.length > 0 ? STILLS.filter((s) => only.includes(s.id)) : STILLS;
   if (only.length > 0 && wanted.length !== only.length)
     throw new Error(`[stills] STILLS_ONLY names a still STILLS does not have: ${only.join(', ')}`);
-  for (const { id, example, live, page: route, forceWebGl2, backend: expected } of wanted) {
+  for (const {
+    id,
+    example,
+    live,
+    playground,
+    page: route,
+    forceWebGl2,
+    backend: expected,
+  } of wanted) {
+    if (playground) {
+      await capturePlaygroundStill(context, id, route, playground, expected);
+      current = '';
+      continue;
+    }
     if (route !== current) {
       await page.goto(`${server.url}${route}`, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);

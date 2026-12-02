@@ -11,6 +11,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
+  PLAYGROUND_STILL_EXAMPLES,
   NO_STILL_REASONS,
   NO_STILL_REASON_KEYS,
   SHADE_STILL_EXAMPLES,
@@ -148,6 +149,7 @@ function entryLineOf(id: string, source: string): number {
 // The order the gallery shows: the `.shade.ts` groups. The pager walks one group at a time, so
 // previous and next stay inside the group a reader arrived from.
 const drawn = new Set<string>(SHADE_STILL_EXAMPLES);
+const hostDrawn = new Set<string>(PLAYGROUND_STILL_EXAMPLES);
 const reasons = NO_STILL_REASONS as Record<string, NoPictureReason>;
 const inPlayground = new Set<string>(playgroundExampleIds);
 
@@ -155,9 +157,11 @@ const inPlayground = new Set<string>(playgroundExampleIds);
  *  drawable upstream needs a line here before it can reach a page as an empty frame, and a
  *  reason for an example that is drawn again is stale and says so. */
 {
-  const all = shadeExampleList.map((e) => e.id);
-  const missing = all.filter((id) => !drawn.has(id) && !reasons[id]);
-  const stale = Object.keys(reasons).filter((id) => !all.includes(id) || drawn.has(id));
+  const all = [...shadeExampleList.map((e) => e.id), ...hostExampleIds];
+  const missing = all.filter((id) => !drawn.has(id) && !hostDrawn.has(id) && !reasons[id]);
+  const stale = Object.keys(reasons).filter(
+    (id) => !all.includes(id) || drawn.has(id) || hostDrawn.has(id),
+  );
   const unknown = Object.entries(reasons)
     .filter(([, r]) => !noPictureReasons.includes(r))
     .map(([id]) => id);

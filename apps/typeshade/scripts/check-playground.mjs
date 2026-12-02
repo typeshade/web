@@ -103,8 +103,8 @@
 //      reaches the Console tab with the line of host.ts it was written on, beside what `run()`
 //      returned; Stop removes the frame; and the link, which carries host.ts, opens with no
 //      frame until Run is clicked. Run from the Result tab on loop-fuse, whose run() draws
-//      nothing, brings the Console tab and its value to the front; on host-helper, which
-//      draws, the Result tab stays and the value is on a line under the frame
+//      nothing and returns arrays, keeps the Result tab with the arrays plotted on the frame
+//      and the value on a line under it, as on host-helper, which draws
 //  50. the workspace: a bare link opens on the gallery, a tile opens that example in the
 //      editor with a tab for each file it imports, an edit to the imported file changes the
 //      emitted WGSL, a new file is a tab the main file can import, the link carries the
@@ -4035,10 +4035,11 @@ async function checkHostTs(browser, origin) {
         .catch(() => false);
       if (!ran) problems.push('Run on a linked host.ts printed nothing');
 
-      // A run that draws nothing shows its value: the run of the Result tab puts it in the
-      // Console tab and on the line under the frame once run() returns. loop-fuse is the owner's report (2026-10-13):
-      // its run() resolves to the three scopes' values, and the Result tab showed an empty
-      // frame. A run that draws keeps the Result tab, where its picture is.
+      // A run shows its value: the Console tab and the line under the frame hold it once run()
+      // returns. loop-fuse is the owner's report (2026-10-13): its run() resolves to the three
+      // scopes' values, and the Result tab showed an empty frame. A run that draws keeps the
+      // Result tab, where its picture is, and a run that draws nothing and returns numbers has
+      // the frame plot them (src/lib/return-plot.ts), so the tab keeps its picture too.
       const shownAfterRun = async (id, pattern) => {
         await pickExample(page, id);
         await page.click('[data-target="result"]');
@@ -4065,14 +4066,33 @@ async function checkHostTs(browser, origin) {
             return line && line.getClientRects().length > 0 ? (line.textContent ?? '') : '';
           })(),
         }));
+        const frame = await (await page.$('iframe[data-host-frame]'))?.contentFrame();
+        const colours = await frame
+          ?.$eval('canvas', (canvas) => {
+            const { width, height } = canvas;
+            const context = canvas.getContext('2d');
+            if (!context) return 0;
+            const data = context.getImageData(0, 0, width, height).data;
+            const seen = new Set();
+            for (let i = 0; i < data.length; i += 4 * 97)
+              seen.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+            return seen.size;
+          })
+          .catch(() => 0);
         await page.click('[data-run-host]');
-        return { row, ...state };
+        return { row, ...state, colours: colours ?? 0 };
       };
       const fused = await shownAfterRun('loop-fuse', /run\(\).*reduce: \{ sum: /);
       if (!fused.row) problems.push("loop-fuse's run() returned nothing to the Console tab");
       if (!(fused.tab === 'console' && fused.visible) && !/^run\(\)/.test(fused.under))
         problems.push(
           `loop-fuse's run() value is not on screen after the run: the ${fused.tab} tab is shown and the line under the frame reads "${fused.under}"`,
+        );
+      // loop-fuse draws nothing and returns arrays, so the frame plots them: more than one
+      // colour on its canvas, and the Result tab stays.
+      if (fused.tab !== 'result' || fused.colours < 2)
+        problems.push(
+          `loop-fuse returns arrays and its frame did not plot them: the ${fused.tab} tab is shown, ${fused.colours} colour(s) on the canvas`,
         );
       // host-set-unique (compiler change 0080): two kernel functions collect into the host's
       // own Set and Map, and the Console tab shows their entries in insertion order.

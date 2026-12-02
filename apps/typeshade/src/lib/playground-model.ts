@@ -1,4 +1,4 @@
-import { SHADE_STILL_EXAMPLES } from '../../scripts/artifacts.mjs';
+import { PLAYGROUND_STILL_EXAMPLES, SHADE_STILL_EXAMPLES } from '../../scripts/artifacts.mjs';
 import { hostExamples } from '../../vendor/shader-dsl/examples/hosts/index.ts';
 import { copyFor, localePath, type Locale } from '../i18n/index.ts';
 import type { HostState } from './example-host-state.ts';
@@ -109,7 +109,7 @@ export function fs(): Color {
   // in the gallery's groups, each tile its still where the build captured one. A page that names
   // its example has no gallery, since the page already chose.
   const w = t.workspace;
-  const shadeStills = new Set<string>(SHADE_STILL_EXAMPLES);
+  const shadeStills = new Set<string>([...SHADE_STILL_EXAMPLES, ...PLAYGROUND_STILL_EXAMPLES]);
   const galleryGroups = seeded
     ? []
     : SHADE_GROUPS.map(
@@ -127,7 +127,7 @@ export function fs(): Color {
             heading: host.h,
             tiles: examples
               .filter((example) => hostExampleIds.has(example.id))
-              .map((example) => ({ ...example, still: false })),
+              .map((example) => ({ ...example, still: shadeStills.has(example.id) })),
           },
         ])
         .filter((group) => group.tiles.length > 0);
