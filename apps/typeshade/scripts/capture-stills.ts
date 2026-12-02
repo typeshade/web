@@ -12,6 +12,8 @@
 //            sandboxed frame; the frame is photographed. The
 //            capture hides navigator.gpu in that frame, so the runtime picks WebGL2, and it fixes the
 //            animation clock at its first frame, so the capture repeats.
+//   host-values  a host.ts that draws nothing and returns numbers: the frame plots them with the
+//            Playground's own buffer plot. The runtime keeps WebGPU, so the compute runs there.
 //   compute  a module whose only entry is `@compute`: the site's runner dispatches it on WebGPU and
 //            the Result canvas plots the buffers it wrote (2D). The backend is the dispatch's.
 //   webgl2   a render module drawn with `backend=webgl2` and the Bindings panel's own data.
@@ -35,7 +37,15 @@ const HOST_FRAME_WIDTH = 400;
 const HOST_FRAME_HEIGHT = 300;
 const HOST_SETTLE_MS = 2500;
 
-const hostFrameSetup = ({ width, height }: { width: number; height: number }) => {
+const hostFrameSetup = ({
+  width,
+  height,
+  hideGpu,
+}: {
+  width: number;
+  height: number;
+  hideGpu: boolean;
+}) => {
   const style = () => {
     const sheet = document.createElement('style');
     sheet.textContent = `.gpu-frame{inline-size:${width}px!important;block-size:${height}px!important;aspect-ratio:auto!important}`;
@@ -60,7 +70,20 @@ const hostFrameSetup = ({ width, height }: { width: number; height: number }) =>
       first = false;
       return window.setTimeout(() => callback(0), 0);
     };
-    Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined });
+    if (hideGpu) Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined });
+    else {
+      const adapter = (
+        window as unknown as { GPUAdapter?: { prototype: { requestDevice: unknown } } }
+      ).GPUAdapter;
+      if (adapter) {
+        const request = adapter.prototype.requestDevice as (...args: unknown[]) => Promise<unknown>;
+        adapter.prototype.requestDevice = async function (this: unknown, ...rest: unknown[]) {
+          const device = await request.call(this, ...rest);
+          seen.contexts.push({ type: 'webgpu', ok: device !== null });
+          return device;
+        };
+      }
+    }
   } else {
     document.addEventListener('DOMContentLoaded', style);
   }
@@ -82,10 +105,15 @@ async function capturePlaygroundStill(
   expected: string | undefined,
 ): Promise<void> {
   const hostPage = await context.newPage();
+  await hostPage.addInitScript(hostFrameSetup, {
+    width: HOST_FRAME_WIDTH,
+    height: HOST_FRAME_HEIGHT,
+    hideGpu: kind === 'host',
+  });
   try {
     const forced = kind === 'webgl2' ? '&backend=webgl2' : '';
     await hostPage.goto(`${server.url}${route}#example=${id}${forced}`, { waitUntil: 'load' });
-    if (kind !== 'host') {
+    if (kind === 'compute' || kind === 'webgl2') {
       const wanted = expected ?? 'none';
       await hostPage.waitForFunction(
         (backend) =>
@@ -107,12 +135,13 @@ async function capturePlaygroundStill(
       .then((handle) => handle.contentFrame());
     if (!frame) throw new Error(`[stills] '${id}' has no host frame`);
     await frame.waitForFunction(
-      () =>
+      (wanted) =>
         (
-          window as unknown as { __capture?: { contexts: { ok: boolean }[] } }
-        ).__capture?.contexts.some((c) => c.ok),
-      undefined,
-      { timeout: 60_000 },
+          window as unknown as { __capture?: { contexts: { type: string; ok: boolean }[] } }
+        ).__capture?.contexts.some((c) => c.ok && (wanted === '' || c.type === wanted)),
+      kind === 'host-values' ? '2d' : '',
+      // Not 'raf': the frame holds requestAnimationFrame at its first call.
+      { timeout: 180_000, polling: 100 },
     );
     await hostPage.waitForTimeout(HOST_SETTLE_MS);
     const errors = await hostPage.$$eval('[data-console-block="host"] li.error', (nodes) =>
@@ -156,10 +185,6 @@ try {
     deviceScaleFactor: 2,
     // One frame at a fixed clock, so the capture is repeatable.
     reducedMotion: 'reduce',
-  });
-  await context.addInitScript(hostFrameSetup, {
-    width: HOST_FRAME_WIDTH,
-    height: HOST_FRAME_HEIGHT,
   });
   if (process.env.PLAYGROUND_MONACO_VIA_NODE === '1') {
     await context.route('https://cdn.jsdelivr.net/**', async (route) => {

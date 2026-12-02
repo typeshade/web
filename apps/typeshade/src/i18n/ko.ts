@@ -1152,7 +1152,6 @@ export const ko: Copy = {
         texture: '텍스처 필요',
         uniform: '호스트 데이터',
         'vertex-buffer': '버텍스 버퍼',
-        'returns-values': '값을 반환',
       },
       files: '파일',
       newFile: '새 파일',
@@ -2784,8 +2783,6 @@ export const ko: Copy = {
           '이 예제가 선언한 유니폼 필드에 페이지가 넣을 값이 없어서, 이 페이지에는 그림이 없습니다.',
         'vertex-buffer':
           '이 예제는 버텍스 속성을 버퍼에서 읽는데 페이지가 그 버퍼를 바인딩하지 않아서, 그림이 없습니다.',
-        'returns-values':
-          '이 예제의 `host.ts`는 계산한 값을 반환할 뿐 캔버스에 그리지 않으므로, 이 페이지에는 그림이 없습니다. 플레이그라운드에서 열면 반환한 값을 콘솔 탭에서 볼 수 있습니다.',
       },
     },
     glsl: {

@@ -90,6 +90,8 @@ export const SHADE_STILL_EXAMPLES = [
 /** The examples whose still is photographed in the Playground's Result tab
  *  (scripts/capture-stills.ts), by what draws the tab:
  *   - `host`    the example's own host.ts draws into a canvas, in the Result frame, on WebGL2
+ *   - `host-values` host.ts draws nothing and returns numbers: the frame plots them with the
+ *               Playground's own buffer plot (src/lib/buffer-plot.ts), compute on WebGPU
  *   - `compute` a module whose only entry is `@compute`: the site's runner dispatches it on
  *               WebGPU and the canvas plots the first buffer it wrote, or its first storage texture
  *   - `webgl2`  a render module drawn on WebGL2 with the Bindings panel's own data
@@ -107,6 +109,16 @@ export const PLAYGROUND_STILL_KINDS = {
   'host-draw': 'host',
   'host-helper': 'host',
   'host-program': 'host',
+  'double-array': 'host-values',
+  'image-blur': 'host-values',
+  'parallel-sum': 'host-values',
+  histogram: 'host-values',
+  'host-compute': 'host-values',
+  'host-kernel': 'host-values',
+  'host-resident': 'host-values',
+  'host-set-unique': 'host-values',
+  'string-keys-record': 'host-values',
+  'loop-fuse': 'host-values',
   'array-length': 'compute',
   'compute-reduction-twin': 'compute',
   'atomic-histogram': 'compute',
@@ -133,7 +145,7 @@ export const PLAYGROUND_STILL_EXAMPLES = Object.keys(PLAYGROUND_STILL_KINDS);
  *  src/lib/example-pages.ts holds this table against the registry in both directions,
  *  so an example added upstream stops the build here instead of shipping a blank picture.
  *
- *  The six reasons, the first five the refusal src/lib/hero-shader.ts already raises:
+ *  The five reasons, each the refusal src/lib/hero-shader.ts already raises:
  *   - `no-glsl`      the registry marks it as having no GLSL ES 3.00 form that links
  *   - `control`      a control kind src/lib/shader-runtime.ts has no packer for
  *   - `texture`      a texture the page has no data for; only the fp64 guard is supplied
@@ -141,23 +153,9 @@ export const PLAYGROUND_STILL_EXAMPLES = Object.keys(PLAYGROUND_STILL_KINDS);
  *                    itself nor covered by a source twin's controls
  *   - `vertex-buffer` vertex attributes read from a buffer, which a page that draws one
  *                    fullscreen triangle and binds no vertex buffer cannot fill
- *   - `returns-values` an example whose own `host.ts` returns what it computed (numbers, arrays,
- *                    or a rendered texture read back) and draws into no canvas, so the
- *                    Playground's Result frame stays empty */
+ *  A learning-path step or host example whose host.ts returns numbers and draws nothing is
+ *  pictured by the frame's plot of them (PLAYGROUND_STILL_KINDS, `host-values`). */
 export const NO_STILL_REASONS = {
-  // The compute steps of the learning path (change 0145) and the host examples that dispatch
-  // compute entries or read a rendered texture back: their host.ts returns values and draws no
-  // frame into the Playground's Result canvas.
-  'double-array': 'returns-values',
-  'image-blur': 'returns-values',
-  'parallel-sum': 'returns-values',
-  histogram: 'returns-values',
-  'host-compute': 'returns-values',
-  'host-kernel': 'returns-values',
-  'host-resident': 'returns-values',
-  'host-set-unique': 'returns-values',
-  'string-keys-record': 'returns-values',
-  'loop-fuse': 'returns-values',
   // A bare uniform has a GLSL ES 3.00 form since compiler change 0127. The page still has no
   // value for `scale`, so the reason is the uniform, not the missing GLSL.
   'hello-uniform': 'uniform',
@@ -177,14 +175,7 @@ export const NO_STILL_REASONS = {
 };
 
 /** The reason keys above, so a dictionary can be held to one sentence for each. */
-export const NO_STILL_REASON_KEYS = [
-  'no-glsl',
-  'control',
-  'texture',
-  'uniform',
-  'vertex-buffer',
-  'returns-values',
-];
+export const NO_STILL_REASON_KEYS = ['no-glsl', 'control', 'texture', 'uniform', 'vertex-buffer'];
 
 export const STILLS = [
   // The gradient pass and the deep zoom, drawn at the aspect their own pages use. The ids are
@@ -215,7 +206,7 @@ export const STILLS = [
     example: id,
     playground: PLAYGROUND_STILL_KINDS[id],
     page: '/playground/',
-    backend: PLAYGROUND_STILL_KINDS[id] === 'compute' ? 'webgpu' : 'webgl2',
+    backend: ['compute', 'host-values'].includes(PLAYGROUND_STILL_KINDS[id]) ? 'webgpu' : 'webgl2',
   })),
 ];
 

@@ -330,6 +330,16 @@ export function createHostController({
     }
   };
 
+  /** The colours of the Playground's plot of a compute run, for the frame's plot of a value. */
+  const plotColors = (from: HTMLElement) => {
+    const style = getComputedStyle(from);
+    return {
+      ground: style.backgroundColor,
+      accent: style.getPropertyValue('--color-accent').trim() || '#1677ff',
+      muted: style.getPropertyValue('--color-text-3').trim() || '#999',
+    };
+  };
+
   /** Runs host.ts in a new frame. `auto` is a run the page starts for the Result tab: it does not
    *  open host.ts's checking, and it leaves the reader on the tab they chose. */
   const runHost = async (auto = false): Promise<void> => {
@@ -367,6 +377,7 @@ export function createHostController({
         host: build.host,
         modules: build.modules,
         ...(example?.host !== undefined ? { example: example.id } : {}),
+        plot: plotColors(frame),
       },
       onHostEvent,
       { background: getComputedStyle(frame).backgroundColor, title: w.hostFrame },

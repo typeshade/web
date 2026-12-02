@@ -1179,7 +1179,6 @@ export const en = {
         texture: 'Needs textures',
         uniform: 'Host data',
         'vertex-buffer': 'Vertex buffer',
-        'returns-values': 'Returns values',
       },
       files: 'Files',
       newFile: 'New file',
@@ -2562,8 +2561,6 @@ export const en = {
           'This example declares a uniform field the page has no value for, so the page shows no picture.',
         'vertex-buffer':
           'This example reads its vertex attributes from a buffer the page does not bind, so the page shows no picture.',
-        'returns-values':
-          'The `host.ts` of this example returns what it computed and draws into no canvas, so the page shows no picture. Open it in the Playground to see the values it returns in the Console tab.',
       },
     },
     glsl: {

@@ -18,6 +18,8 @@
 // defaults hold, and with the canvas otherwise. What `run` resolves to is shown in the Console
 // tab, beside every console line and every error host.ts gives, each with the line of host.ts it
 // came from.
+import { drawPlot, type PlotColors, type PlotPanel } from '../lib/buffer-plot.ts';
+import { plotSeriesOf } from '../lib/return-plot.ts';
 import * as runtime from '../../vendor/shader-dsl/src/runtime.ts';
 import * as internal from '../../vendor/shader-dsl/src/runtime-internal.ts';
 import * as fuse from '../../vendor/shader-dsl/src/fuse.ts';
@@ -30,6 +32,9 @@ export interface FramePlan {
   readonly modules: Readonly<Record<string, string>>;
   /** The compiler example the workspace opened, whose `RUN_CALLS` entry gives `run` its arguments. */
   readonly example?: string;
+  /** The colours the Playground's own plot of a compute run uses, so a returned value is
+   *  plotted the same way. */
+  readonly plot?: PlotColors;
 }
 
 /** What the frame posts to the page. `line` is a one-based line of host.ts. */
@@ -212,6 +217,31 @@ function paintPixels(canvas: HTMLCanvasElement, pixels: Pixels): void {
   surface.drawImage(small, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
 }
 
+/** A run that drew nothing and returned numbers: the canvas plots them the way the Playground
+ *  plots what a compute entry wrote (src/lib/buffer-plot.ts), a square or sized series as an image. */
+function plotReturned(
+  canvas: HTMLCanvasElement,
+  result: unknown,
+  args: readonly unknown[],
+  colors: PlotColors,
+): void {
+  const series = plotSeriesOf(result, args);
+  if (series.length === 0) return;
+  const panels = series.map((entry): PlotPanel => {
+    if (entry.width === undefined || entry.height === undefined) return { values: entry.values };
+    const floats = Float32Array.from(entry.values);
+    return {
+      image: {
+        width: entry.width,
+        height: entry.height,
+        format: 'r32float',
+        bytes: new Uint8Array(floats.buffer),
+      },
+    };
+  });
+  drawPlot(canvas, panels, colors, Math.min(devicePixelRatio || 1, 1.5));
+}
+
 async function start(): Promise<void> {
   if (!plan) return;
   const canvas = document.querySelector('canvas');
@@ -250,6 +280,7 @@ async function start(): Promise<void> {
       const result = await run(...args);
       const pixels = plan.example === 'host-program' ? pixelsOf(result) : undefined;
       if (pixels) paintPixels(canvas, pixels);
+      else if (!drew && plan.plot) plotReturned(canvas, result, args, plan.plot);
       // `undefined` is shown too: a run that returns nothing says so.
       post({ kind: 'returned', call: 'run', text: show(result), drew });
     } else {
