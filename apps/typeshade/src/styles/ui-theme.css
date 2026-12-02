@@ -1,6 +1,5 @@
 /* Match the system/explicit theme defaults while keeping TypeShade's Tailwind palette. */
-:root[data-theme],
-:root:not([data-theme]) {
+:root[data-theme], :root:not([data-theme]) {
   --ui-font-sans: var(--font-sans);
   --ui-page: var(--color-ground);
   --ui-surface: var(--color-ground);
