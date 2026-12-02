@@ -30,7 +30,7 @@ export type Corpus = 'registry' | 'shade';
 /** Why the page draws no picture for one example. The sentence each one gets is copy and
  *  lives in the dictionaries under `examples.page.noPicture`; the table behind it is
  *  NO_STILL_REASONS in scripts/artifacts.mjs. */
-export type NoPictureReason = 'no-glsl' | 'control' | 'texture' | 'uniform' | 'vertex-buffer';
+export type NoPictureReason = 'no-entry';
 
 export const noPictureReasons = NO_STILL_REASON_KEYS as readonly NoPictureReason[];
 

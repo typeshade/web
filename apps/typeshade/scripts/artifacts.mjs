@@ -9,9 +9,7 @@ import { FUNCTION_DEMOS } from '../src/lib/function-demo-catalog.mjs';
 /** One still per mount, with the page it is captured from. A mount forced onto WebGL2 gets
  * its own file, so the image under it is a frame that backend drew. An entry with `live`
  * names a <LiveShader> instance by its id instead of an example. */
-/** The `.shade.ts` examples src/lib/hero-shader.ts can emit for the canvas. The ones with a
- *  GLSL ES 3.00 form that are left out are listed in NO_STILL_REASONS below, with the reason
- *  each one gives. Those keep the gallery's plain tile. A list, because this file is read by
+/** The `.shade.ts` examples src/lib/hero-shader.ts can emit for the canvas. A list, because this file is read by
  *  plain Node before the build, where the registry (TypeScript) cannot be imported. */
 export const SHADE_STILL_EXAMPLES = [
   'capsule-corp-namek-class',
@@ -95,7 +93,11 @@ export const SHADE_STILL_EXAMPLES = [
  *   - `compute` a module whose only entry is `@compute`: the site's runner dispatches it on
  *               WebGPU and the canvas plots the first buffer it wrote, or its first storage texture
  *   - `webgl2`  a render module drawn on WebGL2 with the Bindings panel's own data
- *  The examples whose host.ts draws into no canvas keep a reason in NO_STILL_REASONS. */
+ *   - `webgpu`  a render module with no GLSL ES 3.00 form, drawn on WebGPU with the Bindings
+ *               panel's own data. A WebGPU canvas cannot present in a headless browser, so the
+ *               capture gives the page's canvas an offscreen texture to draw into and reads that
+ *               texture back (scripts/capture-stills.ts, `offscreenWebGpuSetup`)
+ *  An example with no entry point and no host.ts keeps a reason in NO_STILL_REASONS. */
 export const PLAYGROUND_STILL_KINDS = {
   'first-color': 'host',
   'uv-gradient': 'host',
@@ -136,6 +138,11 @@ export const PLAYGROUND_STILL_KINDS = {
   'shadow-compare': 'webgl2',
   'cube-env': 'webgl2',
   'hello-vsin': 'webgl2',
+  'hello-uniform': 'webgpu',
+  'clip-planes': 'webgpu',
+  'cube-array-gather': 'webgpu',
+  'msaa-resolve': 'webgpu',
+  'packed-bytes': 'webgpu',
 };
 export const PLAYGROUND_STILL_EXAMPLES = Object.keys(PLAYGROUND_STILL_KINDS);
 
@@ -145,37 +152,27 @@ export const PLAYGROUND_STILL_EXAMPLES = Object.keys(PLAYGROUND_STILL_KINDS);
  *  src/lib/example-pages.ts holds this table against the registry in both directions,
  *  so an example added upstream stops the build here instead of shipping a blank picture.
  *
- *  The five reasons, each the refusal src/lib/hero-shader.ts already raises:
- *   - `no-glsl`      the registry marks it as having no GLSL ES 3.00 form that links
- *   - `control`      a control kind src/lib/shader-runtime.ts has no packer for
- *   - `texture`      a texture the page has no data for; only the fp64 guard is supplied
- *   - `uniform`      a uniform field that is neither one of the three the runtime fills by
- *                    itself nor covered by a source twin's controls
- *   - `vertex-buffer` vertex attributes read from a buffer, which a page that draws one
- *                    fullscreen triangle and binds no vertex buffer cannot fill
- *  A learning-path step or host example whose host.ts returns numbers and draws nothing is
- *  pictured by the frame's plot of them (PLAYGROUND_STILL_KINDS, `host-values`). */
+ *  One reason remains:
+ *   - `no-entry`  the module has no `@vertex`, `@fragment` or `@compute` entry, and the compiler
+ *                 ships no host.ts that calls its functions (`host` is `none` or `pending` in
+ *                 its example.json), so nothing in the Playground runs it
+ *  scripts/gallery-tile-pictures.test.ts holds each tile of this table to that fact. A render
+ *  module is pictured by `webgl2`, or by `webgpu` where it has no GLSL ES 3.00 form
+ *  (PLAYGROUND_STILL_KINDS), and a host.ts that returns numbers by `host-values`. */
 export const NO_STILL_REASONS = {
-  // A bare uniform has a GLSL ES 3.00 form since compiler change 0127. The page still has no
-  // value for `scale`, so the reason is the uniform, not the missing GLSL.
-  'hello-uniform': 'uniform',
-  'hello-camera': 'no-glsl',
-  'cube-array-gather': 'no-glsl',
-  'msaa-resolve': 'no-glsl',
-  'clip-planes': 'no-glsl',
-  'packed-bytes': 'no-glsl',
-  'loop-kernel': 'no-glsl',
-  'loop-reduction': 'no-glsl',
-  'loop-struct-array': 'no-glsl',
-  'loop-on-cpu': 'no-glsl',
-  'kernel-array-methods': 'no-glsl',
-  'kernel-image-invert': 'no-glsl',
-  'kernel-push': 'no-glsl',
-  'kernel-set-unique': 'no-glsl',
+  'hello-camera': 'no-entry',
+  'loop-kernel': 'no-entry',
+  'loop-reduction': 'no-entry',
+  'loop-struct-array': 'no-entry',
+  'loop-on-cpu': 'no-entry',
+  'kernel-array-methods': 'no-entry',
+  'kernel-image-invert': 'no-entry',
+  'kernel-push': 'no-entry',
+  'kernel-set-unique': 'no-entry',
 };
 
 /** The reason keys above, so a dictionary can be held to one sentence for each. */
-export const NO_STILL_REASON_KEYS = ['no-glsl', 'control', 'texture', 'uniform', 'vertex-buffer'];
+export const NO_STILL_REASON_KEYS = ['no-entry'];
 
 export const STILLS = [
   // The gradient pass and the deep zoom, drawn at the aspect their own pages use. The ids are
@@ -206,7 +203,9 @@ export const STILLS = [
     example: id,
     playground: PLAYGROUND_STILL_KINDS[id],
     page: '/playground/',
-    backend: ['compute', 'host-values'].includes(PLAYGROUND_STILL_KINDS[id]) ? 'webgpu' : 'webgl2',
+    backend: ['compute', 'host-values', 'webgpu'].includes(PLAYGROUND_STILL_KINDS[id])
+      ? 'webgpu'
+      : 'webgl2',
   })),
 ];
 
