@@ -723,7 +723,6 @@ const READ_AGAINST: Readonly<Record<string, string>> = {
   '3.9': 'vEK9Q5jlz6i2g0MUiMxoZtVq71M-2f68i4fwvRGA7js=',
   '4.1': 'nBREyZ8OMiZOapVAwVoV3KZvTGWXeAjHPhZPgZ0B9H8=',
   '4.2': 'duG4ASW5iobpiJkNo9MIxB4abP6h8GEBsH2B-K-gT2I=',
-  '4.6': 'SoVmidesVm5-HkSQ-dDF3dtgWmgXEkaEpTH23erfU6Y=',
   '4.8': 'I40DTYZ61kUhZPRH9OW0xpu1gjUnRWGmfm601NgKpvk=',
   '5.1': 'Nq4Js8upAUoShPCaHKyRZhT4vKbHMQAzHUfJwqvwLtA=',
   '5.3': 'tkoH-Y1DeAfqIrD7WbiprquXNhCrtgXwo6lytHde-nk=',
@@ -785,7 +784,7 @@ const READ_AGAINST: Readonly<Record<string, string>> = {
   '12.3': 'oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=',
   '12.4': 'Br6-D_V_cHOS5iEGBhWj77lj4rHWJKy7yliVtPlKYWE=',
   '12.6': 'ImJ730OHJbR-NMcjaR-GviG8wzsaz3y8YdQbc1OMBdk=',
-  '12.7': '6MNOfvVtrVGf8KuLveReqtp4MZ0wL02mftU9RGmV9N8=',
+  '12.7': 'iXQpYuUL2-fyBPHQMwSEWitbZwfgOKT4IScOyZOLfIc=',
 };
 
 /** The fingerprint the English pages that explain a rule were last read against, if any. */
