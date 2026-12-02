@@ -1196,6 +1196,12 @@ export const ko: Copy = {
         'host.ts가 캔버스 위 샌드박스 프레임에서 실행 중입니다. 콘솔 출력은 콘솔 탭에 있습니다.',
       hostConsole:
         'host.ts가 출력한 줄입니다. 새 줄이 아래에 붙습니다. 멈출 때까지 캔버스 위 샌드박스 프레임에서 실행됩니다.',
+      resultIndex: '인덱스',
+      resultValue: '값',
+      resultBin: '구간',
+      resultCount: '개수',
+      resultShowMore: '더 보기',
+      resultRange: '{length}개 중 {shown}개 표시',
       hostNone: 'host.ts가 animate도 run도 내보내지 않아서 최상위 코드만 실행했습니다.',
       hostUnloaded: '프레임이 런타임을 불러오지 못해 host.ts를 실행하지 못했습니다.',
       hostStopped: 'host.ts를 멈추고 프레임을 닫았습니다.',
