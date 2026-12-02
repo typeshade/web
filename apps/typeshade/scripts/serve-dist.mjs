@@ -15,11 +15,13 @@ const TYPES = {
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml',
+  // The compiler package a downloaded project installs (scripts/compiler-package.mjs).
+  '.tgz': 'application/gzip',
 };
 
 export async function serveDist(dist, port) {
   const server = createServer((req, res) => {
-    const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     let file = path.join(dist, decodeURIComponent(url.pathname));
     if (existsSync(file) && statSync(file).isDirectory()) file = path.join(file, 'index.html');
     if (!file.startsWith(dist) || !existsSync(file)) {
@@ -29,6 +31,12 @@ export async function serveDist(dist, port) {
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
     createReadStream(file).pipe(res);
   });
-  await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
-  return { url: `http://127.0.0.1:${port}`, close: () => server.close() };
+  // Port 0 asks the system for a free port. A port in use is an error the caller sees, where it
+  // was an unhandled 'error' event that ended the process.
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', resolve);
+  });
+  const bound = server.address().port;
+  return { url: `http://127.0.0.1:${bound}`, close: () => server.close() };
 }

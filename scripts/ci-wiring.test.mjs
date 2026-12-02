@@ -51,6 +51,7 @@ const REQUIRED_IN_SITE_JOB = [
   'scripts/check-playground.mjs',
   'scripts/check-live.mjs',
   'scripts/check-function-demos.mjs',
+  'scripts/check-projects.mjs',
   'check:null-values',
 ];
 

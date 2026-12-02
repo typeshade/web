@@ -617,14 +617,42 @@ cards takes the column. A third measure needs a reason.
   `encodeSource` (`src/scripts/source-link.ts`): a `z` then the UTF-8 bytes `deflate-raw`
   compressed in base64url, or a `u` then the bytes uncompressed where the browser has no
   `CompressionStream`. Share stores the fragment with the Worker behind `/s/<id>`, which
-  redirects to the Playground with it. The download button beside + writes the same workspace
-  as a zip of a folder VS Code opens: the files at their paths with the main file and host.ts
-  at the root,
-  `typeshade.json` naming the main file and the passes in the `{ name, file }` shape of the
-  `@example` block, a `tsconfig.json` over `**/*.shade.ts`, and `.vscode/extensions.json`
-  recommending the extension (`src/scripts/workspace-folder.ts`). It is stored without
-  compression and every entry carries one fixed time, so a workspace gives the same bytes
-  each time.
+  redirects to the Playground with it.
+- **The project a reader downloads.** The download button beside + writes the workspace as a
+  project of its own, which npm installs, checks, builds and runs without the site
+  (`src/lib/project-export.ts`, `src/scripts/playground/project-download.ts`). The project draws
+  what the Result tab draws (`docs/playground-one-runtime.md`). When host.ts's frame is the
+  Result tab, `src/main.ts` runs the reader's host.ts as `src/scripts/playground-host-frame.ts`
+  does: `animate(canvas)` when host.ts exports one, else `run` with the arguments the compiler's
+  `RUN_CALLS` records for the example, written as literals, the canvas staying the canvas. A
+  `run` that takes no canvas has what it returns listed on the page. When the site runner draws
+  the Result tab, `src/main.ts` draws the passes and the main file every frame with the program
+  runtime (`typeshade/runtime`), with every value the canvas draws them with written out where
+  the reader can change it: the clock, the canvas size, the pointer, each uniform field the
+  panel set, each texture's picture, each sampler, an override the reader moved, a vertex
+  entry's three vertices (`src/lib/project-runtime-main.ts`). A module whose only entry is
+  `@compute` is dispatched once, and the page lists what it wrote. A main file whose only entry
+  is `@fragment` carries the vertex half the canvas draws it behind (the prelude), under a
+  comment that says so. A texture WebGPU writes no bytes into, a depth or a multisampled one,
+  is drawn in `main.ts` by a small fill program, as the Playground's runner draws it; a 1D
+  texture is WebGPU's own; a cube or an array is bound through the view the program reads.
+  Both modes carry the shader files and host.ts under `src/`, `src/textures.ts` (the
+  Playground's own picture generator, `src/lib/texture-sources.ts`) when a texture shows one,
+  `public/` for a picture the reader dropped, `typeshade.json` naming the main file and the
+  passes, `.vscode/extensions.json` and a README. The configuration is what the pinned
+  compiler's `tshc init` writes for a Vite project: `package.json` with `prepare`, `build` and
+  `typecheck` scripts that run `tshc sync --allow-empty` and `tshc check --allow-empty`,
+  `vite.config.ts` with the `typeshade()` plugin, a `tsconfig.json` for the host code that
+  reads each shader through the view `tshc sync` writes, and `tsconfig.shade.json` for the
+  shaders. Until the compiler is released on npm, `package.json` depends by URL on the compiler
+  package the site hosts at `/packages/typeshade-<version>-<pin commit>.tgz`, which the build
+  packs from `vendor/shader-dsl` (`scripts/compiler-package.mjs`), so a project depends on the
+  exact compiler the site documents. A program the project cannot carry yet is refused with the
+  binding's name, under the file tabs. The zip is stored without compression and every entry
+  carries one fixed time, so a workspace gives the same bytes each time.
+  `scripts/check-projects.mjs` downloads every picker example from the built site, installs,
+  checks and builds each project, and compares its frame with the Playground's at the same
+  clock, by the mean colour of 8 by 8 blocks.
   The button after it, Open in VS Code, takes the link Share would copy, the Worker's short
   one or the page's own URL where there is none, and hands the editor
   `vscode://typeshade.vscode-typeshade/open?link=<the link, percent-encoded twice>` by an
