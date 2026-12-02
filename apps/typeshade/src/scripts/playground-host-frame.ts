@@ -170,18 +170,46 @@ function requireModule(specifier: string): unknown {
 
 // ── The run ────────────────────────────────────────────────────────────────────────────────
 
-/** `host-program` reads its frame back as RGBA bytes; the canvas shows them. */
-function paintPixels(canvas: HTMLCanvasElement, pixels: Uint8Array, size: number): void {
+/** A frame read back as RGBA bytes: `host-program` returns `{ image: { width, height, rgba } }`.
+ *  A bare `Uint8Array` of the program's own size is the shape it returned before. */
+interface Pixels {
+  readonly rgba: Uint8Array;
+  readonly width: number;
+  readonly height: number;
+}
+
+function pixelsOf(result: unknown): Pixels | undefined {
+  if (result instanceof Uint8Array) {
+    const size = INPUTS.program.size;
+    return result.length === size * size * 4
+      ? { rgba: result, width: size, height: size }
+      : undefined;
+  }
+  const image = (result as { image?: Partial<Pixels> } | null)?.image;
+  if (
+    image?.rgba instanceof Uint8Array &&
+    typeof image.width === 'number' &&
+    typeof image.height === 'number' &&
+    image.rgba.length === image.width * image.height * 4
+  )
+    return { rgba: image.rgba, width: image.width, height: image.height };
+  return undefined;
+}
+
+/** The canvas shows the pixels a run read back, as large as fits and square-on. */
+function paintPixels(canvas: HTMLCanvasElement, pixels: Pixels): void {
   const surface = canvas.getContext('2d');
   if (!surface) return;
-  const image = new ImageData(new Uint8ClampedArray(pixels), size, size);
+  const image = new ImageData(new Uint8ClampedArray(pixels.rgba), pixels.width, pixels.height);
   const small = document.createElement('canvas');
-  small.width = size;
-  small.height = size;
+  small.width = pixels.width;
+  small.height = pixels.height;
   small.getContext('2d')?.putImageData(image, 0, 0);
   surface.imageSmoothingEnabled = false;
-  const side = Math.min(canvas.width, canvas.height);
-  surface.drawImage(small, (canvas.width - side) / 2, (canvas.height - side) / 2, side, side);
+  const scale = Math.min(canvas.width / pixels.width, canvas.height / pixels.height);
+  const width = pixels.width * scale;
+  const height = pixels.height * scale;
+  surface.drawImage(small, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
 }
 
 async function start(): Promise<void> {
@@ -220,13 +248,8 @@ async function start(): Promise<void> {
           : undefined;
       const args = call ? call(canvas) : run.length === 0 ? [] : [canvas];
       const result = await run(...args);
-      const size = INPUTS.program.size;
-      if (
-        plan.example === 'host-program' &&
-        result instanceof Uint8Array &&
-        result.length === size * size * 4
-      )
-        paintPixels(canvas, result, size);
+      const pixels = plan.example === 'host-program' ? pixelsOf(result) : undefined;
+      if (pixels) paintPixels(canvas, pixels);
       // `undefined` is shown too: a run that returns nothing says so.
       post({ kind: 'returned', call: 'run', text: show(result), drew });
     } else {

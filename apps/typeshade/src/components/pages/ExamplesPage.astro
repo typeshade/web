@@ -12,7 +12,7 @@ import { hero } from '../../lib/examples.ts';
 import { checkedShade, shadeExampleList, SHADE_GROUPS } from '../../lib/shade-examples.ts';
 import { examplePath } from '../../lib/example-pages.ts';
 import { checkedHost, hostExampleIds } from '../../lib/host-example-pages.ts';
-import { SHADE_STILL_EXAMPLES } from '../../../scripts/artifacts.mjs';
+import { PLAYGROUND_STILL_EXAMPLES, SHADE_STILL_EXAMPLES } from '../../../scripts/artifacts.mjs';
 import { slugify } from '../../lib/slug.ts';
 
 interface Props {
@@ -43,7 +43,7 @@ const learningPath = e.path.steps.map((step) => ({ ...step, href: localePath(loc
 // (src/components/pages/ExamplePage.astro), which runs it and shows what it emits.
 const shadeTitleFor = checkedShade('title', e.shade.titles);
 const shadeTextFor = checkedShade('description', e.shade.descriptions);
-const shadeStills = new Set<string>(SHADE_STILL_EXAMPLES);
+const shadeStills = new Set<string>([...SHADE_STILL_EXAMPLES, ...PLAYGROUND_STILL_EXAMPLES]);
 const shadeById = new Map(shadeExampleList.map((x) => [x.id, x]));
 const shadeGroups = SHADE_GROUPS.map((g) => ({
   key: g.key,
@@ -61,14 +61,15 @@ const shadeGroups = SHADE_GROUPS.map((g) => ({
   }),
 }));
 // The host examples (compiler change 0061), after the `.shade.ts` groups, in the compiler's
-// order. They draw nothing on the page, so every tile carries the plain mark, with a line that
-// says what the page holds instead of a picture.
+// order. A host example that draws into a canvas shows its still; the others carry the plain
+// mark, with a line that says what the page holds instead of a picture.
 const hostTitleFor = checkedHost('title', e.host.titles);
 const hostTextFor = checkedHost('description', e.host.descriptions);
 const hostRows = hostExampleIds.map((id) => ({
   id,
   title: hostTitleFor[id]!,
   href: localePath(locale, examplePath(id)),
+  still: shadeStills.has(id),
   blurb: hostTextFor[id]!,
 }));
 // A gallery tile: an Ant Card, a picture where the runtime can draw one as the cover, the name
@@ -144,14 +145,16 @@ const tag = 'ms-2 inline-block rounded-sm border border-line-2 bg-surface-1 px-[
           <li>
             <a class={tile} href={row.href}>
               <span class="tile-cover">
-                <span class="no-still">
-                  <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-                    <rect x="3.75" y="8.75" width="32.5" height="22.5" rx="3" />
-                    <path d="M3.75 24.5l7.5-6.5 6 5 5.5-4.5 13.5 11" />
-                    <circle cx="14.5" cy="15.5" r="2.25" />
-                  </svg>
-                  <span class="no-still-note">{e.host.cover}</span>
-                </span>
+                {row.still ? <img src={`/stills/${row.id}.webp`} alt="" loading="lazy" decoding="async" /> : (
+                  <span class="no-still">
+                    <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                      <rect x="3.75" y="8.75" width="32.5" height="22.5" rx="3" />
+                      <path d="M3.75 24.5l7.5-6.5 6 5 5.5-4.5 13.5 11" />
+                      <circle cx="14.5" cy="15.5" r="2.25" />
+                    </svg>
+                    <span class="no-still-note">{e.host.cover}</span>
+                  </span>
+                )}
               </span>
               <span class={tileTitle}>{row.title}</span>
               <span class={tileBlurb}><Rich text={row.blurb} locale={locale} inert /></span>

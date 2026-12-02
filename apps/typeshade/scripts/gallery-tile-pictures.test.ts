@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ARTIFACTS, NO_STILL_REASONS } from './artifacts.mjs';
+import { ARTIFACTS, NO_STILL_REASONS, PLAYGROUND_STILL_EXAMPLES } from './artifacts.mjs';
 import { createPlaygroundModel } from '../src/lib/playground-model.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,6 +42,13 @@ describe('every gallery tile of the Playground shows a picture or says why it ha
       .filter((tile) => tile.still && !existsSync(stillFile(tile.id)))
       .map((tile) => `${tile.group}/${tile.id}`);
     expect(missing).toEqual([]);
+  });
+});
+
+describe('the Playground stills belong to tiles', () => {
+  test('each id of PLAYGROUND_STILL_EXAMPLES is a gallery tile that shows its still', () => {
+    const shown = new Set(tiles.filter((tile) => tile.still).map((tile) => tile.id));
+    expect(PLAYGROUND_STILL_EXAMPLES.filter((id) => !shown.has(id))).toEqual([]);
   });
 });
 

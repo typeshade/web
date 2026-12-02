@@ -87,27 +87,48 @@ export const SHADE_STILL_EXAMPLES = [
   'rt-renderer-class',
 ];
 
-/** The learning-path steps and the host examples that draw into a canvas through their own
- *  host.ts. The Playground runs that file in its Result frame, and scripts/capture-stills.ts
- *  photographs the frame there, on WebGL2. The gallery tile of each shows the picture.
- *  The steps and the host examples whose host.ts draws into no canvas are in
- *  NO_STILL_REASONS with the reason `returns-values`. */
-export const HOST_STILL_EXAMPLES = [
-  'first-color',
-  'uv-gradient',
-  'moving-wave',
-  'sdf-shapes',
-  'tile-pattern',
-  'fractal',
-  'palette',
-  'bouncing-balls',
-  'ray-tracer',
-  'host-draw',
-  'host-helper',
-];
+/** The examples whose still is photographed in the Playground's Result tab
+ *  (scripts/capture-stills.ts), by what draws the tab:
+ *   - `host`    the example's own host.ts draws into a canvas, in the Result frame, on WebGL2
+ *   - `compute` a module whose only entry is `@compute`: the site's runner dispatches it on
+ *               WebGPU and the canvas plots the first buffer it wrote, or its first storage texture
+ *   - `webgl2`  a render module drawn on WebGL2 with the Bindings panel's own data
+ *  The examples whose host.ts draws into no canvas keep a reason in NO_STILL_REASONS. */
+export const PLAYGROUND_STILL_KINDS = {
+  'first-color': 'host',
+  'uv-gradient': 'host',
+  'moving-wave': 'host',
+  'sdf-shapes': 'host',
+  'tile-pattern': 'host',
+  fractal: 'host',
+  palette: 'host',
+  'bouncing-balls': 'host',
+  'ray-tracer': 'host',
+  'host-draw': 'host',
+  'host-helper': 'host',
+  'host-program': 'host',
+  'array-length': 'compute',
+  'compute-reduction-twin': 'compute',
+  'atomic-histogram': 'compute',
+  'subgroup-reduce': 'compute',
+  'gpu-console': 'compute',
+  'workgroup-scratch': 'compute',
+  'workgroup-reduce': 'compute',
+  'workgroup-override': 'compute',
+  'storage-texture': 'compute',
+  'particle-step': 'compute',
+  'compute-sync': 'compute',
+  'workgroup-tile-2d': 'compute',
+  'sample-branch': 'webgl2',
+  'textured-quad': 'webgl2',
+  'shadow-compare': 'webgl2',
+  'cube-env': 'webgl2',
+  'hello-vsin': 'webgl2',
+};
+export const PLAYGROUND_STILL_EXAMPLES = Object.keys(PLAYGROUND_STILL_KINDS);
 
 /** Why one example has no still, keyed by id, for every example that is in neither
- *  SHADE_STILL_EXAMPLES nor HOST_STILL_EXAMPLES. The per-example page (src/components/pages/ExamplePage.astro)
+ *  SHADE_STILL_EXAMPLES nor PLAYGROUND_STILL_EXAMPLES. The per-example page (src/components/pages/ExamplePage.astro)
  *  prints the sentence its language writes for the reason instead of an empty frame, and
  *  src/lib/example-pages.ts holds this table against the registry in both directions,
  *  so an example added upstream stops the build here instead of shipping a blank picture.
@@ -121,7 +142,7 @@ export const HOST_STILL_EXAMPLES = [
  *   - `vertex-buffer` vertex attributes read from a buffer, which a page that draws one
  *                    fullscreen triangle and binds no vertex buffer cannot fill
  *   - `returns-values` an example whose own `host.ts` returns what it computed (numbers, arrays,
- *                    or pixels read back as bytes) and draws into no canvas, so the
+ *                    or a rendered texture read back) and draws into no canvas, so the
  *                    Playground's Result frame stays empty */
 export const NO_STILL_REASONS = {
   // The compute steps of the learning path (change 0145) and the host examples that dispatch
@@ -137,32 +158,14 @@ export const NO_STILL_REASONS = {
   'host-set-unique': 'returns-values',
   'string-keys-record': 'returns-values',
   'loop-fuse': 'returns-values',
-  'host-program': 'returns-values',
-  'hello-vsin': 'vertex-buffer',
   // A bare uniform has a GLSL ES 3.00 form since compiler change 0127. The page still has no
   // value for `scale`, so the reason is the uniform, not the missing GLSL.
   'hello-uniform': 'uniform',
   'hello-camera': 'no-glsl',
-  'textured-quad': 'texture',
-  'compute-reduction-twin': 'no-glsl',
-  'array-length': 'no-glsl',
-  'atomic-histogram': 'no-glsl',
-  'subgroup-reduce': 'no-glsl',
-  'gpu-console': 'no-glsl',
-  'workgroup-scratch': 'no-glsl',
-  'workgroup-reduce': 'no-glsl',
-  'workgroup-override': 'no-glsl',
-  'shadow-compare': 'texture',
-  'cube-env': 'texture',
   'cube-array-gather': 'no-glsl',
   'msaa-resolve': 'no-glsl',
-  'storage-texture': 'no-glsl',
-  'particle-step': 'no-glsl',
   'clip-planes': 'no-glsl',
-  'compute-sync': 'no-glsl',
   'packed-bytes': 'no-glsl',
-  'sample-branch': 'uniform',
-  'workgroup-tile-2d': 'no-glsl',
   'loop-kernel': 'no-glsl',
   'loop-reduction': 'no-glsl',
   'loop-struct-array': 'no-glsl',
@@ -205,14 +208,14 @@ export const STILLS = [
   // One tile per example the runtime can draw, photographed on the build-only /capture-stills/
   // page. The examples gallery and the front page show them as pictures.
   ...SHADE_STILL_EXAMPLES.map((id) => ({ id, example: id, page: '/capture-stills/' })),
-  // The steps and host examples that host.ts draws, photographed in the Playground's Result
-  // frame with the runtime held on WebGL2.
-  ...HOST_STILL_EXAMPLES.map((id) => ({
+  // The Playground stills: host.ts frames on WebGL2, compute plots on WebGPU, and render
+  // modules on WebGL2 (PLAYGROUND_STILL_KINDS).
+  ...PLAYGROUND_STILL_EXAMPLES.map((id) => ({
     id,
     example: id,
-    host: true,
+    playground: PLAYGROUND_STILL_KINDS[id],
     page: '/playground/',
-    backend: 'webgl2',
+    backend: PLAYGROUND_STILL_KINDS[id] === 'compute' ? 'webgpu' : 'webgl2',
   })),
 ];
 

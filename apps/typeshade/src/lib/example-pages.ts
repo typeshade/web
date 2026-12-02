@@ -11,7 +11,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
-  HOST_STILL_EXAMPLES,
+  PLAYGROUND_STILL_EXAMPLES,
   NO_STILL_REASONS,
   NO_STILL_REASON_KEYS,
   SHADE_STILL_EXAMPLES,
@@ -149,7 +149,7 @@ function entryLineOf(id: string, source: string): number {
 // The order the gallery shows: the `.shade.ts` groups. The pager walks one group at a time, so
 // previous and next stay inside the group a reader arrived from.
 const drawn = new Set<string>(SHADE_STILL_EXAMPLES);
-const hostDrawn = new Set<string>(HOST_STILL_EXAMPLES);
+const hostDrawn = new Set<string>(PLAYGROUND_STILL_EXAMPLES);
 const reasons = NO_STILL_REASONS as Record<string, NoPictureReason>;
 const inPlayground = new Set<string>(playgroundExampleIds);
 
