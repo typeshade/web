@@ -128,3 +128,15 @@ test('the reader of a job finds a job that is there, and stops at the next one',
   assert.ok(!site.includes('\n  scope:'));
   assert.throws(() => jobText('.github/workflows/ci.yml', 'no-such-job'), /no job/);
 });
+
+test('TypeShade browser gate reports always and reads the browser matrix, not the links job', () => {
+  const ci = '.github/workflows/ci.yml';
+  const gate = jobText(ci, 'typeshade-browser-gate');
+  assert.ok(gate.includes('name: TypeShade browser gate'));
+  assert.ok(gate.includes('if: always()'));
+  assert.ok(gate.includes('needs: [scope, typeshade-browser]'));
+  assert.ok(!gate.includes('typeshade-links'));
+  const browser = jobText(ci, 'typeshade-browser');
+  assert.ok(!browser.includes('links'), 'the links check must stay out of the gated matrix');
+  assert.ok(jobText(ci, 'typeshade-links').includes('qa:links'));
+});
