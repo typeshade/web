@@ -576,3 +576,21 @@ id first, then the pull request that did the work.
   change; the WebGPU and WebGL2 concept page was read against it and stays as it is. PR #1742
   added `RUN_CALLS` (`examples/run-calls.ts` of the compiler), which the Playground's host
   frame reads instead of its own table of calls.
+- 0159: `number` and `boolean` written as types are accepted (Rule 4.6, surface §28): the two
+  construct rows on the TypeScript constructs page compile and show the emit instead of a
+  refusal, and say that a `number` is inferred from its uses and is `f32` where none decides, and
+  that a `boolean` is `bool`; the language reference's note on widths and the learning path's row
+  and paragraph on `number` say that `f32`, `i32` and `u32` fix a width (en and ko). The TS8002
+  listing needed no change: its trigger writes `float` and its line never named `number` or
+  `boolean`. Rule 4.6 left the Korean rule record, since the TS8002 line no longer explains it, and
+  Rule 12.7 was read again after it gained a test reference. Handled in #79.
+- 0156: a constant call outside a builtin's domain is bound at run time when it reaches the call
+  through a helper. The site was searched: no page quotes the bullet of surface §52, and the
+  `TS8003` line still names `Math.pow(-2., 2.)`, which the compiler still refuses when written in
+  the call (checked at the pin `af54ddad`). No copy changed. Handled in #79.
+- Pin `af54ddad` (#79; the pin moved from `cddff54d`): the compiler's BufferPool fix (#1925). The
+  runtime returns its pooled buffers before `destroy()`, so the macrotask that `compute-runner.ts`
+  and `render-runtime.ts` waited for before `destroy()` is removed. `scripts/downstream-impact.ts`
+  runs with `--compiler vendor/shader-dsl --old cddff54d --new af54ddad` and lists nothing; with
+  `--submodule` it stops at `git rev-parse origin/main:vendor/shader-dsl`, because the site lives
+  at `apps/typeshade` in the monorepo.

@@ -455,7 +455,7 @@ export const en = {
       numberP:
         'A `number` in a parameter or a return position is the scalar slot. The ambient file declares a GPU scalar as a branded number whose brand is optional, so a literal and any branded scalar both fill it.',
       widthP:
-        "A declaration you write still needs a width, and a bare `number` on a field or a parameter is refused; [the TypeScript constructs page](languageFromTypescript) carries that row with the compiler's own message.",
+        "A `number` you write as a type is inferred from its uses, and `f32`, `i32` and `u32` fix a width; [the TypeScript constructs page](languageFromTypescript) carries that row with the compiler's emit.",
       positionsP:
         'A parameter named by position (`a0`, `a1`) carries a name the ambient file generates. A call passes its arguments in order and names none of them.',
       helpersP:
@@ -2727,7 +2727,7 @@ export const en = {
         ['`declare`', 'Names a GPU resource supplied by the host.'],
         ['function parameter', 'Holds a GPU value or a stage builtin input.'],
         ['class', 'Defines a GPU struct and its field metadata.'],
-        ['number', 'Use GPU numeric types such as `f32`, `i32` and `u32`.'],
+        ['number', 'Inferred from its uses. Write `f32`, `i32` or `u32` to fix a width.'],
       ],
       tsNote:
         'TypeShade keeps TypeScript syntax and gives it GPU semantics. JavaScript runtime behavior does not carry over automatically.',
@@ -3016,7 +3016,7 @@ export const en = {
           'TypeShade uses TypeScript syntax but does not inherit every JavaScript runtime value type as a shader value. This page focuses on the values that are actually represented and computed on the GPU.',
         mapping: '1. TypeScript types and GPU types',
         mappingP:
-          'Instead of treating a broad runtime type such as `number` as a shader value, TypeShade uses explicit GPU representations such as `f32`, `i32` and `u32`. `vec*` and `mat*` are GPU arithmetic values, not JavaScript objects.',
+          'A `number` written as a type is inferred from its uses, so the compiler picks the GPU representation. `f32`, `i32` and `u32` fix a width when you want to choose it. `vec*` and `mat*` are GPU arithmetic values, not JavaScript objects.',
         scalar: '2. Scalars',
         scalarP:
           'Single numeric values are represented as GPU scalar types and can be used in resource and struct field declarations.',
@@ -3580,8 +3580,11 @@ export const en = {
             name: 'String value',
             p: 'A string literal is accepted where a [key type](languageStringKeys) is expected. Open `string` stays refused.',
           },
-          numberType: { name: '`number`', p: 'A number on the GPU has a width.' },
-          booleanType: { name: '`boolean`', p: 'The shader spelling is `bool`.' },
+          numberType: {
+            name: '`number`',
+            p: 'A `number` written as a type is inferred from its uses, and is an `f32` where no use decides. Write `f32`, `i32` or `u32` to fix a width.',
+          },
+          booleanType: { name: '`boolean`', p: 'A `boolean` written as a type is a `bool`.' },
           integerLiteral: {
             name: 'Integer literal',
             p: 'A number written as an integer takes the type that the places reading it ask for. An unannotated `let` initialized by one, as `let n = -1` is, takes its type from every place it reaches: an operand beside a typed peer, an argument of a declared function, constructor or method, an index, a `return` in a function with a declared result, or an assignment from a typed value. Module variables, static fields that code writes and class fields initialized by integer-written numbers are read the same way. Where no use decides, the value is an `f32`. Uses that ask for `i32` and for `u32`, or an integer use beside a float use, produce `TS8003`; an annotation settles the type. A `/` whose operands are integers only by inference is refused too (`TS8003`), so that the meaning of a division does not depend on another line. Float-written initializers stay `f32`, a `const` of written numbers takes the type of each place that reads it, and the counter of a counted `for` keeps the type of Rule 7.5.',
