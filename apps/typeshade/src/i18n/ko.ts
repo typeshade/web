@@ -2603,13 +2603,13 @@ export const ko: Copy = {
         'msaa-resolve':
           'MSAA 렌더 타깃을 `texture_multisampled_2d<f32>`로 두고 `textureLoad(t, coords, sampleIndex)`로 샘플을 하나씩 읽어 `textureNumSamples`만큼 평균을 구합니다. 깊이 어태치먼트는 `texture_depth_multisampled_2d`입니다.',
         'module-const':
-          '컴파일러가 허용하는 모든 스칼라 타입으로 모듈 범위 상수를 하나씩 선언합니다.',
+          '컴파일러가 허용하는 모든 스칼라 타입(`u32`, `i32`, `f32`, `bool`)으로 모듈 범위 상수를 하나씩 선언하고 각각 씁니다.',
         'palette-const':
           '전체 화면 삼각형을 모듈 범위의 `array<vec4, 3>` 팔레트와 `array<f32, 3>` 구간값으로 띠 지어 칠하고, 앞서 선언한 스칼라 상수로 만든 `vec3` 상수도 함께 씁니다.',
         'array-literal-ramp':
           '전체 화면 삼각형의 꼭짓점은 `array<f32, 3>` 목록 두 개에서 오고, 색은 `array<i32, 3>`으로 가중한 `array<vec3, 3>` 구간값에서 옵니다.',
         'convert-grid':
-          '전체 화면 삼각형의 꼭짓점은 `vec2(vec2u(...))`에서 오고, 색은 `f32`에서 `u32`로 갔다가 다시 `f32`로 돌아오는 왕복에서 옵니다.',
+          '색이 셀 번호의 `f32`에서 `u32`로 갔다가 다시 `f32`로 돌아오는 왕복(`vec2u(...)`, 그다음 `vec2(...)`)에서 나오는 격자입니다.',
         'normal-matrix': '법선 행렬에 `mat3`를 쓰고, 행렬 자르기와 전치, 곱셈을 보여 줍니다.',
         'fp64-lane-stripes':
           '큰 월드 좌표에서 에뮬레이션 `f64`와 `f32` 정밀도를 비교하는 셰이더입니다.',
@@ -2619,7 +2619,7 @@ export const ko: Copy = {
           '`i`를 도는 반복문 둘이 이어지고, 반복문 본문의 `p` 옆에 `if` 분기의 `p`가 있으며, 안쪽 `p`가 바깥쪽을 가립니다.',
         'pick-composite': '분기 둘은 구조체, 다른 둘은 고정 길이 배열이고, 실행 중에 고릅니다.',
         cutout:
-          '프래그먼트 진입점이 부르는 헬퍼 안에서 `discard`를 씁니다. `fwidth`가 테두리를 부드럽게 하고, `saturate`, `exp2`, `**`가 감쇠 곡선을 만듭니다.',
+          '중심에서 테두리로 가며 기울기가 있는 원형 컷아웃입니다.',
         'default-args': '매개변수에 기본값을 둔 헬퍼 셋입니다. 호출마다 생략하는 인자가 다릅니다.',
         'null-values':
           'Nullable 클래스와 멤버는 optional chaining을 거쳐도 세 상태를 유지합니다. 왼쪽 영역은 객체가 없고(undefined), 가운데는 null 멤버이며, 오른쪽에는 실제 값이 있습니다. 엄격한 비교로 각각 빨강, 초록, 파랑을 표시합니다.',
@@ -2673,7 +2673,7 @@ export const ko: Copy = {
         'loops-over-data':
           '데이터를 다루는 프로그램이 쓰는 세 가지 루프를 Tint와 실제 WebGL2 컨텍스트로 확인합니다.',
         'path-tracer': '평범한 TypeScript로 쓴 작은 경로 추적기입니다.',
-        'workgroup-tile-2d': '`@compute([8, 8])`은 WGSL의 `@workgroup_size(8, 8)`입니다.',
+        'workgroup-tile-2d': '워크그룹은 빠른 메모리를 함께 쓰는 인보케이션의 작은 팀입니다.',
         'loop-kernel': '런타임 크기의 출력 배열에서 각 원소를 처리하는 지형 커널입니다.',
         'loop-reduction': '배열을 도는 루프로 합, 평균과 분산, 히스토그램을 구합니다.',
         'loop-struct-array': '파티클 한 걸음을 `array<Particle>`을 도는 루프로 씁니다.',
@@ -2689,11 +2689,11 @@ export const ko: Copy = {
         'private-state':
           '최상위의 평범한 `let seed: u32`는 WGSL의 `var<private>`입니다. 인보케이션마다 복사본이 하나씩 있고, 그 인보케이션의 모든 함수가 함께 씁니다.',
         'workgroup-scratch':
-          '`let tile: workgroup<array<f32, 64>>`는 WGSL의 `var<workgroup>`입니다. 워크그룹마다 복사본이 하나씩 있어 그 안의 인보케이션들이 함께 쓰며, 여기서는 인보케이션이 한 칸씩 차지하는 스크래치로 씁니다. 원자적 값의 워크그룹 배열과 인보케이션별 카운터도 함께 둡니다.',
+          '`let tile: workgroup<array<f32, 64>>`는 워크그룹마다 인보케이션들이 함께 쓰는 스크래치 배열 하나를 주며, 여기서는 인보케이션이 한 칸씩 차지합니다. 원자적 값의 워크그룹 배열과 인보케이션별 카운터도 함께 둡니다.',
         'workgroup-reduce':
           '인보케이션 64개가 값 64개를 워크그룹 메모리로 하나에 모읍니다. `workgroupBarrier()`가 라운드 순서를 잡습니다.',
         'atomic-histogram':
-          '여러 인보케이션이 `atomicAdd(bins[bin], 1)`로 같은 칸에 동시에 값을 더합니다. 한 번의 호출은 쪼갤 수 없는 한 걸음이고, 스토리지 구조체의 필드와 `storage<atomic<u32>>` 선언이 위치를 적는 나머지 두 가지 모양을 보여 주며, 원자 연산이 돌려주는 값은 더하기 전에 들어 있던 값입니다.',
+          '여러 인보케이션이 `atomicAdd(bins[bin], 1)`로 같은 칸에 동시에 셀 수 있습니다.',
         'subgroup-reduce':
           '`subgroupAdd`가 서브그룹의 값을 명령 하나로 접고, `subgroupElect`가 고른 레인 하나가 그 합을 `atomicAdd`로 칸에 더합니다.',
         'gpu-console':
@@ -2732,7 +2732,7 @@ export const ko: Copy = {
         'clip-planes':
           '`builtin<"clip_distances", ...>`로 사용자 클립 평면 네 개를 둡니다. 래스터라이저가 래스터화하기 전에 읽는 버텍스 출력입니다.',
         'uniform-array': '`array<f32, 4>`를 담은 `uniform`입니다.',
-        'sample-branch': 'WGSL은 `textureSample`을 균일한 제어 흐름에서만 부르게 합니다.',
+        'sample-branch': '`if` 안의 텍스처 샘플링도 동작합니다.',
         'integer-math': 'GLSL ES 3.00에 해당 입력 타입의 오버로드가 없는 정수 `abs`와 `dot`입니다.',
         'packing-bitcast': 'TypeShade 셰이더에서 쓰는 패킹, 비트캐스트, 생성자 연산 예제입니다.',
         'packed-bytes':
@@ -2757,7 +2757,7 @@ export const ko: Copy = {
       },
       descriptions: {
         'host-draw': '전체 화면 `@fragment` 진입점과 이를 그리는 호스트입니다.',
-        'host-compute': '`@compute(...)` 진입점과 호스트입니다.',
+        'host-compute': '호스트가 호출마다 `override` 상수를 바꿀 수 있는 컴퓨트 진입점입니다.',
         'host-kernel': '커널 함수 두 개와 이를 부르는 호스트입니다.',
         'host-resident':
           '커널 함수 세 개와, 이를 `array()`가 만드는 `Buffer` 위에서 이어 부르는 호스트입니다.',
@@ -2776,7 +2776,7 @@ export const ko: Copy = {
         'host-draw':
           '전체 화면 `@fragment` 진입점과 이를 그리는 호스트입니다. 호스트는 `fs`를 가져와 프레임마다 `fs(canvas, { frame })`를 한 번 부르고 유니폼에 시간을 넣습니다. 셰이더는 전체 화면 삼각형 하나를 그립니다. WebGPU를 먼저 시도하고, 사용할 수 없으면 WebGL2, 그다음 CPU tier를 사용합니다. 호스트 코드에는 파이프라인, 버퍼, 바인드 그룹이 없습니다.',
         'host-compute':
-          '`@compute(…)` 진입점과 이를 실행하는 호스트입니다. `run()`은 선언한 기본값을 쓰고, `host.ts`의 추가 함수 `runSpecialized`는 직접 호출과 `device.fuse()` 안의 진입점에 `{ constants }`를 넘깁니다. `WIDTH`는 워크그룹 크기를, `GAIN`은 출력 배율을 정합니다. 이 추가 함수는 선택한 폭으로 그룹 개수를 계산하고, 계획의 배열을 장치에 그대로 둔 채 결과를 읽어 디스패치 리포트를 돌려줍니다. 이 리포트가 각 tier의 실제 동작과 맞는지는 `check.ts`가 확인합니다. WebGPU와 CPU tier는 32개 레인을 쓰고, WebGL2는 기본값인 64개 레인을 유지하면서 `GAIN`은 선택합니다.',
+          '호스트가 호출마다 `override` 상수를 바꿀 수 있는 컴퓨트 진입점입니다. `WIDTH`는 워크그룹 크기를, `GAIN`은 출력 배율을 정합니다. `run()`은 선언한 기본값을 쓰고, `host.ts`의 추가 함수 `runSpecialized`는 직접 호출과 `device.fuse()` 안의 진입점에 `{ constants }`를 넘기고, 선택한 폭으로 그룹 개수를 계산하고, 계획의 배열을 장치에 그대로 둔 채 결과를 읽어 디스패치 리포트를 돌려줍니다. 이 리포트가 각 tier의 실제 동작과 맞는지는 `check.ts`가 확인합니다. WebGPU와 CPU tier는 32개 레인을 쓰고, WebGL2는 기본값인 64개 레인을 유지하면서 `GAIN`은 선택합니다.',
         'host-kernel':
           '커널 함수 두 개와 이를 부르는 호스트입니다. `exposure`는 `array<f32>`를 돌고, `peak`는 그 배열을 하나의 값으로 줄입니다. 호스트는 `Float32Array`를 넘겨 `await exposure(1.5, pixels)`를 부르고, 숫자 하나를 얻으려고 `await peak(pixels)`를 부릅니다. 컴파일러가 반복이 서로 독립이라고 증명한 루프는 GPU에서 반복마다 인보케이션 하나로 실행되고, 배열은 제자리에서 바뀌어 돌아온다.',
         'host-resident':
