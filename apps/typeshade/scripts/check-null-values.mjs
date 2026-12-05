@@ -9,7 +9,10 @@ import { serveDist } from './serve-dist.mjs';
 const server = await serveDist(path.resolve('dist'), 9189);
 const browser = await launchChromium();
 try {
-  const source = readFileSync('vendor/shader-dsl/examples/gallery/null-values/null-values.shade.ts', 'utf8');
+  const source = readFileSync(
+    'vendor/shader-dsl/examples/gallery/null-values/null-values.shade.ts',
+    'utf8',
+  );
   for (const locale of ['', '/ko']) {
     for (const backend of ['webgpu', 'webgl2']) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -37,8 +40,9 @@ try {
         backend,
         { timeout: 90_000 },
       );
-      // The example's fragment entry reads its vertex entry's `uv`, which no host can call
-      // (Rule 8.24), so the site's runner draws the Result tab
+      // The example has a fragment entry only and reads `size`, a bare `uniform<vec2>` that the
+      // site's runner fills with the canvas size. The starter host.ts calls no entry of it
+      // (`hostCallable` is false), so the site's runner draws the Result tab
       // (docs/playground-one-runtime.md, Decision 1, reversed on 2026-11-10).
       assert.equal(
         await page.locator('[data-playground]').getAttribute('data-result'),

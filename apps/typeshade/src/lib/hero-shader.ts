@@ -27,6 +27,7 @@ import {
 } from './fullscreen-vertex.ts';
 import type { ResourceSpec } from './shader-bindings.ts';
 import { isReserved } from './live-shader-compile-contract.ts';
+import { BARE_UNIFORM_SIZE, bareUniformBlockName, isSizeUniform } from './bare-uniform.ts';
 
 /** Translate the registry's `Control` union into the runtime's. Throws on a kind the packer
  *  has no case for. */
@@ -104,8 +105,8 @@ function bareUniforms(module: Parameters<typeof reflect>[0]): (UniformBlockLayou
           `[hero-shader] the bare uniform '${e.name}' is an f64, which it cannot pack`,
         );
       out.push({
-        size: 16,
-        block: `${e.emittedGlsl ?? e.name}_block_`,
+        size: BARE_UNIFORM_SIZE,
+        block: bareUniformBlockName(e),
         group: group.group,
         binding: e.binding,
         instance: e.name,
@@ -170,7 +171,7 @@ function shadeControls(
     const control =
       twin?.controls?.[field.name] ??
       RESERVED[field.name] ??
-      (field.name === 'size' && field.type === 'vec2<f32>' ? RESERVED.resolution : undefined) ??
+      (isSizeUniform(field.name, field.type) ? RESERVED.resolution : undefined) ??
       (own ? ({ kind: 'const', value: own } as const) : undefined);
     if (!control) {
       throw new Error(
