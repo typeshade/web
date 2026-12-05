@@ -127,6 +127,8 @@ export const PLAYGROUND_STILL_KINDS = {
   'kernel-array-methods': 'host-values',
   'loop-kernel': 'host-values',
   'loop-reduction': 'host-values',
+  'loop-struct-array': 'host-values',
+  'loop-on-cpu': 'host-values',
   'array-length': 'compute',
   'compute-reduction-twin': 'compute',
   'atomic-histogram': 'compute',
@@ -167,8 +169,6 @@ export const PLAYGROUND_STILL_EXAMPLES = Object.keys(PLAYGROUND_STILL_KINDS);
  *  (PLAYGROUND_STILL_KINDS), and a host.ts that returns numbers by `host-values`. */
 export const NO_STILL_REASONS = {
   'hello-camera': 'no-entry',
-  'loop-struct-array': 'no-entry',
-  'loop-on-cpu': 'no-entry',
   'kernel-image-invert': 'no-entry',
 };
 
