@@ -4,6 +4,7 @@
 import type { ShaderLayout, UniformField } from './shader-runtime.ts';
 import type { TextureSpec } from './shader-bindings.ts';
 import { isPlotLayout } from './live-shader-contract.ts';
+import { FULLSCREEN_VERTEX_NAME, needsFullscreenVertex } from './fullscreen-vertex.ts';
 import type {
   ControlKind,
   ControlProp,
@@ -369,7 +370,9 @@ export function layoutFor(id: string, reflection: ShaderReflection): ShaderLayou
     binding: uniformEntry?.binding ?? 0,
     instance: uniformEntry?.name ?? '',
     fields: (block?.fields ?? []).map((f) => ({ name: f.name, type: f.type, offset: f.offset })),
-    vertexEntry: entry('vertex'),
+    vertexEntry: needsFullscreenVertex(reflection.entries)
+      ? FULLSCREEN_VERTEX_NAME
+      : entry('vertex'),
     fragmentEntry: entry('fragment'),
     textures,
     ...(resources.length ? { resources } : {}),

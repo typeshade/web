@@ -448,10 +448,13 @@ export function createFrameState(
           if (v) write(f, v);
         }
       }
-      // A later block has no controls of its own: only the host's values reach it.
+      // A later block takes the host's value for a field, and the control of that name when the
+      // host has none: a bare `declare const size: uniform<vec2>` is a block of one field.
       for (const block of more) {
         for (const f of block.layout.fields) {
-          const v = override?.(f.name, seconds, block.layout.instance, now);
+          const v =
+            override?.(f.name, seconds, block.layout.instance, now) ??
+            valueFor(f.name, f.type, seconds);
           if (v) block.write(f, v);
         }
       }

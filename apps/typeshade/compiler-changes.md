@@ -594,3 +594,27 @@ id first, then the pull request that did the work.
   runs with `--compiler vendor/shader-dsl --old cddff54d --new af54ddad` and lists nothing; with
   `--submodule` it stops at `git rev-parse origin/main:vendor/shader-dsl`, because the site lives
   at `apps/typeshade` in the monorepo.
+- 0168: a crossed clamp, a division by zero, a shift amount past 31 and a constant past the range of
+  f32 compile where the author writes the constants. The site was searched: no page quotes surface
+  §22 or the bullet of §52, and the one copy that showed the refusal is the `TYPE_MISMATCH` line of
+  the error-code dictionary (`docs.errors.lines`, en and ko). It now says that only an f32 literal
+  past its range is refused (`TS8003`, checked at the pin `c99b151c`), that the other forms take the
+  value the run-time form takes (Rule 7.4), and that a float division or remainder by a constant zero
+  at module scope is not supported yet. Handled in this pin move.
+- Pin `c99b151c` (the pin moved from `af54ddad`, 357 compiler commits): proposal 0145 A1 (a module
+  with one `@fragment` entry and no `@vertex` entry is renderable, and the runtime supplies a
+  fullscreen vertex, `src/core/fullscreen-vertex.ts`). `src/lib/fullscreen-vertex.ts` adds that
+  vertex the way `src/runtime/host/draw-manifest.ts` does (the WGSL text after the module's, an
+  entry record in the manifest, the GLSL text as the vertex stage) for `src/lib/hero-shader.ts`,
+  the live shaders and the Playground's GPU program. A bare `declare const size: uniform<vec2>` is a
+  uniform block of one field (`<name>_block_` in GLSL), and a block after the first now takes the
+  page's controls (`size` is the drawing-buffer size). Proposal 0145 A22 (learning-path steps 12 and
+  13 are kernel functions, step 15 shows what the compiler writes underneath): the gallery copy of
+  those steps. Proposal 0163 (a recursive function compiles when it writes its result type, Rule
+  8.4): the recursion row of the TypeScript guide, the `TS8031` page and the dictionary lines that
+  said recursion is refused. Proposals 0162 (function values, Rules 8.17 and 8.18) and 0166 (a
+  base-typed value carries a tag, Rule 8.9): the functions and classes lines of the language
+  reference. The rule readings of the pin (`READ_AGAINST` in `src/lib/design-rules.ts` and
+  `content/guide/ko/rules.json`) were read against the rule text of each changed rule. Eight Korean
+  guide sections are stale against the pinned `AUTHORING.md` and are shown in English until they are
+  translated again.

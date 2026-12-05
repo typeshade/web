@@ -10,6 +10,7 @@
 import type { ModuleDecl, StructDecl } from '../../vendor/shader-dsl/src/core/ir/nodes.ts';
 import type { ShaderType } from '../../vendor/shader-dsl/src/core/ir/types.ts';
 import { wgslLayout, type Reflection } from '../../vendor/shader-dsl/src/core/reflect.ts';
+import { BARE_UNIFORM_SIZE, bareUniformBlockName, isSizeUniform } from '../lib/bare-uniform.ts';
 import {
   isPlotLayout,
   plotUniformValue,
@@ -582,7 +583,7 @@ export class BindingsModel {
     return {
       binding: entry,
       struct: '',
-      size: roundUp(Math.max(size, 4), 16),
+      size: roundUp(Math.max(size, 4), BARE_UNIFORM_SIZE),
       fields,
       bare: fields.length === 1 && fields[0]!.path.length === 0,
     };
@@ -655,9 +656,14 @@ export class BindingsModel {
   private hostField(block: UniformBlock, field: PackedField): boolean {
     return (
       isReserved(field.name, field.type) ||
+      isSizeUniform(field.name, field.type) ||
       (!block.bare && isPlotHostField(block, field)) ||
       (this.plotFont(block) && field.name === 'pixelRatio' && field.type === 'f32')
     );
+  }
+
+  private fillsItself(block: UniformBlock, field: PackedField): boolean {
+    return this.hostField(block, field) && (!block.bare || isSizeUniform(field.name, field.type));
   }
 
   private fieldKey(block: UniformBlock, field: PackedField): string {
@@ -716,7 +722,7 @@ export class BindingsModel {
   private blockLayout(block: UniformBlock): UniformBlockLayout {
     return {
       size: block.size,
-      block: block.struct,
+      block: block.bare ? bareUniformBlockName(block.binding) : block.struct,
       group: block.binding.group,
       binding: block.binding.binding,
       instance: block.binding.name,
@@ -773,7 +779,7 @@ export class BindingsModel {
         plotUniformValue(name, rotation, [center[0]! - span[0]! / 2, center[0]! + span[0]! / 2]);
       if (supplied) return [...supplied];
     }
-    if (!block.bare && this.hostField(block, field)) {
+    if (this.fillsItself(block, field)) {
       const v =
         this.linkedPlotValue(name, block) ??
         reservedValue(name, seconds, width, height, pointer, clock);
@@ -915,7 +921,7 @@ export class BindingsModel {
     for (const block of this.uniforms) {
       const valueOf = (field: PackedField): unknown => {
         let v: number[];
-        if (!block.bare && this.hostField(block, field)) {
+        if (this.fillsItself(block, field)) {
           const r =
             this.plotFont(block) && field.name === 'pixelRatio'
               ? [pixelRatio]
@@ -1118,10 +1124,9 @@ export class BindingsModel {
     const i32 = new Int32Array(bytes.buffer);
     const u32 = new Uint32Array(bytes.buffer);
     for (const field of block.fields) {
-      const numbers =
-        this.hostField(block, field) && !block.bare
-          ? []
-          : this.std140Numbers(field, this.values.get(this.fieldKey(block, field)) ?? []);
+      const numbers = this.fillsItself(block, field)
+        ? []
+        : this.std140Numbers(field, this.values.get(this.fieldKey(block, field)) ?? []);
       const base = field.offset / 4;
       numbers.forEach((n, k) => {
         if (field.shape.scalar === 'i32') i32[base + k] = Math.round(n);
@@ -1386,8 +1391,8 @@ export class BindingsModel {
   }
 
   private fieldControl(block: UniformBlock, field: PackedField): HTMLElement {
-    const row = this.line(block.bare ? '' : field.name);
-    if (!block.bare && this.hostField(block, field)) {
+    const row = this.line(this.fillsItself(block, field) || !block.bare ? field.name : '');
+    if (this.fillsItself(block, field)) {
       row.append(el('span', 'binding-runtime', this.copy.runtime));
       return row;
     }

@@ -754,7 +754,7 @@ export const en = {
         MISSING_DIRECTIVE:
           'A file compiled as TypeShade that has no `"use typeshade"` directive at all.',
         TYPE_MISMATCH:
-          'Two types that do not fit where they meet (an operator, a condition, a declaration, a return or an argument), a read of an optional value (`T | undefined`, `T | null` or `T | null | undefined`) that no test narrowed (Rule 7.10), or a constant the compiler folds that WGSL refuses: a shift amount past 31, a divisor of 0, clamp bounds that cross, an f32 past its range or a builtin call outside its domain, such as `Math.pow(-2., 2.)`.',
+          'Two types that do not fit where they meet (an operator, a condition, a declaration, a return or an argument), a read of an optional value (`T | undefined`, `T | null` or `T | null | undefined`) that no test narrowed (Rule 7.10), or an f32 literal past its range. A shift amount past 31, a divisor of 0, clamp bounds that cross and a builtin call outside its domain compile where they are written in a function and take the value the run-time form takes (Rule 7.4). At module scope, a float division or remainder by a constant zero is not supported yet.',
         UNKNOWN_FN:
           'A call to a function the file neither declares nor imports, or to a builtin the language removed because ECMAScript spells it, such as `arrayLength(xs)`, whose message names `xs.length` (Rule 9.9).',
         CONST_ASSIGN:
@@ -806,7 +806,7 @@ export const en = {
         SYNTAX:
           'A TypeScript parse error in a `"use typeshade"` file, such as an unclosed parenthesis, a missing brace or an unexpected token. The file is not lowered or emitted. The language service shows TypeScript\'s own syntactic diagnostic in its place.',
         RECURSION:
-          'A call cycle: a function that reaches itself, directly or through other functions. WGSL has no call stack, so the compiler refuses the cycle before a target sees it.',
+          'A call cycle through a function that writes no result type. A function that reaches itself, directly or through other functions, compiles when it writes its result type (Rule 8.4). Without the type, the compiler cannot infer it from a cycle and refuses.',
         UNSIZED_ARRAY_LENGTH:
           '`.length` on an `array<T>` with no size that is not in storage: a `uniform<array<T>>`, a local or a parameter. A runtime-sized storage array reads its length from the buffer. Any other array needs an explicit size.',
         MODULE_VAR:
@@ -2000,9 +2000,9 @@ export const en = {
         "What follows: `new` builds a value and not an object with identity, the order of a class's fields is the layout of the bytes the host writes, and resources use explicit bindings, including `declare` declarations. [Types](languageTypes) states the struct surface and [Resources](languageResources) states the declarations.",
       callsH: 'Calls',
       callsP:
-        'WGSL and GLSL ES disallow recursive call graphs. A compiler may inline helpers or emit supported calls. Hardware stack details do not define this language restriction.',
+        'WGSL and GLSL ES disallow recursive call graphs. TypeShade accepts a recursive function anyway: the compiler inlines a cycle whose depth it can prove, and runs any other cycle as a loop over a stack of its own.',
       callsRule:
-        'What follows: recursion is rejected, and a helper is an ordinary function the compiler can follow to its leaves. [Functions](languageFunctions) states what a call may be.',
+        'What follows: a recursive function writes its result type, and a call that needs more stack than the compiler gives it sets the run-time error flag. [Functions](languageFunctions) states what a call may be.',
       loopsH: 'Loops',
       loopsP:
         'Invocations can follow different paths and iteration counts. Divergence may affect throughput. A loop does not synchronize an entire stage; communication needs the synchronization rules of its execution and memory scope.',
@@ -2030,7 +2030,7 @@ export const en = {
         ],
         [
           'Disallows recursive call graphs in WGSL and GLSL ES',
-          'A nonrecursive call graph',
+          'A recursive function that writes its result type; the compiler removes the cycle',
           '[Functions](languageFunctions)',
         ],
         [
@@ -2792,7 +2792,7 @@ export const en = {
         boundaryItems: [
           'An entry point is a top-level function, not a method.',
           'A class with no instance fields can be constructed and can have methods, accessors and static members. Its host value is `{}`, and a result is an instance of the class when the module exports it (Rule 8.21). Reflection includes the internal GPU storage footprint: 4 bytes in std430 and 16 bytes in std140, with no authored field added.',
-          'A derived value can be used where its base class is declared when the compiler proves that the base view is read-only and preserves dispatch. Overrides, receiver writes and observable alias mutation require a concrete type or remain unsupported.',
+          'A derived value can be used where its base class is declared. Where the compiler cannot prove the class of the value, the value carries a tag and a method call is a branch on it. A base-typed value in a binding or in the signature of a stage or a kernel function is refused, since the tag and the subclass fields have no host layout (Rule 8.9).',
           'A getter and a setter each lower to a function of their own, and a class has one constructor, as in TypeScript.',
           '`new` builds a value inside a function body, and a module constant takes an object literal.',
           'Prefer a type alias or an interface when no field needs an initializer.',
@@ -3314,11 +3314,11 @@ export const en = {
           },
           functions: {
             h: 'Functions',
-            p: 'Every function is a function of the module. There are no function values, no environment to close over and no call stack.',
+            p: 'Every function is a function of the module. A function may be held, returned and chosen as a value: the compiler gives it a tag and lowers a call of it to a switch on the tag (Rule 8.17). A function may call itself, and the compiler removes the cycle (Rule 8.4).',
           },
           classes: {
             h: 'Classes',
-            p: 'A class is a struct with functions around it. Dispatch is static, so inheritance, a mixin and a generic are settled while the file is compiled.',
+            p: 'A class is a struct with functions around it. A method call is resolved while the file is compiled where the class of the value is known, and is a branch on a tag where it is not. A mixin and a generic are settled while the file is compiled.',
           },
           controlFlow: {
             h: 'Control flow',
@@ -3428,7 +3428,7 @@ export const en = {
           },
           recursion: {
             name: 'Recursive call',
-            p: 'WGSL has no call stack, and the check reads the call graph.',
+            p: 'WGSL has no call stack, so the compiler runs the cycle as a loop over a stack of its own. The function writes its result type.',
           },
           callStatement: {
             name: 'Call as a statement',
@@ -3468,7 +3468,7 @@ export const en = {
           },
           baseValue: {
             name: 'Derived value in a base position',
-            p: 'The compiler builds the base representation once when it proves read-only access and equivalent method dispatch. Overrides, receiver writes and observable alias mutation remain outside that proof.',
+            p: 'Where the class of the value is not proved, the value holds the fields of the base, the fields of each subclass of the program and a tag. A method call on it is a branch on the tag, and `instanceof` reads the tag (Rule 8.9).',
           },
           abstractRow: {
             name: '`abstract` class',
