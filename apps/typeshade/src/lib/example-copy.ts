@@ -83,7 +83,7 @@ const TILE_COPY: Readonly<Record<string, { readonly source: string; readonly tex
     text: '`ring.advance(dt)` calls `step` on its `Mover` field and passes the changed object by reference.',
   },
   'compute-sync': {
-    source: 'The three synchronisation builtins WGSL has and this surface lacked.',
+    source: 'Three ways for many invocations to wait for each other or to agree on one value.',
     text: 'Three workgroup synchronization operations: compare-exchange, uniform load and texture barrier.',
   },
   'fp64-lane-stripes': {
