@@ -806,7 +806,7 @@ export const en = {
         SYNTAX:
           'A TypeScript parse error in a `"use typeshade"` file, such as an unclosed parenthesis, a missing brace or an unexpected token. The file is not lowered or emitted. The language service shows TypeScript\'s own syntactic diagnostic in its place.',
         RECURSION:
-          'A call cycle: a function that reaches itself, directly or through other functions. WGSL has no call stack, so the compiler refuses the cycle before a target sees it.',
+          'A call cycle through a function that writes no result type. A function that reaches itself, directly or through other functions, compiles when it writes its result type (Rule 8.4). Without the type, the compiler cannot infer it from a cycle and refuses.',
         UNSIZED_ARRAY_LENGTH:
           '`.length` on an `array<T>` with no size that is not in storage: a `uniform<array<T>>`, a local or a parameter. A runtime-sized storage array reads its length from the buffer. Any other array needs an explicit size.',
         MODULE_VAR:
@@ -2000,9 +2000,9 @@ export const en = {
         "What follows: `new` builds a value and not an object with identity, the order of a class's fields is the layout of the bytes the host writes, and resources use explicit bindings, including `declare` declarations. [Types](languageTypes) states the struct surface and [Resources](languageResources) states the declarations.",
       callsH: 'Calls',
       callsP:
-        'WGSL and GLSL ES disallow recursive call graphs. A compiler may inline helpers or emit supported calls. Hardware stack details do not define this language restriction.',
+        'WGSL and GLSL ES disallow recursive call graphs. TypeShade accepts a recursive function anyway: the compiler inlines a cycle whose depth it can prove, and runs any other cycle as a loop over a stack of its own.',
       callsRule:
-        'What follows: recursion is rejected, and a helper is an ordinary function the compiler can follow to its leaves. [Functions](languageFunctions) states what a call may be.',
+        'What follows: a recursive function writes its result type, and a call that needs more stack than the compiler gives it sets the run-time error flag. [Functions](languageFunctions) states what a call may be.',
       loopsH: 'Loops',
       loopsP:
         'Invocations can follow different paths and iteration counts. Divergence may affect throughput. A loop does not synchronize an entire stage; communication needs the synchronization rules of its execution and memory scope.',
@@ -2030,7 +2030,7 @@ export const en = {
         ],
         [
           'Disallows recursive call graphs in WGSL and GLSL ES',
-          'A nonrecursive call graph',
+          'A recursive function that writes its result type; the compiler removes the cycle',
           '[Functions](languageFunctions)',
         ],
         [
@@ -3428,7 +3428,7 @@ export const en = {
           },
           recursion: {
             name: 'Recursive call',
-            p: 'WGSL has no call stack, and the check reads the call graph.',
+            p: 'WGSL has no call stack, so the compiler runs the cycle as a loop over a stack of its own. The function writes its result type.',
           },
           callStatement: {
             name: 'Call as a statement',
