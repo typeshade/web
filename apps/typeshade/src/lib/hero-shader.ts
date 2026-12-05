@@ -13,7 +13,18 @@ import {
   packModule,
 } from '../../vendor/shader-dsl/src/index.ts';
 import type { Control as MirrorControl } from '../../vendor/shader-dsl/examples/_shared.ts';
-import type { Control, ShaderData, ShaderLayout, ShaderPassData } from './shader-runtime.ts';
+import type {
+  Control,
+  ShaderData,
+  ShaderLayout,
+  ShaderPassData,
+  UniformBlockLayout,
+} from './shader-runtime.ts';
+import {
+  FULLSCREEN_VERTEX_NAME,
+  needsFullscreenVertex,
+  withFullscreenVertex,
+} from './fullscreen-vertex.ts';
 import type { ResourceSpec } from './shader-bindings.ts';
 import { isReserved } from './live-shader-compile-contract.ts';
 
@@ -58,6 +69,53 @@ const RESERVED: Readonly<Record<string, MirrorControl>> = {
   mouse: { kind: 'mouse' },
 };
 
+/** Every uniform field the module declares, in binding order: the fields of each struct block,
+ *  and a bare `declare const size: uniform<vec2>` as the one field it is, under its own name. */
+function uniformFieldsOf(
+  module: Parameters<typeof reflect>[0],
+): { readonly name: string; readonly type: string }[] {
+  const r = reflect(module);
+  const bare = bareUniforms(module);
+  return [...r.uniforms.flatMap((u) => u.fields), ...bare.map((b) => b.fields[0]!)];
+}
+
+/** A uniform that is not a struct is a block of one field. GLSL ES 3.00 calls the block
+ *  `<name>_block_` and the field `_value_`, and std140 pads a scalar or a vector to 16 bytes.
+ *  Only a 32-bit scalar or vector is laid out here; any other bare uniform stops the build. */
+function bareUniforms(module: Parameters<typeof reflect>[0]): (UniformBlockLayout & {
+  readonly fields: readonly {
+    readonly name: string;
+    readonly type: string;
+    readonly offset: number;
+  }[];
+})[] {
+  const r = reflect(module);
+  const pack = packModule(module);
+  const out = [];
+  for (const group of r.bindGroups) {
+    for (const e of group.entries) {
+      if (e.resourceKind !== 'uniform-buffer' || e.structName !== undefined) continue;
+      const bound = pack.bindings.find((b) => b.name === e.name);
+      const layout = bound?.layout;
+      if (!bound || !layout || (layout.kind !== 'scalar' && layout.kind !== 'vector'))
+        throw new Error(`[hero-shader] the bare uniform '${e.name}' has no layout it can pack`);
+      if (layout.type === 'f64')
+        throw new Error(
+          `[hero-shader] the bare uniform '${e.name}' is an f64, which it cannot pack`,
+        );
+      out.push({
+        size: 16,
+        block: `${e.emittedGlsl ?? e.name}_block_`,
+        group: group.group,
+        binding: e.binding,
+        instance: e.name,
+        fields: [{ name: e.name, type: bound.type, offset: 0 }],
+      });
+    }
+  }
+  return out;
+}
+
 const IDENTITY4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 /** An f64 as its two f32 words, the way the host packs one (splitF64 in shader-runtime.ts). */
 const f64Words = (x: number): number[] => [Math.fround(x), Math.fround(x - Math.fround(x))];
@@ -101,7 +159,7 @@ function shadeControls(
 ): Record<string, MirrorControl> {
   const twin = twinOf ? examples.find((e) => e.id === twinOf) : undefined;
   const out: Record<string, MirrorControl> = {};
-  for (const field of reflect(module).uniforms[0]?.fields ?? []) {
+  for (const field of uniformFieldsOf(module)) {
     // The frame count and its step are the runtime's own (see heroShader).
     if (
       isReserved(field.name, field.type) &&
@@ -112,6 +170,7 @@ function shadeControls(
     const control =
       twin?.controls?.[field.name] ??
       RESERVED[field.name] ??
+      (field.name === 'size' && field.type === 'vec2<f32>' ? RESERVED.resolution : undefined) ??
       (own ? ({ kind: 'const', value: own } as const) : undefined);
     if (!control) {
       throw new Error(
@@ -180,15 +239,28 @@ function layoutOf(
 ): ShaderLayout {
   const r = reflect(module);
   const group = r.bindGroups[0];
-  const uniformEntry = group?.entries.find((e) => e.resourceKind === 'uniform-buffer');
-  const block = r.uniforms[0];
   // A module may bind nothing at all: a `.shade.ts` example that draws from `vertex_index`
   // and constants has no uniform block, and the runtime already reads `size: 0` as "no
-  // buffer, no bind group". A uniform binding whose block the reflection does not carry is
-  // the broken half of the pair, and still stops the build.
-  if (Boolean(uniformEntry) !== Boolean(block)) {
-    throw new Error(`[hero-shader] '${id}' binds a uniform the reflection has no block for`);
-  }
+  // buffer, no bind group". A uniform binding that is neither a struct the reflection carries
+  // nor a bare scalar or vector is the broken half of the pair, and still stops the build.
+  const bare = bareUniforms(module);
+  const blocks: UniformBlockLayout[] = (group?.entries ?? [])
+    .filter((e) => e.resourceKind === 'uniform-buffer')
+    .map((e) => {
+      if (e.structName === undefined) return bare.find((b) => b.instance === e.name)!;
+      const struct = r.uniforms.find((u) => u.name === e.structName);
+      if (!struct)
+        throw new Error(`[hero-shader] '${id}' binds a uniform the reflection has no block for`);
+      return {
+        size: struct.size,
+        block: struct.name,
+        group: e.group,
+        binding: e.binding,
+        instance: e.name,
+        fields: struct.fields.map((f) => ({ name: f.name, type: f.type, offset: f.offset })),
+      };
+    });
+  const [first, ...later] = blocks;
 
   // A texture named like a pass reads that pass's output (compiler change 0026), and the
   // sampler it is read through is supplied beside it: linear, clamped to the edge.
@@ -239,15 +311,16 @@ function layoutOf(
   };
 
   return {
-    size: block?.size ?? 0,
-    block: block?.name ?? '',
-    group: uniformEntry?.group ?? 0,
-    binding: uniformEntry?.binding ?? 0,
-    fields: (block?.fields ?? []).map((f) => ({ name: f.name, type: f.type, offset: f.offset })),
-    vertexEntry: entry('vertex'),
+    size: first?.size ?? 0,
+    block: first?.block ?? '',
+    group: first?.group ?? 0,
+    binding: first?.binding ?? 0,
+    fields: first?.fields ?? [],
+    vertexEntry: needsFullscreenVertex(r.entries) ? FULLSCREEN_VERTEX_NAME : entry('vertex'),
     fragmentEntry: entry('fragment'),
     textures,
     ...(resources.length > 0 ? { resources } : {}),
+    ...(later.length > 0 ? { moreBlocks: later } : {}),
   };
 }
 
@@ -255,12 +328,24 @@ function layoutOf(
  *  them: the frame count and the seconds since the frame before. */
 function clockControls(module: Parameters<typeof reflect>[0]): Record<string, Control> {
   const out: Record<string, Control> = {};
-  for (const field of reflect(module).uniforms[0]?.fields ?? []) {
+  for (const field of uniformFieldsOf(module)) {
     if (!isReserved(field.name, field.type)) continue;
     if (field.name === 'frame') out[field.name] = { kind: 'frame' };
     if (field.name === 'timeDelta') out[field.name] = { kind: 'timeDelta' };
   }
   return out;
+}
+
+/** The module as the runtime draws it: both WGSL entries, the manifest and both GLSL stages. A
+ *  module with a fragment entry and no vertex entry gets the runtime's fullscreen vertex. */
+function programOf(
+  module: Parameters<typeof reflect>[0],
+): Pick<ShaderData, 'wgsl' | 'manifest' | 'vertex' | 'fragment'> {
+  const own = { wgsl: emitModule(module), manifest: packModule(module) };
+  const fragment = emitGlslModule(module, 'fragment');
+  if (needsFullscreenVertex(reflect(module).entries))
+    return { ...withFullscreenVertex(own), fragment };
+  return { ...own, vertex: emitGlslModule(module, 'vertex'), fragment };
 }
 
 /** Emit one `.shade.ts` example as the runtime's payload: both targets plus the reflected
@@ -291,10 +376,7 @@ export function heroShader(id: string): ShaderData {
       id: `${id}.${p.name}`,
       name: p.name,
       title: p.name,
-      wgsl: emitModule(module),
-      manifest: packModule(module),
-      vertex: emitGlslModule(module, 'vertex'),
-      fragment: emitGlslModule(module, 'fragment'),
+      ...programOf(module),
       layout: layoutOf(`${id}.${p.name}`, module, passNames),
       controls: passControls,
     };
@@ -303,10 +385,7 @@ export function heroShader(id: string): ShaderData {
   return {
     id: ex.id,
     title: ex.title,
-    wgsl: emitModule(ex.module),
-    manifest: packModule(ex.module),
-    vertex: emitGlslModule(ex.module, 'vertex'),
-    fragment: emitGlslModule(ex.module, 'fragment'),
+    ...programOf(ex.module),
     layout: layoutOf(id, ex.module, passNames),
     controls,
     ...(passes.length > 0 ? { passes } : {}),

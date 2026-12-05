@@ -1,7 +1,7 @@
 ---
 entry: function/exp2
 sources: what-it-computes 6f7e752f40d0, in-typeshade f4ea5b9147be
-rules: 12.7 iXQpYuUL2-fyBPHQMwSEWitbZwfgOKT4IScOyZOLfIc=
+rules: 12.7 l9qfmXDjsUXpq8QU3eVRpxv1RYs8CEzcuX7AFvwdP6Q=
 ---
 
 ## exp2가 계산하는 값 {#what-it-computes}

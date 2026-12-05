@@ -103,17 +103,11 @@ test('a proven read-only derived value can supply the base representation', () =
   expect(result.eval('answer')).toBe(0.5);
 });
 
-test('a derived override keeps the unsupported base-dispatch diagnostic', () => {
-  const source =
-    '"use typeshade";\nclass Material { response(): f32 { return 0.5; } }\nclass LeafMaterial extends Material { response(): f32 { return 1.0; } }\nfunction response(material: Material): f32 { return material.response(); }\nexport function answer(): f32 { return response(new LeafMaterial()); }';
-  const result = compile(source);
-  const service = createTypeshadeLanguageService();
-  service.openDocument('file:///override.shade.ts', source);
-  expect(result.diagnostics.some((d) => d.code === 'TS8003')).toBe(true);
-  expect(service.getDiagnostics('file:///override.shade.ts').some((d) => d.code === 'TS8003')).toBe(
-    true,
+test('a derived override is dispatched on the tag of the value (Rule 8.9)', () => {
+  const result = checked(
+    'class Material { response(): f32 { return 0.5; } }\nclass LeafMaterial extends Material { response(): f32 { return 1.0; } }\nfunction response(material: Material): f32 { return material.response(); }\nexport function answer(): f32 { return response(new LeafMaterial()); }',
   );
-  expect(result.wgsl).toBeUndefined();
+  expect(result.eval('answer')).toBe(1);
 });
 
 test('function parameters, locals and closures shadow module values', () => {

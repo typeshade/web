@@ -3,6 +3,7 @@
 // gzipped) stays out of a page until a reader edits something. Every instance on a page
 // awaits the same import, so the chunk is fetched once however many canvases are on it.
 
+import { needsFullscreenVertex, withFullscreenVertex } from '../lib/fullscreen-vertex.ts';
 import { projectOptions, type LiveProject } from '../lib/live-shader-project.ts';
 import { compile, reflect, packModule } from '../../vendor/shader-dsl/src/index.ts';
 import {
@@ -137,12 +138,15 @@ export function compileLive(
   const uncontrolled = layout.fields.filter(
     (f) => !isReserved(f.name) && !isPlotHostField(layout, f) && !isControllable(f.type),
   );
+  const supplied = needsFullscreenVertex(reflect(result.module).entries)
+    ? withFullscreenVertex({ wgsl: result.wgsl, manifest: packModule(result.module) })
+    : null;
   const data: ShaderData = {
     id,
     title,
-    wgsl: result.wgsl,
-    manifest: packModule(result.module),
-    vertex: result.glsl.vertex,
+    wgsl: supplied?.wgsl ?? result.wgsl,
+    manifest: supplied?.manifest ?? packModule(result.module),
+    vertex: supplied?.vertex ?? result.glsl.vertex,
     fragment: result.glsl.fragment,
     layout,
     controls: {},
