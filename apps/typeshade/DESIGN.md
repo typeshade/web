@@ -959,9 +959,12 @@ The same program supplies both GPU backends and its captured fallback image.
 ## Documentation navigation
 
 Show the current page and its parent topic at the top of the sidebar. Function pages also
-show a short set of related functions. Put the six site-wide groups below this context,
-closed by default. Native disclosures reveal their hierarchy and keep navigation usable
-without JavaScript. Desktop and the mobile documentation drawer use the same data.
+show a short set of related functions. Put the eight site-wide groups below this context,
+all open. The tree is a plain list of links with no disclosure controls, so every destination
+is one scroll away and every page can reach any link; `scripts/check-docs-navigation.ts` fails
+the build on a `details` or `summary` in it. Every row is a 40px row and the rows sit 42px
+apart, group titles and branch titles included. Desktop and the mobile documentation drawer
+use the same data.
 Changing this menu must preserve the article measure, grid, destinations, and pager order.
 
 ## Live examples
