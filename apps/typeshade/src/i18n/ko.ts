@@ -1379,7 +1379,7 @@ export const ko: Copy = {
     hero: '웹을 위한 셰이더 언어',
     lede: `TypeShade를 사용하면 TypeScript 문법으로 셰이더를 작성할 수 있습니다. 코드를 WebGPU용 WGSL 또는 WebGL2용 ${glsl}으로 컴파일하고 애플리케이션에서 사용하세요.`,
     playground: '온라인에서 실행',
-    quickStart: '빠른 시작',
+    quickStart: '시작하기',
     why: '왜 TypeShade인가요?',
     source: '소스 언어',
     language: {

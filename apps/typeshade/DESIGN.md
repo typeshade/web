@@ -749,7 +749,7 @@ per `html lang`, so a Korean page is searched in Korean. The magnifier in the he
 dialog that loads the index on its first open, and Pagefind's UI is dressed in the site's
 tokens through the CSS variables its stylesheet reads.
 
-Navigation uses short destination names such as Docs, Getting Started and Quick Start. Korean names the last two 시작하기 and 빠른 시작, the names its prose already uses for the links, so the sidebar, the title and the front-page button agree.
+Navigation uses short destination names such as Docs, Getting Started and Quick Start. Korean names the last two 시작하기 and 빠른 시작, the names its prose already uses for the links, so the sidebar, the title and the h1 agree. The front-page button translates its own English, "Get started", as 시작하기.
 Page descriptions explain the content; menu labels name the destination.
 
 The header is the one every library site has: the name on the left; Docs, Playground,
