@@ -58,18 +58,7 @@ const REQUIRED_IN_SITE_JOB = [
  *  a known gap with its reason. The list may only shrink: wiring one makes its entry stale, and
  *  the test below fails until the entry goes. A new gap fails the test until it is wired or
  *  listed here on purpose. */
-const NOT_WIRED_YET = {
-  'apps/typeshade': {
-    'check:benchmarks': 'not run since the move into typeshade/web; to be wired',
-    'check:mnist': 'not run since the move into typeshade/web; to be wired',
-    'check:standalone-learning': 'not run since the move into typeshade/web; to be wired',
-    'check:glsl-precision': 'not run since the move into typeshade/web; to be wired',
-    'check:docs-navigation': 'not run since the move into typeshade/web; to be wired',
-    'check:operation-models': 'not run since the move into typeshade/web; to be wired',
-    'check:operation-lessons': 'not run since the move into typeshade/web; to be wired',
-    'qa:links': 'not run since the move into typeshade/web; to be wired',
-  },
-};
+const NOT_WIRED_YET = {};
 
 /** The check scripts a legacy workflow of `app` runs: `bun run x` / `pnpm x` / `npm run x` with a
  *  check: or qa: name, and `node|bun scripts/check-*.{mjs,ts}`. Each comes back as the package
@@ -138,4 +127,16 @@ test('the reader of a job finds a job that is there, and stops at the next one',
   assert.ok(site.includes('matrix'));
   assert.ok(!site.includes('\n  scope:'));
   assert.throws(() => jobText('.github/workflows/ci.yml', 'no-such-job'), /no job/);
+});
+
+test('TypeShade browser gate reports always and reads the browser matrix, not the links job', () => {
+  const ci = '.github/workflows/ci.yml';
+  const gate = jobText(ci, 'typeshade-browser-gate');
+  assert.ok(gate.includes('name: TypeShade browser gate'));
+  assert.ok(gate.includes('if: always()'));
+  assert.ok(gate.includes('needs: [scope, typeshade-browser]'));
+  assert.ok(!gate.includes('typeshade-links'));
+  const browser = jobText(ci, 'typeshade-browser');
+  assert.ok(!browser.includes('links'), 'the links check must stay out of the gated matrix');
+  assert.ok(jobText(ci, 'typeshade-links').includes('qa:links'));
 });

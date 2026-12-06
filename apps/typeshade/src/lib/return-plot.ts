@@ -34,7 +34,8 @@ export function isImageLike(value: unknown): boolean {
 
 /** Which numbers of a returned value the frame plots, when the run drew nothing itself.
  *  - A typed array, or an array of numbers: one series. When the call's first two arguments are
- *    numbers whose product is its length, that series is an image of that width and height.
+ *    numbers whose product is its length, that series is an image of that width and height; a
+ *    first argument alone, whose square is its length, makes a square image.
  *  - A number: one series of one bar.
  *  - An object: every typed array and array of numbers in it, to two levels, one series each;
  *    where it holds none, its numbers together as one series.
@@ -44,9 +45,14 @@ export function plotSeriesOf(result: unknown, args: readonly unknown[] = []): Re
   const direct = numbersOf(result);
   if (direct) {
     const [a, b] = args;
+    const side = typeof b === 'number' ? b : a;
     const sized =
-      typeof a === 'number' && typeof b === 'number' && a >= 2 && b >= 2 && a * b === direct.length;
-    return [{ label: 'result', values: direct, ...(sized ? { width: a, height: b } : {}) }];
+      typeof a === 'number' &&
+      typeof side === 'number' &&
+      a >= 2 &&
+      side >= 2 &&
+      a * side === direct.length;
+    return [{ label: 'result', values: direct, ...(sized ? { width: a, height: side } : {}) }];
   }
   if (typeof result === 'number')
     return Number.isFinite(result) ? [{ label: 'result', values: [result] }] : [];

@@ -43,12 +43,16 @@ const TILE_COPY: Readonly<Record<string, { readonly source: string; readonly tex
     source: 'Step 13 of the learning path.',
     text: 'A 2D `@compute([8, 8])` entry averages each pixel of an image with its eight neighbours.',
   },
-  'parallel-sum': {
+  'sum-array': {
     source: 'Step 14 of the learning path.',
+    text: 'A function that takes an array and returns a number is a kernel function: its `for` loop runs on the GPU and the host awaits the sum.',
+  },
+  'parallel-sum': {
+    source: 'Step 15 of the learning path.',
     text: 'One workgroup adds up an array, halving its partial sums in `workgroup` memory with `workgroupBarrier()`.',
   },
   histogram: {
-    source: 'Step 15 of the learning path.',
+    source: 'Step 16 of the learning path.',
     text: 'Many invocations count into shared bins with `atomicAdd`, so no count is lost.',
   },
   'ray-tracer': {

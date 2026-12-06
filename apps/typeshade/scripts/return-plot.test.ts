@@ -28,6 +28,13 @@ describe('which values a host run returns are plotted when the run draws nothing
     expect(plotSeriesOf(new Float32Array(100), [100])[0]?.width).toBeUndefined();
   });
 
+  test('one numeric argument whose square is the length makes a square image', () => {
+    const [series] = plotSeriesOf(new Float32Array(1024), [32]);
+    expect([series?.width, series?.height]).toEqual([32, 32]);
+    expect(plotSeriesOf(new Float32Array(1000), [32])[0]?.width).toBeUndefined();
+    expect(plotSeriesOf(new Float32Array(1), [1])[0]?.width).toBeUndefined();
+  });
+
   test('an object gives each typed array in it, to two levels, and not its scalars', () => {
     const result = {
       values: new Float32Array(3),

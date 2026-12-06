@@ -742,12 +742,12 @@ const SPECS: Record<LoweringSectionKey, readonly RowSpec[]> = {
     {
       id: 'numberType',
       ts: 'export function twice(x: number): number {\n  return x * 2\n}',
-      refused: true,
+      pick: ['twice'],
     },
     {
       id: 'booleanType',
       ts: 'export function on(x: boolean): f32 {\n  return x ? 1. : 0.\n}',
-      refused: true,
+      pick: ['on'],
     },
     {
       id: 'integerLiteral',
