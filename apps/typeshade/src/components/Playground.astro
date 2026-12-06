@@ -347,7 +347,7 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
   /* A file drawn as a pass before the main file (compiler change 0026): its tab names the pass,
      and the small toggle beside it says whether it is one. */
   .file-tabs :global(.file-pass) { color: var(--color-accent); }
-  .file-tabs :global(.file-pass-toggle) { flex: none; border: 1px solid var(--color-line-2); border-radius: 3px; padding: 0 4px; background: none; color: var(--color-text-3); font: 500 .625rem/1.5 var(--font-sans); cursor: pointer; }
+  .file-tabs :global(.file-pass-toggle) { flex: none; border: 1px solid var(--color-line-2); border-radius: 3px; padding: 0 4px; background: none; color: var(--color-text-3); font: 500 .75rem/1.5 var(--font-sans); cursor: pointer; }
   .file-tabs :global(.file-pass-toggle[aria-pressed='true']) { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-ground); }
   .file-tabs :global(.file-pass-toggle:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 1px; }
   .file-tabs :global(.file-errors) { color: var(--color-diag); }
@@ -430,7 +430,19 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
      they do not, the controls take a row under the tabs instead of cutting a tab label in
      half. The tablist's basis is what decides which of the two happens. */
   .result-head { flex-wrap: wrap; gap: 8px; }
-  .result-head .output-tabs { flex: 1 1 21rem; overflow-x: auto; scrollbar-width: none; }
+  .result-head .output-tabs {
+    flex: 1 1 21rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* A shadow on the side where tabs run off the strip, so a clipped tab reads as scrollable. The
+       first two layers are the pane's own colour and scroll with the content, which covers the
+       shadow once that end is reached. */
+    background:
+      linear-gradient(to right, var(--color-surface-2) 30%, transparent) 0 0 / 2rem 100% no-repeat local,
+      linear-gradient(to left, var(--color-surface-2) 30%, transparent) 100% 0 / 2rem 100% no-repeat local,
+      linear-gradient(to right, color-mix(in srgb, var(--color-text-1) 16%, transparent), transparent) 0 0 / 0.75rem 100% no-repeat scroll,
+      linear-gradient(to left, color-mix(in srgb, var(--color-text-1) 16%, transparent), transparent) 100% 0 / 0.75rem 100% no-repeat scroll;
+  }
   .result-head .output-tabs::-webkit-scrollbar { display: none; }
   .result-head > [data-meta] { margin-inline-start: auto; }
   .pane-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; color: var(--color-text-2); font-size: .75rem; font-weight: 500; background: var(--color-surface-2); }
