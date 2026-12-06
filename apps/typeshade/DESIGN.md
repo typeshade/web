@@ -7,7 +7,8 @@ colors:
   primary-active: "#0958d9"
   primary-bg: "#e6f4ff"
   primary-border: "#91caff"
-  primary-text-hover: "#69b1ff"
+  primary-text-hover: "#003eb3"
+  accent: "#0958d9"
   ground: "#ffffff"
   container: "#ffffff"
   elevated: "#ffffff"
@@ -18,7 +19,7 @@ colors:
   line-2: "#d9d9d9"
   text-1: "rgb(0 0 0 / 0.88)"
   text-2: "rgb(0 0 0 / 0.65)"
-  text-3: "rgb(0 0 0 / 0.45)"
+  text-3: "rgb(0 0 0 / 0.58)"
   text-4: "rgb(0 0 0 / 0.25)"
   diagnostic: "#ff4d4f"
   selection: "#bae0ff"
@@ -286,13 +287,16 @@ only for a page that shows a formula.
   surfaces to the same values because Expressive Code parses them and cannot parse a `var()`.
 - One accent, Ant's blue. It fills the page's primary button, marks the current item in the
   sidebar and the outline, underlines the active tab on the showcase card, colours a link, a
-  focus ring and a slider, and nothing else. A red carries diagnostics and the "not supported"
+  focus ring and a slider, and nothing else. A fill is `#1677ff`; text and rails use Ant's
+  darker `#0958d9` (`--color-accent`), because `#1677ff` reads 3.7:1 on white, under the 4.5:1
+  a link needs. A red carries diagnostics and the "not supported"
   badge. There are no colour gradients, no glows and no coloured card borders; the colour on a
   page comes from the shaders.
 - Text is four alphas over the container: 0.88 for body and headings, 0.65 for secondary
-  prose, every caption and every note, 0.45 for a chevron, a list marker, a placeholder and a
-  disabled affordance, 0.25 for a heading's permalink at rest. A sentence never sits at 0.45:
-  it reads 3.2:1 on white, under the 4.5:1 body text needs.
+  prose and notes, 0.58 in light and 0.52 in dark for a caption, a chevron, a list marker and a
+  placeholder, 0.25 for a disabled affordance. A sentence never sits below 0.58 in light:
+  0.45 reads 3.2:1 on white, under the 4.5:1 body text needs. A heading's permalink is the
+  caption alpha: it is a link, so it takes the same floor.
 - Lines are two greys: the hairline `#f0f0f0` that separates a card from its cover, a row from
   the next row and the header from the page, and the heavier `#d9d9d9` that draws a control's
   own border.

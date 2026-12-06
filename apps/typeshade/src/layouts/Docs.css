@@ -151,6 +151,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-block-size: 24px;
   color: var(--color-accent);
   text-decoration: none;
   transition: color var(--motion);
