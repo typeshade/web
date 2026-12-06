@@ -89,10 +89,13 @@
    convention for linking to one part of a page. Selectors carry the .doc prefix so this beats
    .doc a's own color and underline on specificity, not just source order. */
 .doc .header-anchor {
-  margin-inline-start: 8px;
+  display: inline-block;
+  min-inline-size: 24px;
+  margin-inline-start: 4px;
+  text-align: center;
   font-weight: 400;
   font-size: 0.8em;
-  color: var(--color-text-4);
+  color: var(--color-text-3);
   text-decoration: none;
   opacity: 0;
   transition: opacity var(--motion);
@@ -106,11 +109,17 @@
   text-decoration: none;
 }
 /* No hover to reveal it on a touch device, so it stays on screen there. Muted and without the
-   underline, it reads as a quiet trailing mark on the heading itself. */
+   underline, it reads as a quiet trailing mark on the heading itself. Its colour is the
+   caption alpha, so it clears 4.5:1 without an opacity on top. */
 @media (hover: none) {
   .doc .header-anchor {
-    opacity: 0.55;
+    opacity: 1;
   }
+}
+/* A link that is the only element in its line or item is a pointer target of its own. Its hit
+   area grows to 24px (WCAG 2.5.8) by padding, which moves no line. */
+.doc :is(li, dd, p) > a:only-child {
+  padding-block: 3px;
 }
 
 .doc section {
