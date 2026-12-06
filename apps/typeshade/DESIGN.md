@@ -33,7 +33,7 @@ colors:
   dark-primary-hover: "#3c89e8"
   dark-primary-active: "#1554ad"
   dark-primary-bg: "#111a2c"
-  dark-accent: "#3c89e8"
+  dark-accent: "#4d94f0"
   dark-diagnostic: "#e87d7f"
   dark-text-1: "rgb(255 255 255 / 0.85)"
 typography:
@@ -251,8 +251,9 @@ and ensures built home, playground and API routes exclude unrelated CSS.
 - Document headings use -0.02em tracking on h1 and -0.01em on h2. The home headline
   uses -0.055em, relaxed to -0.045em in Korean. Korean prose keeps a 1.8 line height
   with `word-break: keep-all`.
-- Running text in a document stops at 700px. Its longest line on the introduction is 99
-  characters of English at 16px and 73 of Korean. The measure was 620px until the shell grew
+- Running text in a document stops at 640px. On the introduction the average line is 67
+  characters of English at 16px and one line in ten is longer than 82; at 700px those were 78
+  and 88. The measure was 620px until the shell grew
   to 1600px, when a page with 300px of grey on each side of a 1920 screen read as cramped. The
   column around the text is wider: 676px at a 1280 viewport, 836px at 1440 and 996px from
   1600, where the shell's cap holds it. Home section headings stop at 18ch, their introductions
@@ -313,9 +314,10 @@ only for a page that shows a formula.
   `#e6e6e6` above that.
 - Hover and press are fills, not colour changes: 0.02, 0.04 and 0.06 black over the container.
 - Dark is Ant's dark algorithm: `#141414` ground, `#1f1f1f` elevated, `#303030` and `#424242`
-  lines, primary `#1668dc`. The link and rail blue is lifted one step to `#3c89e8`, because
-  Ant's dark primary does not clear 4.5:1 on the `#141414` ground; the solid fill keeps
-  `#1668dc`. The same tokens are written twice, under `[data-theme='dark']` and under the
+  lines, primary `#1668dc`. The link and rail blue is `#4d94f0`, because Ant's dark primary
+  does not clear 4.5:1 on the `#141414` ground and its `#3c89e8` step does not clear it on the
+  `#262626` fill of an inline-code chip inside a link (4.3:1; `#4d94f0` gives 4.8:1); the solid
+  fill keeps `#1668dc`. The same tokens are written twice, under `[data-theme='dark']` and under the
   media query, since plain CSS cannot share a block between the two selectors.
 
 **The Single Blue Rule.** The page has one blue and one red. A new state finds its colour in
@@ -367,7 +369,7 @@ element is fully round except the two-axis pad's dot.
   the examples gallery and the Playground all take that measure, so every page has one left
   edge and one right edge. Under 1600 the shell is the viewport, held off it by the gutter
   alone: 16px, 24px from 40rem. Above it the shell is centred and the margin grows: 160px at
-  1920, 480px at 2560. Two measures work inside that shell. Running text stops at 700px. A
+  1920, 480px at 2560. Two measures work inside that shell. Running text stops at 640px. A
   block that shows one thing stops at the wide measure, 1040px: a figure, a
   pair of figures, a table, the builtin table, a code frame the document itself carries, and
   a code comparison. A grid of cards takes the whole column and adapts its column count
@@ -407,7 +409,7 @@ element is fully round except the two-axis pad's dot.
 
 **The Container Rule.** Every page is laid out in the same 1600px shell: edge to edge behind
 the gutter under that width, centred above it on the same white field. Running text is laid
-out in the 700px measure and a figure, a table or a code frame in the 1040px one. A grid of
+out in the 640px measure and a figure, a table or a code frame in the 1040px one. A grid of
 cards takes the column. A third measure needs a reason.
 
 ## Components
@@ -440,10 +442,12 @@ cards takes the column. A third measure needs a reason.
   frames do, on a surface-2 fill with a line-2 border and a 4px radius. Small internal padding
   separates the text from its frame. Wrapped calls repeat the decoration on each line. Long
   identifiers wrap within the reading column. Both themes use the shared tokens.
-  Every span gets the tokens of a code frame: the same GitHub themes, the same TypeShade
-  grammar and the same 5.5:1 colour floor, so a word has one colour in a sentence and in a
-  frame. `src/middleware.ts` applies this to the finished page (`src/lib/highlight-html.mjs`),
-  so a component only writes `<code>`. A command, a path, a module specifier, a file name, a
+  Inline code is one colour: the text colour of the sentence around it, or a link's own colour
+  inside a link. It uses the 14px meta size, so a chip is the same size in a
+  paragraph, a table cell and a note. A code frame keeps the full token colours; a sentence with
+  a dozen identifiers would otherwise read as a row of buttons. `src/middleware.ts` still marks
+  each span with `ts-inline-code` (`src/lib/highlight-html.mjs`), so a component only writes
+  `<code>`, and `layouts/Prose.css` drops the token colours from those spans. A command, a path, a module specifier, a file name, a
   URL, a flag and a sentence keep the plain code face (`isInlineSourceCode`).
 
   A name of the language in plain text is code as well, so a sentence needs no backticks for it.

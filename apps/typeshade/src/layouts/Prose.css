@@ -54,10 +54,17 @@
   border: 1px solid var(--color-line-2);
   border-radius: var(--radius-sm);
   background: var(--color-surface-2);
+  font-size: var(--text-meta);
   font-weight: 400;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   overflow-wrap: anywhere;
+}
+/* A chip is one colour: the sentence's own, or the link's inside a link. A code frame keeps its
+   token colours. The selector is as specific as the dark-scheme rule it overrides in
+   code-highlight.css, plus the element, so it wins in both themes. */
+.doc :is(p, li, td, th, dt, dd, figcaption, summary) code.ts-inline-code span {
+  color: inherit;
 }
 
 .doc h1 {
@@ -94,7 +101,8 @@
   margin-inline-start: 4px;
   text-align: center;
   font-weight: 400;
-  font-size: 0.8em;
+  font-size: 1rem;
+  line-height: 1.5;
   color: var(--color-text-3);
   text-decoration: none;
   opacity: 0;

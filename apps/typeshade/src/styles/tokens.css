@@ -68,9 +68,9 @@
   /* What holds the page off the screen under the cap below, where the shell is the whole
      viewport. It is as small as a focus ring and a code frame's border can sit in. */
   --gutter-x: 16px;
-  /* The reading measure: running text in a document column stops here. Its longest line on
-     the introduction is 99 characters of English at 16px and 73 of Korean. */
-  --content: min(700px, 100vw - 2 * var(--gutter-x));
+  /* The reading measure: running text in a document column stops here. On the introduction
+     the average line is 67 characters of English at 16px. */
+  --content: min(640px, 100vw - 2 * var(--gutter-x));
   /* The wider measure the site map and the docs' figures use. */
   --wide: min(1040px, 100vw - 2 * var(--gutter-x));
   /* The shell's measure. The header, the footer, the front page, the documentation grid and
@@ -142,7 +142,7 @@
   --color-text-2: rgb(255 255 255 / 0.65);
   --color-text-3: rgb(255 255 255 / 0.52);
   --color-text-4: rgb(255 255 255 / 0.25);
-  --color-accent: #3c89e8;
+  --color-accent: #4d94f0;
   --color-diag: #e87d7f;
   --color-primary: #1668dc;
   --color-primary-hover: #3c89e8;
@@ -178,7 +178,7 @@
     --color-text-2: rgb(255 255 255 / 0.65);
     --color-text-3: rgb(255 255 255 / 0.52);
     --color-text-4: rgb(255 255 255 / 0.25);
-    --color-accent: #3c89e8;
+    --color-accent: #4d94f0;
     --color-diag: #e87d7f;
     --color-primary: #1668dc;
     --color-primary-hover: #3c89e8;
