@@ -42,7 +42,7 @@ typography:
     fontSize: "clamp(2.5rem, 5.4vw, 5rem)"
     fontWeight: 600
     lineHeight: 1.08
-    letterSpacing: "-0.055em"
+    letterSpacing: "-0.03em"
   h1:
     fontSize: "2.375rem"
     fontWeight: 600
@@ -249,7 +249,8 @@ and ensures built home, playground and API routes exclude unrelated CSS.
 - Weight is 400 or 600. 500 appears in code (the mono face's second weight) and in the
   phone panel's links. Korean pushes a 500 label to 600, because Plex Sans KR ships two weights.
 - Document headings use -0.02em tracking on h1 and -0.01em on h2. The home headline
-  uses -0.055em, relaxed to -0.045em in Korean. Korean prose keeps a 1.8 line height
+  uses -0.03em, and -0.02em in Korean, where a syllable block is already dense; at the old
+  -0.055em the letters of "shader language" touched. Korean prose keeps a 1.8 line height
   with `word-break: keep-all`.
 - Running text in a document stops at 640px. On the introduction the average line is 67
   characters of English at 16px and one line in ten is longer than 82; at 700px those were 78
@@ -650,6 +651,8 @@ why lives on its own page.
 - `/`: an editorial home at a 1280px measure. `HomeIntro` owns the headline and action
   layout; `HomeSection` gives each topic the same heading/content columns, spacing and
   separators. The hero introduces the language with two actions and a link to its rationale.
+  Three build-time stills of examples (kaleidoscope, plasma, tunnel) sit directly under it, one
+  on a phone, so the first screen shows compiler output before a sentence of explanation.
   A compact strip names the authoring language and output targets. Three language concepts
   lead into a native disclosure containing the complete source and generated-code tabs.
   Verification uses small build-time stills, followed by three example previews and the
