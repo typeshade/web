@@ -24,11 +24,13 @@ const { locale } = Astro.props;
 const t = copyFor(locale);
 const f = t.front;
 const tileTitles = checkedShade('title', t.examples.shade.titles);
-const tiles = (['domain-warp-twin', 'ocean-twin', 'julia-twin'] as const).map((id) => {
+const still = (id: string) => {
   if (!(SHADE_STILL_EXAMPLES as readonly string[]).includes(id))
     throw new Error(`[front] tile '${id}' has no still`);
   return { id, title: tileTitles[id]!, href: localePath(locale, examplePath(id)) };
-});
+};
+const heroStills = ['kaleidoscope-twin', 'plasma-twin', 'tunnel-twin'].map(still);
+const tiles = ['domain-warp-twin', 'ocean-twin', 'julia-twin'].map(still);
 const quickStart = localePath(locale, links.quickStart.href);
 const codePanels = [
   { id: 'source', label: f.targets.source, code: useTypeshadeSample, lang: 'ts' },
@@ -56,6 +58,25 @@ const textLink =
         <span aria-hidden="true">→</span>
       </a>
     </HomeIntro>
+
+    <ul class="front-stills grid gap-5 pbe-12 sm:grid-cols-3 lg:pbe-16" aria-label={f.gallery.h}>
+      {heroStills.map((tile, index) => (
+        <li class:list={['min-inline-0', { 'max-sm:hidden': index > 0 }]}>
+          <a href={tile.href} class="block">
+            <img
+              class="aspect-[2/1] w-full rounded-sm object-cover"
+              src={`/stills/${tile.id}.webp`}
+              alt={tile.title}
+              width="792"
+              height="396"
+              loading={index === 0 ? 'eager' : 'lazy'}
+              fetchpriority={index === 0 ? 'high' : undefined}
+              decoding="async"
+            />
+          </a>
+        </li>
+      ))}
+    </ul>
 
     <dl class="front-targets grid grid-cols-2 border-y border-line-2 py-6 md:grid-cols-3 md:py-7">
       <div class="col-span-2 border-be border-be-line-1 pbe-5 mbe-5 md:col-span-1 md:border-be-0 md:pbe-0 md:mbe-0">
