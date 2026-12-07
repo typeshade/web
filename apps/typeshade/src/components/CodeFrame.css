@@ -18,6 +18,15 @@
    encodes that tab bar height for positioning the button, so reusing it in the code's
    padding here would add the tab bar's height a second time and open an empty band on the
    tab bar instead, which is why the two cases get separate rules with the same clearance. */
+/* An untitled terminal frame is a title bar that holds three dots and nothing else. Without it
+   the code block carries the frame's top edge and corners itself. */
+.expressive-code .frame.is-terminal:not(.has-title) .header {
+  display: none;
+}
+.expressive-code .frame.is-terminal:not(.has-title) pre {
+  border-top: var(--ec-brdWd) solid var(--ec-brdCol);
+  border-radius: calc(var(--ec-brdRad) + var(--ec-brdWd));
+}
 @media (hover: none) {
   .expressive-code .frame:not(.is-terminal):not(.has-title) {
     --button-spacing: 0.5rem;

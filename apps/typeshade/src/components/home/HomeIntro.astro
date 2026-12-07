@@ -7,11 +7,11 @@ const { title } = Astro.props;
 
 <section
   aria-labelledby="front-title"
-  class="front-hero grid gap-7 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:gap-14 lg:py-24"
+  class="front-hero grid gap-7 pt-12 pb-8 sm:pt-16 sm:pb-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:gap-14 lg:pt-20 lg:pb-12"
 >
   <h1
     id="front-title"
-    class="m-0 text-[clamp(2.5rem,5.4vw,5rem)] font-semibold leading-[1.08] tracking-[-0.055em]"
+    class="m-0 text-[clamp(2.5rem,5.4vw,5rem)] font-semibold leading-[1.08] tracking-[-0.03em]"
   >
     {title}
   </h1>
@@ -30,7 +30,7 @@ const { title } = Astro.props;
 
 <style>
   h1:lang(ko) {
-    letter-spacing: -0.045em;
+    letter-spacing: -0.02em;
     line-height: 1.15;
   }
 </style>

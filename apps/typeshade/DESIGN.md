@@ -7,7 +7,8 @@ colors:
   primary-active: "#0958d9"
   primary-bg: "#e6f4ff"
   primary-border: "#91caff"
-  primary-text-hover: "#69b1ff"
+  primary-text-hover: "#003eb3"
+  accent: "#0958d9"
   ground: "#ffffff"
   container: "#ffffff"
   elevated: "#ffffff"
@@ -18,7 +19,7 @@ colors:
   line-2: "#d9d9d9"
   text-1: "rgb(0 0 0 / 0.88)"
   text-2: "rgb(0 0 0 / 0.65)"
-  text-3: "rgb(0 0 0 / 0.45)"
+  text-3: "rgb(0 0 0 / 0.58)"
   text-4: "rgb(0 0 0 / 0.25)"
   diagnostic: "#ff4d4f"
   selection: "#bae0ff"
@@ -32,7 +33,7 @@ colors:
   dark-primary-hover: "#3c89e8"
   dark-primary-active: "#1554ad"
   dark-primary-bg: "#111a2c"
-  dark-accent: "#3c89e8"
+  dark-accent: "#4d94f0"
   dark-diagnostic: "#e87d7f"
   dark-text-1: "rgb(255 255 255 / 0.85)"
 typography:
@@ -41,7 +42,7 @@ typography:
     fontSize: "clamp(2.5rem, 5.4vw, 5rem)"
     fontWeight: 600
     lineHeight: 1.08
-    letterSpacing: "-0.055em"
+    letterSpacing: "-0.03em"
   h1:
     fontSize: "2.375rem"
     fontWeight: 600
@@ -248,10 +249,12 @@ and ensures built home, playground and API routes exclude unrelated CSS.
 - Weight is 400 or 600. 500 appears in code (the mono face's second weight) and in the
   phone panel's links. Korean pushes a 500 label to 600, because Plex Sans KR ships two weights.
 - Document headings use -0.02em tracking on h1 and -0.01em on h2. The home headline
-  uses -0.055em, relaxed to -0.045em in Korean. Korean prose keeps a 1.8 line height
+  uses -0.03em, and -0.02em in Korean, where a syllable block is already dense; at the old
+  -0.055em the letters of "shader language" touched. Korean prose keeps a 1.8 line height
   with `word-break: keep-all`.
-- Running text in a document stops at 700px. Its longest line on the introduction is 99
-  characters of English at 16px and 73 of Korean. The measure was 620px until the shell grew
+- Running text in a document stops at 640px. On the introduction the average line is 67
+  characters of English at 16px and one line in ten is longer than 82; at 700px those were 78
+  and 88. The measure was 620px until the shell grew
   to 1600px, when a page with 300px of grey on each side of a 1920 screen read as cramped. The
   column around the text is wider: 676px at a 1280 viewport, 836px at 1440 and 996px from
   1600, where the shell's cap holds it. Home section headings stop at 18ch, their introductions
@@ -286,13 +289,16 @@ only for a page that shows a formula.
   surfaces to the same values because Expressive Code parses them and cannot parse a `var()`.
 - One accent, Ant's blue. It fills the page's primary button, marks the current item in the
   sidebar and the outline, underlines the active tab on the showcase card, colours a link, a
-  focus ring and a slider, and nothing else. A red carries diagnostics and the "not supported"
+  focus ring and a slider, and nothing else. A fill is `#1677ff`; text and rails use Ant's
+  darker `#0958d9` (`--color-accent`), because `#1677ff` reads 3.7:1 on white, under the 4.5:1
+  a link needs. A red carries diagnostics and the "not supported"
   badge. There are no colour gradients, no glows and no coloured card borders; the colour on a
   page comes from the shaders.
 - Text is four alphas over the container: 0.88 for body and headings, 0.65 for secondary
-  prose, every caption and every note, 0.45 for a chevron, a list marker, a placeholder and a
-  disabled affordance, 0.25 for a heading's permalink at rest. A sentence never sits at 0.45:
-  it reads 3.2:1 on white, under the 4.5:1 body text needs.
+  prose and notes, 0.58 in light and 0.52 in dark for a caption, a chevron, a list marker and a
+  placeholder, 0.25 for a disabled affordance. A sentence never sits below 0.58 in light:
+  0.45 reads 3.2:1 on white, under the 4.5:1 body text needs. A heading's permalink is the
+  caption alpha: it is a link, so it takes the same floor.
 - Lines are two greys: the hairline `#f0f0f0` that separates a card from its cover, a row from
   the next row and the header from the page, and the heavier `#d9d9d9` that draws a control's
   own border.
@@ -309,9 +315,10 @@ only for a page that shows a formula.
   `#e6e6e6` above that.
 - Hover and press are fills, not colour changes: 0.02, 0.04 and 0.06 black over the container.
 - Dark is Ant's dark algorithm: `#141414` ground, `#1f1f1f` elevated, `#303030` and `#424242`
-  lines, primary `#1668dc`. The link and rail blue is lifted one step to `#3c89e8`, because
-  Ant's dark primary does not clear 4.5:1 on the `#141414` ground; the solid fill keeps
-  `#1668dc`. The same tokens are written twice, under `[data-theme='dark']` and under the
+  lines, primary `#1668dc`. The link and rail blue is `#4d94f0`, because Ant's dark primary
+  does not clear 4.5:1 on the `#141414` ground and its `#3c89e8` step does not clear it on the
+  `#262626` fill of an inline-code chip inside a link (4.3:1; `#4d94f0` gives 4.8:1); the solid
+  fill keeps `#1668dc`. The same tokens are written twice, under `[data-theme='dark']` and under the
   media query, since plain CSS cannot share a block between the two selectors.
 
 **The Single Blue Rule.** The page has one blue and one red. A new state finds its colour in
@@ -363,7 +370,7 @@ element is fully round except the two-axis pad's dot.
   the examples gallery and the Playground all take that measure, so every page has one left
   edge and one right edge. Under 1600 the shell is the viewport, held off it by the gutter
   alone: 16px, 24px from 40rem. Above it the shell is centred and the margin grows: 160px at
-  1920, 480px at 2560. Two measures work inside that shell. Running text stops at 700px. A
+  1920, 480px at 2560. Two measures work inside that shell. Running text stops at 640px. A
   block that shows one thing stops at the wide measure, 1040px: a figure, a
   pair of figures, a table, the builtin table, a code frame the document itself carries, and
   a code comparison. A grid of cards takes the whole column and adapts its column count
@@ -403,7 +410,7 @@ element is fully round except the two-axis pad's dot.
 
 **The Container Rule.** Every page is laid out in the same 1600px shell: edge to edge behind
 the gutter under that width, centred above it on the same white field. Running text is laid
-out in the 700px measure and a figure, a table or a code frame in the 1040px one. A grid of
+out in the 640px measure and a figure, a table or a code frame in the 1040px one. A grid of
 cards takes the column. A third measure needs a reason.
 
 ## Components
@@ -436,10 +443,12 @@ cards takes the column. A third measure needs a reason.
   frames do, on a surface-2 fill with a line-2 border and a 4px radius. Small internal padding
   separates the text from its frame. Wrapped calls repeat the decoration on each line. Long
   identifiers wrap within the reading column. Both themes use the shared tokens.
-  Every span gets the tokens of a code frame: the same GitHub themes, the same TypeShade
-  grammar and the same 5.5:1 colour floor, so a word has one colour in a sentence and in a
-  frame. `src/middleware.ts` applies this to the finished page (`src/lib/highlight-html.mjs`),
-  so a component only writes `<code>`. A command, a path, a module specifier, a file name, a
+  Inline code is one colour: the text colour of the sentence around it, or a link's own colour
+  inside a link. It uses the 14px meta size, so a chip is the same size in a
+  paragraph, a table cell and a note. A code frame keeps the full token colours; a sentence with
+  a dozen identifiers would otherwise read as a row of buttons. `src/middleware.ts` still marks
+  each span with `ts-inline-code` (`src/lib/highlight-html.mjs`), so a component only writes
+  `<code>`, and `layouts/Prose.css` drops the token colours from those spans. A command, a path, a module specifier, a file name, a
   URL, a flag and a sentence keep the plain code face (`isInlineSourceCode`).
 
   A name of the language in plain text is code as well, so a sentence needs no backticks for it.
@@ -642,6 +651,8 @@ why lives on its own page.
 - `/`: an editorial home at a 1280px measure. `HomeIntro` owns the headline and action
   layout; `HomeSection` gives each topic the same heading/content columns, spacing and
   separators. The hero introduces the language with two actions and a link to its rationale.
+  Three build-time stills of examples (kaleidoscope, plasma, tunnel) sit directly under it, one
+  on a phone, so the first screen shows compiler output before a sentence of explanation.
   A compact strip names the authoring language and output targets. Three language concepts
   lead into a native disclosure containing the complete source and generated-code tabs.
   Verification uses small build-time stills, followed by three example previews and the
@@ -741,7 +752,7 @@ per `html lang`, so a Korean page is searched in Korean. The magnifier in the he
 dialog that loads the index on its first open, and Pagefind's UI is dressed in the site's
 tokens through the CSS variables its stylesheet reads.
 
-Navigation uses short destination names such as Docs, Getting Started and Quick Start in both locales.
+Navigation uses short destination names such as Docs, Getting Started and Quick Start. Korean names the last two 시작하기 and 빠른 시작, the names its prose already uses for the links, so the sidebar, the title and the h1 agree. The front-page button translates its own English, "Get started", as 시작하기.
 Page descriptions explain the content; menu labels name the destination.
 
 The header is the one every library site has: the name on the left; Docs, Playground,
@@ -948,9 +959,12 @@ The same program supplies both GPU backends and its captured fallback image.
 ## Documentation navigation
 
 Show the current page and its parent topic at the top of the sidebar. Function pages also
-show a short set of related functions. Put the six site-wide groups below this context,
-closed by default. Native disclosures reveal their hierarchy and keep navigation usable
-without JavaScript. Desktop and the mobile documentation drawer use the same data.
+show a short set of related functions. Put the eight site-wide groups below this context,
+all open. The tree is a plain list of links with no disclosure controls, so every destination
+is one scroll away and every page can reach any link; `scripts/check-docs-navigation.ts` fails
+the build on a `details` or `summary` in it. Every row is a 40px row and the rows sit 42px
+apart, group titles and branch titles included. Desktop and the mobile documentation drawer
+use the same data.
 Changing this menu must preserve the article measure, grid, destinations, and pager order.
 
 ## Live examples

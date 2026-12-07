@@ -249,7 +249,7 @@ export const ko: Copy = {
       playground: 'Playground',
       editor: '에디터 지원',
       sidebarGroups: {
-        getStarted: 'Getting Started',
+        getStarted: '시작하기',
         comingFrom: '다른 언어에서',
         language: '언어',
         concepts: '개념',
@@ -309,7 +309,7 @@ export const ko: Copy = {
     authoring: '셰이더 작성',
     project: '프로젝트',
     why: '왜 TypeShade인가',
-    quickStart: 'Quick Start',
+    quickStart: '빠른 시작',
     authoringGuide: '작성 가이드',
     checks: '검증 방식',
     examples: '예제',
@@ -1487,10 +1487,10 @@ export const ko: Copy = {
       nextEditorP:
         '[VS Code 확장](editor)을 설치하면 편집 중에 오류 메시지와 컴파일된 WGSL을 확인할 수 있습니다.',
     },
-    title: 'TypeShade Quick Start: 설치와 첫 셰이더',
+    title: 'TypeShade 빠른 시작: 설치와 첫 셰이더',
     description:
       'npm으로 Git 저장소의 TypeShade를 설치하고 tsx로 실행합니다. 첫 셰이더를 컴파일해 WebGPU용 WGSL과 WebGL2용 GLSL을 생성하는 방법을 설명합니다.',
-    h1: 'Quick Start',
+    h1: '빠른 시작',
     runLabel: '컴파일러 실행 명령',
     installH: '설치',
     p0: '셰이더 파일을 만들고 첫 문장에 `"use typeshade"`를 추가하세요. 아래 예제는 반환 타입에 인터페이스를 사용하고, 스테이지 속성 `@vertex`와 `@fragment`로 버텍스와 프래그먼트 진입점을 정의합니다.',

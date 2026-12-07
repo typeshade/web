@@ -21,9 +21,10 @@
   --color-line-2: #d9d9d9;
   --color-text-1: rgb(0 0 0 / 0.88);
   --color-text-2: rgb(0 0 0 / 0.65);
-  --color-text-3: rgb(0 0 0 / 0.45);
+  --color-text-3: rgb(0 0 0 / 0.58);
   --color-text-4: rgb(0 0 0 / 0.25);
-  --color-accent: var(--ui-blue-6);
+  /* Link and rail text. Ant's blue-7: its blue-6 is 3.7:1 on white, under the 4.5:1 text floor. */
+  --color-accent: #0958d9;
   --color-diag: #ff4d4f;
 
   --radius-sm: var(--ui-radius-sm);
@@ -67,9 +68,9 @@
   /* What holds the page off the screen under the cap below, where the shell is the whole
      viewport. It is as small as a focus ring and a code frame's border can sit in. */
   --gutter-x: 16px;
-  /* The reading measure: running text in a document column stops here. Its longest line on
-     the introduction is 99 characters of English at 16px and 73 of Korean. */
-  --content: min(700px, 100vw - 2 * var(--gutter-x));
+  /* The reading measure: running text in a document column stops here. On the introduction
+     the average line is 67 characters of English at 16px. */
+  --content: min(640px, 100vw - 2 * var(--gutter-x));
   /* The wider measure the site map and the docs' figures use. */
   --wide: min(1040px, 100vw - 2 * var(--gutter-x));
   /* The shell's measure. The header, the footer, the front page, the documentation grid and
@@ -93,7 +94,7 @@
   --color-primary-active: var(--ui-blue-7);
   --color-primary-bg: #e6f4ff;
   --color-primary-border: #91caff;
-  --color-primary-text-hover: #69b1ff;
+  --color-primary-text-hover: #003eb3;
   /* What a card, a dropdown and the dialog sit on. Ant's dark algorithm lifts them off the
      ground; in light they stay the container's white. */
   --color-elevated: var(--ui-white);
@@ -139,9 +140,9 @@
   --color-line-2: #424242;
   --color-text-1: rgb(255 255 255 / 0.85);
   --color-text-2: rgb(255 255 255 / 0.65);
-  --color-text-3: rgb(255 255 255 / 0.45);
+  --color-text-3: rgb(255 255 255 / 0.52);
   --color-text-4: rgb(255 255 255 / 0.25);
-  --color-accent: #3c89e8;
+  --color-accent: #4d94f0;
   --color-diag: #e87d7f;
   --color-primary: #1668dc;
   --color-primary-hover: #3c89e8;
@@ -175,9 +176,9 @@
     --color-line-2: #424242;
     --color-text-1: rgb(255 255 255 / 0.85);
     --color-text-2: rgb(255 255 255 / 0.65);
-    --color-text-3: rgb(255 255 255 / 0.45);
+    --color-text-3: rgb(255 255 255 / 0.52);
     --color-text-4: rgb(255 255 255 / 0.25);
-    --color-accent: #3c89e8;
+    --color-accent: #4d94f0;
     --color-diag: #e87d7f;
     --color-primary: #1668dc;
     --color-primary-hover: #3c89e8;
