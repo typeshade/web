@@ -204,6 +204,7 @@ const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
   'src/core/ir/nodes/struct-decl.ts': 'ir',
   'src/core/ir/nodes/host-interface-decls.ts': 'ir',
   'src/core/ir/nodes/operators.ts': 'ir',
+  'src/core/ir/nodes/module-var-decl.ts': 'ir',
   'src/core/ir/types/predicates.ts': 'types',
   'src/core/ir/types/key-of.ts': 'types',
   'src/core/ir/types/storage-texture.ts': 'types',

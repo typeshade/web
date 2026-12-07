@@ -127,6 +127,8 @@ export const PLAYGROUND_STILL_KINDS = {
   'kernel-array-methods': 'host-values',
   'loop-kernel': 'host-values',
   'loop-reduction': 'host-values',
+  'loop-struct-array': 'host-values',
+  'loop-on-cpu': 'host-values',
   'array-length': 'compute',
   'compute-reduction-twin': 'compute',
   'atomic-histogram': 'compute',
@@ -165,10 +167,12 @@ export const PLAYGROUND_STILL_EXAMPLES = Object.keys(PLAYGROUND_STILL_KINDS);
  *  scripts/gallery-tile-pictures.test.ts holds each tile of this table to that fact. A render
  *  module is pictured by `webgl2`, or by `webgpu` where it has no GLSL ES 3.00 form
  *  (PLAYGROUND_STILL_KINDS), and a host.ts that returns numbers by `host-values`. */
+/** The Playground stills whose example lists only the CPU tier: the host calls run there, so
+ *  the frame that plots their values is the CPU tier's. */
+export const CPU_TIER_STILLS = ['loop-on-cpu'];
+
 export const NO_STILL_REASONS = {
   'hello-camera': 'no-entry',
-  'loop-struct-array': 'no-entry',
-  'loop-on-cpu': 'no-entry',
   'kernel-image-invert': 'no-entry',
 };
 
@@ -204,9 +208,11 @@ export const STILLS = [
     example: id,
     playground: PLAYGROUND_STILL_KINDS[id],
     page: '/playground/',
-    backend: ['compute', 'host-values', 'webgpu'].includes(PLAYGROUND_STILL_KINDS[id])
-      ? 'webgpu'
-      : 'webgl2',
+    backend: CPU_TIER_STILLS.includes(id)
+      ? 'cpu'
+      : ['compute', 'host-values', 'webgpu'].includes(PLAYGROUND_STILL_KINDS[id])
+        ? 'webgpu'
+        : 'webgl2',
   })),
 ];
 

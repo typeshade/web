@@ -16,6 +16,19 @@ describe('which values a host run returns are plotted when the run draws nothing
     expect(plotSeriesOf([1, 'a'])).toEqual([]);
   });
 
+  test('an array of equal rows of numbers is one series, flattened row by row', () => {
+    expect(
+      plotSeriesOf([
+        [1, 2],
+        [3, 4],
+      ])[0]?.values,
+    ).toEqual([1, 2, 3, 4]);
+    expect(labels({ pos: [[0, 1, 2, 3]], vel: [[4, 5, 6, 7]] })).toEqual(['pos', 'vel']);
+    expect(plotSeriesOf([[1, 2], [3]])).toEqual([]);
+    expect(plotSeriesOf([[1, 'a']])).toEqual([]);
+    expect(plotSeriesOf([[]])).toEqual([]);
+  });
+
   test('a number is one bar, and a non-finite number is none', () => {
     expect(plotSeriesOf(55)[0]?.values).toEqual([55]);
     expect(plotSeriesOf(Number.NaN)).toEqual([]);

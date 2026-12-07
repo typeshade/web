@@ -15,7 +15,7 @@ export function reservedValue(
   clock: { readonly frame: number; readonly delta: number } = { frame: 0, delta: 0 },
 ): readonly number[] | null {
   if (field === 'time') return [seconds];
-  if (field === 'resolution') return [width, height];
+  if (field === 'resolution' || field === 'size') return [width, height];
   if (field === 'mouse') return [pointer[0], pointer[1]];
   if (field === 'frame') return [clock.frame];
   if (field === 'timeDelta') return [clock.delta];

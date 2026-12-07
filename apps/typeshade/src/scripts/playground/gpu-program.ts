@@ -9,6 +9,11 @@ import type { ReflectedEntry } from '../playground-raster.ts';
 import type { EmitChoice, PlaygroundCopy, Target } from './contracts.ts';
 import { emitGlsl, emitWgsl, programManifest } from './emission.ts';
 import { fillNumbers } from './view-helpers.ts';
+import {
+  FULLSCREEN_VERTEX_NAME,
+  needsFullscreenVertex,
+  withFullscreenVertex,
+} from '../../lib/fullscreen-vertex.ts';
 interface ProgramState {
   readonly compiled: { readonly module: ModuleDecl } | undefined;
   readonly reflection: ReturnType<typeof reflect> | undefined;
@@ -42,15 +47,20 @@ export function createGpuProgram(
     // the pipeline fail and reporting that the browser has no GPU API.
     const vertex = state.entries.find((entry) => entry.stage === 'vertex');
     const fragment = state.entries.find((entry) => entry.stage === 'fragment');
-    if (!vertex || !fragment) return { why: copy.gpuNeedsStages };
+    const suppliesVertex = needsFullscreenVertex(state.entries);
+    if (!fragment || (!vertex && !suppliesVertex)) return { why: copy.gpuNeedsStages };
     const vertexBuffer = bindings.vertexBuffer();
     if (vertexBuffer === null) {
-      const attributes = (vertex.io?.inputs ?? [])
+      const attributes = (vertex?.io?.inputs ?? [])
         .filter((field) => typeof field.location === 'number')
         .map((field, index) => field.name ?? `arg${index}`);
       return { why: fillNumbers(copy.gpuNeedsAttributes, { fields: attributes.join(', ') }) };
     }
-    if (picked === 'webgl2' && !state.emitted.glslVertex) return { why: noGlslNote() };
+    if (
+      picked === 'webgl2' &&
+      !(suppliesVertex ? state.emitted.glslFragment : state.emitted.glslVertex)
+    )
+      return { why: noGlslNote() };
     // The passes drawn before the program (compiler change 0026), each from its own module.
     const passes: ShaderPassData[] = [];
     const passNames = state.workspace.passGraph.map((p) => p.name);
@@ -64,15 +74,21 @@ export function createGpuProgram(
       .flatMap((group) => group.entries)
       .filter((entry) => entry.name === '_fp64')
       .map((entry) => ({ name: entry.name, binding: entry.binding }));
+    const supplied = suppliesVertex
+      ? withFullscreenVertex({
+          wgsl: state.emitted.wgsl,
+          manifest: programManifest(state.compiled.module, currentChoice()),
+        })
+      : null;
     return {
       data: {
         id: 'playground',
         title: state.fileName,
-        wgsl: state.emitted.wgsl,
-        manifest: programManifest(state.compiled.module, currentChoice()),
+        wgsl: supplied?.wgsl ?? state.emitted.wgsl,
+        manifest: supplied?.manifest ?? programManifest(state.compiled.module, currentChoice()),
         // A module the GLSL backend cannot express still runs on WebGPU; the WebGL2 half is
         // what it loses, and the note says which backend drew when neither is left.
-        vertex: state.emitted.glslVertex ?? '',
+        vertex: supplied?.vertex ?? state.emitted.glslVertex ?? '',
         fragment: state.emitted.glslFragment ?? '',
         layout: {
           size: block?.size ?? 0,
@@ -81,7 +97,7 @@ export function createGpuProgram(
           binding: block?.binding ?? 0,
           instance: block?.instance ?? '',
           fields: block?.fields ?? [],
-          vertexEntry: vertex.name,
+          vertexEntry: vertex?.name ?? FULLSCREEN_VERTEX_NAME,
           fragmentEntry: fragment.name,
           textures: guards,
           resources: bindings.resources(false),

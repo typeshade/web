@@ -1405,8 +1405,8 @@ async function checkPixelConsole(page, problems) {
   await pickExample(page, 'hello');
   const source = (await sourceOf(page))
     .replace(
-      'export function fs(): Color {',
-      'export function fs(p: builtin<"position">): Color {\n  console.log("at", p.x, p.y);',
+      'export function fs(): vec4 {',
+      'export function fs(p: builtin<"position">): vec4 {\n  console.log("at", p.x, p.y);',
     )
     .replace('let x = -0.8;', 'console.log("vertex", i);\n  let x = -0.8;');
   await typeSource(page, source);
@@ -1738,21 +1738,24 @@ async function checkBindings(page, problems) {
   }
   await page.selectOption('[data-engine]', 'auto');
 
-  // The same example by its own name is "pending" in the compiler's example.json (`0145 M4.7`),
-  // so no generated host.ts stands in for the one it waits for: the site's runner dispatches it,
-  // the host.ts tab holds a note, and no frame runs (compiler change 0145, decision D-a).
-  await pickExample(page, 'array-length');
+  // An example the compiler records as "pending" for `0145 M4.7` with a compute entry and no
+  // host.ts keeps no generated host.ts: the site's runner dispatches it, the host.ts tab holds
+  // a note, and no frame runs (compiler change 0145, decision D-a). `array-length` was this
+  // example until the compiler gave it a host.ts of its own; `subgroup-reduce` stands in.
+  await pickExample(page, 'subgroup-reduce');
   const waiting = await hostReport(page);
-  if (waiting.hosted) problems.push('array-length is run by a generated host.ts');
+  if (waiting.hosted) problems.push('subgroup-reduce is run by a generated host.ts');
   if (!(await page.isVisible('[data-engine]')))
-    problems.push('array-length shows no engine control, so no site runner draws it');
+    problems.push('subgroup-reduce shows no engine control, so no site runner draws it');
   const waitingRows = await page.evaluate(
-    () => document.querySelector('[data-result="dst"]')?.textContent ?? '',
+    () => document.querySelector('[data-result="seen"]')?.textContent ?? '',
   );
-  if (!/\[0\]/.test(waitingRows) || !/\[1\]/.test(waitingRows))
-    problems.push(`the site showed no rows for dst of array-length: "${waitingRows.slice(0, 80)}"`);
+  if (!/\[0\]/.test(waitingRows))
+    problems.push(
+      `the site showed no rows for seen of subgroup-reduce: "${waitingRows.slice(0, 80)}"`,
+    );
   console.log(
-    `  compute: array-length (pending) run by the site, dst ${waitingRows.split('\n')[0]}`,
+    `  compute: subgroup-reduce (pending) run by the site, seen ${waitingRows.split('\n')[0]}`,
   );
   await openTab(page, 'result');
 
@@ -3391,9 +3394,9 @@ async function checkWorkspace(browser, origin) {
             'import { fbm } from "./noise.shade.ts";',
             'import { fbm } from "./noise.shade.ts";\nimport { wave } from "./lib/extra.shade.ts";',
           )
-          .replace('cover), 1)', 'cover) * wave(vo.uv.x, U.time), 1)');
+          .replace('cover), 1)', 'cover) * wave(uv.x, U.time), 1)');
         model.setValue(text);
-        return text.includes('wave(vo.uv.x, U.time)');
+        return text.includes('wave(uv.x, U.time)');
       });
       if (!usesNewFile)
         problems.push('the check found no colour to scale by the new file in imported-noise');
@@ -4179,7 +4182,7 @@ async function checkHostTs(browser, origin) {
       };
       for (const [id, pattern] of [
         ['hello', /waits for compiler work \(0138 milestone 5\)/],
-        ['array-length', /waits for compiler work \(0145 M4\.7\)/],
+        ['subgroup-reduce', /waits for compiler work \(0145 M4\.7\)/],
         ['hello-camera', /has no host\.ts.*no entry point/],
       ]) {
         const shown = await noteOf(id);
@@ -4190,13 +4193,15 @@ async function checkHostTs(browser, origin) {
             `'${id}' has a note and also a host.ts: editor ${shown.editorShown}, text ${shown.text.length} characters, Run ${shown.runShown}, ${shown.frames} frame(s)`,
           );
       }
-      const ownHost = await noteOf('host-compute');
-      if (
-        ownHost.note !== '' ||
-        !ownHost.editorShown ||
-        !ownHost.text.includes('export async function run')
-      )
-        problems.push('the host.ts tab of host-compute does not hold its own host.ts');
+      for (const id of ['array-length', 'host-compute']) {
+        const ownHost = await noteOf(id);
+        if (
+          ownHost.note !== '' ||
+          !ownHost.editorShown ||
+          !ownHost.text.includes('export async function run')
+        )
+          problems.push(`the host.ts tab of ${id} does not hold its own host.ts`);
+      }
       await page.click('[data-run-host]');
       console.log(
         `  host.ts tab: ${tabs.slice(0, 2).join(', ')}; type error marked: ${errors[0] ?? 'none'}; frame sandbox: ${sandbox.join(', ')}; console: ${printed.join(' | ').slice(0, 200)}; linked frames before Run: ${before.length}; loop-fuse after Run: ${fused.tab} tab, ${fused.row.slice(0, 60)}; host-set-unique: ${collected.row.slice(0, 90)}; host-helper after Run: ${drawn.tab} tab, "${drawn.under}" under the frame`,
