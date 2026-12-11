@@ -1,8 +1,8 @@
 ---
 id: your-first-shader
-source: b98c803715edc4c9786fd68caf74e3d535dda23287df0db41d71e6bf36b1cf55
-sourceLine: 158
-rules: 1.4 AyrFRt9RzpqisjmBeAhKhYBPY_8uzSPYr2SvQfsZH8k=, 1.8 jsEAO7ls-3IrgUCz5qGmOy2TyUN-HihxSG2mMQ-Uw-4=, 6.6 Q5v1_PqX6P_KD3b4ply8-TF0wVLn9m5s-ozKNeGp7oE=, 6.7 GcVxiwrmukE_d2KbsHaT8xTd4dude8WEFUglVxi8OQ0=, 6.8 f3q648Kg_bAdfbe_L0MmOesoIWs_j_O9QGpySmkEl6I=, 8.1 _YerayoKZnEJIOlQT16FvZEaELTQt3wZukXtaqo0I9I=, 8.5 Kq2hCdlup1NA0l4vhuwirKDHJRnVjrkr0ZK9UUZFYbQ=, 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 8.25 8mGovQSteC_-_-fKcRAQBW3my0c-qtt8HQPIsV-EMNo=
+source: f667cb55828e048ede25cc83e9d9142a5e7d9cb490188073680f5f0c619d531d
+sourceLine: 161
+rules: 1.4 AyrFRt9RzpqisjmBeAhKhYBPY_8uzSPYr2SvQfsZH8k=, 1.8 jsEAO7ls-3IrgUCz5qGmOy2TyUN-HihxSG2mMQ-Uw-4=, 6.6 yxggpm6qIOHaVQDpddbNEBlm4KB8Uky_tFk02xHvCr0=, 6.7 GcVxiwrmukE_d2KbsHaT8xTd4dude8WEFUglVxi8OQ0=, 6.8 ltbMVFW8zwHQK6afDC3OtvoG6rzrjNnFScIoDGRV7Pc=, 8.1 _YerayoKZnEJIOlQT16FvZEaELTQt3wZukXtaqo0I9I=, 8.5 Kq2hCdlup1NA0l4vhuwirKDHJRnVjrkr0ZK9UUZFYbQ=, 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 8.25 8mGovQSteC_-_-fKcRAQBW3my0c-qtt8HQPIsV-EMNo=
 ---
 
 이 예제는 TypeScript로 작성한 진입점 두 개로 화면을 색상 그라데이션으로 채웁니다. 같은 모듈을 WebGPU용 WGSL과 WebGL2용 GLSL ES 3.00으로 생성하고, 각 호출이 반환하는 문자열을 설명합니다.
@@ -170,6 +170,11 @@ void main() {
 됩니다. 내장 위치는 `gl_Position`이 되고, `gl_VertexID`는 부호 있는 int이므로 `u32` 매개변수에는
 캐스트가 붙습니다. 이 파일의 `diagnostics`는 비어 있습니다. 오류가 있는 파일에는 `wgsl`도
 `glsl`도 없고, 그 이유는 진단이 알려 줍니다.
+
+헬퍼만 있는 파일처럼 진입점이 없는 모듈에는 스테이지에 줄 `main`이 없습니다. 그래서 `vertex`와
+`fragment`는 모듈 전체를 담은 같은 텍스트이며, 이 텍스트는 프로그램이 아닙니다. 이런 모듈에서는
+`glsl.library`가 호스트가 자신의 셰이더에 붙여 넣는 텍스트입니다. 선언과 헬퍼만 담으며,
+`#version`, `main`, `precision <p> float;`와 `precision highp int;` 줄은 없습니다.
 
 ### 다음 단계
 

@@ -722,7 +722,9 @@ export class BindingsModel {
   private blockLayout(block: UniformBlock): UniformBlockLayout {
     return {
       size: block.size,
-      block: block.bare ? bareUniformBlockName(block.binding) : block.struct,
+      block:
+        block.binding.glslBlock ??
+        (block.bare ? bareUniformBlockName(block.binding) : block.struct),
       group: block.binding.group,
       binding: block.binding.binding,
       instance: block.binding.name,

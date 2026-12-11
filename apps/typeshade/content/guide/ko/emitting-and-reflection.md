@@ -1,7 +1,7 @@
 ---
 id: emitting-and-reflection
-source: 1ed416de644a9ed9eae9f0fda58ef937eced78608cd8143f74caa39ca6ebfeaf
-sourceLine: 1266
+source: b51b588d2c62750da0dcc20e9a513ed572d659484476500fa2619c40826b48d4
+sourceLine: 1276
 rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=
 ---
 
@@ -107,6 +107,45 @@ f.requires // [], the symbols this fragment calls and does not define
 // Keep the entry points, and the WGSL twin:
 const w = emitFragment(m, { entryPoints: true })
 ```
+
+#### `glsl.library`를 호스트 셰이더에 붙여 넣기
+
+진입점이 없는 모듈에는 `compile()`이 붙여 넣을 수 있는 텍스트를 이미 `glsl.library`로 제공합니다.
+이 텍스트는 `emitGlslFragment(m)`의 `source`에 한 가지를 더한 것입니다. 기본 정밀도가 없는
+샘플러 타입(예: `usampler2D`)마다 `precision highp <T>;` 줄이 맨 앞에 붙습니다. 선언이 이 줄을
+필요로 하기 때문입니다. 호스트가 지킬 계약은 세 부분입니다.
+
+1. 붙여 넣는 텍스트 앞에서 호스트의 셰이더는 `#version 300 es`, `precision highp float;`,
+   `precision highp int;`를 선언합니다. 그러면 이 텍스트는 `glsl.fragment`가 담은 프로그램과 같은
+   프로그램이 됩니다. 텍스트에는 정밀도 한정자가 없으므로, `mediump int`(프래그먼트 셰이더의
+   기본값)를 선언한 호스트에서는 32비트 정수 헬퍼가 `mediump` 범위로 실행됩니다.
+2. 호스트는 텍스트가 선언하는 리소스를 각각 제공합니다. `f64`를 쓰는 모듈에서는 `_fp64`이고,
+   유니폼 구조체가 있는 모듈에서는 그 블록입니다. `emitGlslFragment(m)
+.declares.bindings`가 이 리소스를 나열하고, 슬롯은 `reflect()`가 알려 줍니다.
+3. 호스트는 텍스트가 선언하는 이름을 선언하지 않습니다. 텍스트에는 작성자가 쓰지 않은 이름도
+   들어 있습니다. `mod_`, `_fp64`, `df64_*`, `_popcnt`와 다른 비트 헬퍼, `_rs_*`입니다.
+   `declares`는 작성자의 헬퍼, 구조체, 바인딩, 상수의 생성된 이름과 `df64_*` 헬퍼를 나열하지만
+   일부만 담은 목록입니다. 비트 헬퍼(`_popcnt`)와 `_rs_*` 이름은 나열하지 않습니다.
+
+진입점이 있는 모듈에는 `glsl.library`가 없습니다. 붙여 넣을 수 없는 헬퍼 모듈에도 없으며, 이때
+`compile()`은 `TS8015` 경고를 하나 추가합니다. 해당하는 모듈은 다음과 같습니다.
+
+- 재귀나 검사되는 다운캐스트(`s as Square`)가 있는 모듈. 검사는 스테이지 진입점에만 기록되므로,
+  텍스트에 GLSL이 선언하지 않는 `check.cast` 호출이 남습니다. 진입점을 추가하거나
+  `emitGlslFragment(m)`을 읽습니다.
+- `#extension` 줄이 필요한 모듈. 이 줄은 호스트 셰이더의 다른 모든 토큰보다 앞에 와야 합니다.
+- 호스트 심볼(`externFn`, `externVar`)이 필요한 모듈.
+
+`library`가 아니라 GLSL 백엔드에서 오는 한계가 두 가지 더 있습니다. `texture_2d`나 `sampler`
+매개변수가 있는 헬퍼는 전과 같이 GLSL이 전혀 생성되지 않습니다. 도함수(`dpdx`, `fwidth`)는
+프래그먼트 호스트 셰이더에서만 컴파일됩니다.
+
+이런 모듈과 `declares`, `requires`, 스테이지 범위, 진입점이 있는 모듈에는 `emitGlslFragment(m)`을
+사용합니다. WGSL에서는 진입점이 없는 모듈의 `compile().wgsl`에 헤더가 없으므로, 모듈에 `enable`
+줄이 필요하면 `emitFragment(m)`을 사용합니다.
+
+다른 파일의 헬퍼가 필요한 `"use typeshade"` 파일은 그 파일을 가져오며, 컴파일러가 프로그램 하나로
+링크합니다. 이 경우에는 `glsl.library`를 쓰지 않습니다.
 
 프리앰블은 문자열에 섞이지 않고 데이터로 돌아오므로, 조각 여러 개를 조합하는 쪽에서 그
 줄들을 합치고 중복을 걸러 낼 수 있습니다. 빠지는 줄이 없으니 정규식으로 헤더를 걷어 낼

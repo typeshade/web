@@ -1,9 +1,9 @@
 {
   "slug": "renderpipeline",
-  "source": "5e094b09e1eeaad852d7c8234d57b01d8361bfbe028043d31b9b0ad01aab469b",
+  "source": "6f36622bc372a5fc79ae53e47d5bf012046979cf5093cfb7081a15310c7b3241",
   "texts": {
     "summary": "렌더 파이프라인입니다. 버텍스 진입점, 프래그먼트 진입점과 상태를 담으며, 이름으로 지정한 바인딩을 받아 그립니다.",
     "description": "`B`는 두 진입점이 닿는 바인딩입니다(변경 0030).",
-    "members.draw": "호스트의 렌더 패스나 프레임의 렌더 패스에 그리기를 기록합니다.\n탈출구(Rule 11.17)입니다. 호스트의 `GPURenderPassEncoder`에 그리기가 기록됩니다. WebGL2는 프레임의 패스만 받습니다."
+    "members.draw": "호스트의 렌더 패스나 프레임의 렌더 패스에 그리기를 기록합니다.\n탈출구(규칙 11.17)입니다. 호스트의 `GPURenderPassEncoder`에 그리기가 기록됩니다. WebGL2는 프레임의 패스만 받습니다. 렌더 패스에는 그 패스를 시작한 `GPUCommandEncoder`인 `{ encoder }`가 필요합니다(변경 0173). 런타임은 이를 검사할 수 없습니다. `rt.submit(encoder)`로 제출하십시오. `device.queue.submit` 이후에도 그 버퍼는 `rt.destroy()`까지 남습니다."
   }
 }

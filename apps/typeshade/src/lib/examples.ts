@@ -453,7 +453,7 @@ export const facts = {
 // asks for a copy decision. Comparing them only at the commit the copy was written at left
 // the check inert from the next pin on, which is when it has something to catch.
 const pinned = {
-  commit: 'd4ae417d',
+  commit: '809cff68',
   shadeExamples: 116,
   shadeRenderable: 86,
   fp64Examples: 12,

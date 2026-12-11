@@ -56,7 +56,10 @@ const ENTRY_POINTS: readonly {
   { file: 'src/runtime.ts', specifier: `${PACKAGE_NAME}/runtime` },
   { file: 'src/emit.ts', specifier: `${PACKAGE_NAME}/emit` },
   { file: 'src/core/ir/index.ts', specifier: `${PACKAGE_NAME}/core/ir` },
+  // A Node build script imports compile() and reflect() from here: its import graph needs no
+  // DOM lib (compiler change 0179). Every name is also a name of the barrel.
   { file: 'src/fuse.ts', specifier: `${PACKAGE_NAME}/fuse` },
+  { file: 'src/compiler.ts', specifier: `${PACKAGE_NAME}/compiler` },
   // The editor's language service has its own types, some under the barrel's names, so the
   // reference reads only the four names change 0062 made public here.
   {
@@ -236,6 +239,13 @@ const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
   // The device owner of a host's calls (compiler change 0071) and the report of a plan, which
   // typeshade/runtime re-exports without the planner (change 0071, Amendment 2).
   'src/runtime/device.ts': 'runtime-api',
+  'src/core/reflect/structs.ts': 'reflection-api',
+  'src/core/reflect/field-shape.ts': 'reflection-api',
+  'src/core/reflect/sampler-pairs.ts': 'reflection-api',
+  'src/core/reflect/interpolation.ts': 'reflection-api',
+  'src/core/barrier-error.ts': 'cpu-oracle',
+  'src/core/sampler-declaration.ts': 'authoring',
+  'src/runtime/device/types.ts': 'runtime-api',
   'src/core/build-info.ts': 'runtime-api',
   'src/core/device-info.ts': 'runtime-api',
   'src/core/fuse-report.ts': 'runtime-api',
