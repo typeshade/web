@@ -29,7 +29,7 @@ const program = device.load(waterModule);
 const water = await program.render({
   vertex: 'vs',
   fragment: 'fs',
-  targets: [format],
+  targets: ['rgba16float'],
   depth: { format: 'depth24plus', compare: 'less' },
 });`;
 const presets = Object.keys(c.presets) as (keyof typeof c.presets)[];
@@ -50,7 +50,7 @@ const presets = Object.keys(c.presets) as (keyof typeof c.presets)[];
         <p class="ocean-hint" aria-hidden="true">{c.hint}</p>
         <p class="ocean-notice" data-notice role="alert" hidden></p>
         <div class="ocean-fallback" data-fallback>
-          <img src={`/demo/ocean/fallback.webp`} alt={c.fallbackAlt} width="1280" height="720" loading="lazy" />
+          <img src={'/demo/ocean/fallback.webp'} alt={c.fallbackAlt} width="962" height="540" loading="lazy" />
           <div class="ocean-fallback-text">
             <h2>{c.fallbackH}</h2>
             <p><Rich text={c.fallbackText} locale={locale} /></p>

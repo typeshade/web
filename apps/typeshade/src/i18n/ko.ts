@@ -1655,9 +1655,9 @@ export const ko: Copy = {
     hint: '끌어서 둘러보기',
     fallbackH: '여기서는 WebGPU를 쓸 수 없습니다',
     fallbackText:
-      '실시간 화면에는 WebGPU가 켜진 브라우저가 필요합니다. 아래 그림은 소프트웨어 WebGPU 어댑터에서 이 페이지를 캡처한 한 프레임입니다. 브라우저별 지원 현황은 [WebGPU와 WebGL2](conceptsWebgpu)에서 볼 수 있습니다.',
+      '실시간 화면에는 WebGPU가 켜진 브라우저가 필요합니다. 아래 그림은 같은 렌더러를 NVIDIA GeForce RTX 2080에서 캡처한 한 프레임입니다(연구 보고서의 카메라 S1). 브라우저별 지원 현황은 [WebGPU와 WebGL2](conceptsWebgpu)에서 볼 수 있습니다.',
     fallbackReason: '이유:',
-    fallbackAlt: '바다 데모의 정지 화면: 밝은 하늘 아래 해변에서 거품을 일으키며 부서지는 파도.',
+    fallbackAlt: '바다 데모의 정지 화면: 해변을 따라 펼쳐진 청록색 얕은 물 위로 흰 거품이 줄무늬를 이룹니다.',
     messages: {
       starting: 'GPU를 시작하는 중',
       terrain: '해저 지형을 불러오는 중',

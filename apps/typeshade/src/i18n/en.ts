@@ -1721,10 +1721,10 @@ export const en = {
     hint: 'Drag to look around',
     fallbackH: 'WebGPU is not available here',
     fallbackText:
-      'The live view needs a browser with WebGPU turned on. The picture below is a frame captured from this page on a software WebGPU adapter. See [WebGPU and WebGL2](conceptsWebgpu) for what the browsers support.',
+      'The live view needs a browser with WebGPU turned on. The picture below is a frame from the same renderer, captured on an NVIDIA GeForce RTX 2080 (camera S1 of the research report). See [WebGPU and WebGL2](conceptsWebgpu) for what the browsers support.',
     fallbackReason: 'Reason:',
     fallbackAlt:
-      'A still frame of the ocean demo: waves with foam breaking on a beach under a bright sky.',
+      'A still frame of the ocean demo: white foam streaks across turquoise shallow water along a beach.',
     messages: {
       starting: 'Starting the GPU',
       terrain: 'Loading the sea floor',
