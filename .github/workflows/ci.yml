@@ -27,7 +27,7 @@ jobs:
       - run: node --test scripts/deploy-preview-config.test.mjs scripts/deploy-worker-report.test.mjs scripts/check-production-http.test.mjs scripts/ci-wiring.test.mjs scripts/markdown-pages.test.mjs
       - run: pnpm check:ui
       - run: pnpm build:ui
-      - run: pnpm exec playwright install --with-deps chromium
+      - uses: ./.github/actions/playwright-chromium
       - run: pnpm test:controls
         env:
           UI_SCREENSHOTS: artifacts/ui
@@ -115,7 +115,7 @@ jobs:
           bun run qa:worker-routes
           bun run qa:openseo
       - if: matrix.site != 'typeshade'
-        run: pnpm exec playwright install --with-deps chromium
+        uses: ./.github/actions/playwright-chromium
       - if: matrix.site != 'typeshade'
         run: pnpm test:ui apps/${{ matrix.site }}/dist
       # The checks that open dist/ in Chromium (the UI smoke test, null values, live examples,
@@ -170,7 +170,9 @@ jobs:
         with:
           name: site-typeshade
           path: apps/typeshade/dist
-      - run: pnpm --filter typeshade-site exec playwright install --with-deps chromium
+      - uses: ./.github/actions/playwright-chromium
+        with:
+          packages: typeshade-site
       - if: matrix.group == 'learning'
         name: Standalone learning, GLSL precision and operation lessons in Chromium
         working-directory: apps/typeshade
@@ -221,8 +223,9 @@ jobs:
         with:
           name: site-typeshade
           path: apps/typeshade/dist
-      - run: pnpm --filter typeshade-site exec playwright install --with-deps chromium
-      - run: pnpm exec playwright install --with-deps chromium
+      - uses: ./.github/actions/playwright-chromium
+        with:
+          packages: root typeshade-site
       - run: pnpm test:ui apps/typeshade/dist
       - working-directory: apps/typeshade
         run: pnpm --filter typeshade-site check:null-values
@@ -264,7 +267,9 @@ jobs:
         with:
           name: site-typeshade
           path: apps/typeshade/dist
-      - run: pnpm --filter typeshade-site exec playwright install --with-deps chromium
+      - uses: ./.github/actions/playwright-chromium
+        with:
+          packages: typeshade-site
       # Each part draws every third example of the picker and compares the engines on those.
       # Part 1 also runs the Playground's other steps and part 3 the Korean route. The floors
       # are totals over the picker, so each part writes its counts and
@@ -335,7 +340,9 @@ jobs:
         with:
           name: site-typeshade
           path: apps/typeshade/dist
-      - run: pnpm --filter typeshade-site exec playwright install --with-deps chromium
+      - uses: ./.github/actions/playwright-chromium
+        with:
+          packages: typeshade-site
       - working-directory: apps/typeshade
         env:
           FUNCTION_DEMOS_SHARD: ${{ matrix.shard }}/4
@@ -441,10 +448,11 @@ jobs:
         with:
           name: site-typecv
           path: apps/typecv/dist
-      - run: pnpm exec playwright install --with-deps chromium
       # Some migrated helpers use the pinned library's Playwright; app tests resolve their
-      # own locked version. Install both browser revisions instead of relying on a warm cache.
-      - run: pnpm --filter typecv-site exec playwright install --with-deps chromium
+      # own locked version. Both browser revisions come from the cache.
+      - uses: ./.github/actions/playwright-chromium
+        with:
+          packages: root typecv-site
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Run migrated website tests
         working-directory: apps/typecv
