@@ -438,7 +438,7 @@ Checks run on this branch (Node 22.23.5, Bun 1.4.4, no GPU): `bun run build` (al
 0), `format:check` (fails on `content/guide/GLOSSARY.md`, which this change does not touch and
 which fails at the base too), `check:types`, `qa:seo`, `qa:worker-routes`, `qa:links`
 (0 broken), `test:playground-boundaries` (11 pass), `check:live` with `LIVE_GPU_OPTIONAL=1`
-(no frame comparison: no WebGPU or WebGL2 here), `check:playground` (see the pull request).
+(no frame comparison: no WebGPU or WebGL2 here), `check:playground` (failed on this runner, which has no GPU: 2 of 125 examples paint where the floor is 66, with page timeouts; not run at the base, so the result is inconclusive and CI decides).
 Not run: `qa:openseo`, `check:function-demos`, the unit tests of `bun test` beyond the
 Playground boundaries, and every GPU frame check. This container installed the site's
 dependencies by pointing `typeplot` and `typeshade` at local clones, a temporary change that
