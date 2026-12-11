@@ -239,11 +239,15 @@ jobs:
           if-no-files-found: ignore
 
   typeshade-playground:
-    name: TypeShade Playground in Chromium
+    name: TypeShade Playground in Chromium (${{ matrix.shard }}/3)
     needs: [scope, site]
     if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: git submodule update --init apps/typeshade/vendor/shader-dsl
@@ -261,22 +265,60 @@ jobs:
           name: site-typeshade
           path: apps/typeshade/dist
       - run: pnpm --filter typeshade-site exec playwright install --with-deps chromium
+      # Each part draws every third example of the picker and compares the engines on those.
+      # Part 1 also runs the Playground's other steps and part 3 the Korean route. The floors
+      # are totals over the picker, so each part writes its counts and
+      # `typeshade-playground-floors` holds their sum to the floors.
       - working-directory: apps/typeshade
+        env:
+          PLAYGROUND_SHARD: ${{ matrix.shard }}/3
+          PLAYGROUND_REPORT: ${{ github.workspace }}/playground-part-${{ matrix.shard }}.json
         run: node scripts/check-playground.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playground-report-${{ matrix.shard }}
+          path: playground-part-${{ matrix.shard }}.json
+          retention-days: 3
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: typeshade-playground-evidence
+          name: typeshade-playground-evidence-${{ matrix.shard }}
           path: apps/typeshade/shots
           retention-days: 3
           if-no-files-found: ignore
 
+  typeshade-playground-floors:
+    name: TypeShade Playground floors
+    needs: [scope, typeshade-playground]
+    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: playground-report-*
+          merge-multiple: true
+          path: playground-reports
+      - working-directory: apps/typeshade
+        run: node scripts/check-playground.mjs --merge ../../playground-reports/playground-part-*.json
+
   typeshade-function-demos:
-    name: TypeShade function demos in Chromium
+    name: TypeShade function demos in Chromium (${{ matrix.shard }}/4)
     needs: [scope, site]
     if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: git submodule update --init apps/typeshade/vendor/shader-dsl
@@ -295,11 +337,13 @@ jobs:
           path: apps/typeshade/dist
       - run: pnpm --filter typeshade-site exec playwright install --with-deps chromium
       - working-directory: apps/typeshade
+        env:
+          FUNCTION_DEMOS_SHARD: ${{ matrix.shard }}/4
         run: node scripts/check-function-demos.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: typeshade-function-demos-evidence
+          name: typeshade-function-demos-evidence-${{ matrix.shard }}
           path: apps/typeshade/shots
           retention-days: 3
           if-no-files-found: ignore
@@ -333,12 +377,18 @@ jobs:
 
   # The one browser check that is safe to require. It always reports. It passes when
   # typeshade is out of scope, and it fails when typeshade is in scope and a group of
-  # `typeshade-browser`, `typeshade-site-browser`, `typeshade-playground` or
-  # `typeshade-function-demos` did not succeed,
+  # `typeshade-browser`, `typeshade-site-browser`, `typeshade-playground`,
+  # `typeshade-playground-floors` or `typeshade-function-demos` did not succeed,
   # including one skipped because `site` failed.
   typeshade-browser-gate:
     name: TypeShade browser gate
-    needs: [scope, typeshade-browser, typeshade-site-browser, typeshade-playground, typeshade-function-demos]
+    needs:
+      - scope
+      - typeshade-browser
+      - typeshade-site-browser
+      - typeshade-playground
+      - typeshade-playground-floors
+      - typeshade-function-demos
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -349,6 +399,7 @@ jobs:
           BROWSER_RESULT: ${{ needs.typeshade-browser.result }}
           SITE_BROWSER_RESULT: ${{ needs.typeshade-site-browser.result }}
           PLAYGROUND_RESULT: ${{ needs.typeshade-playground.result }}
+          FLOORS_RESULT: ${{ needs.typeshade-playground-floors.result }}
           DEMOS_RESULT: ${{ needs.typeshade-function-demos.result }}
         run: |
           if [ "$SCOPE_RESULT" != success ]; then
@@ -360,7 +411,7 @@ jobs:
             *) echo "typeshade is not in scope: no browser checks owed"; exit 0 ;;
           esac
           failed=0
-          for pair in "typeshade-browser=$BROWSER_RESULT" "typeshade-site-browser=$SITE_BROWSER_RESULT" "typeshade-playground=$PLAYGROUND_RESULT" "typeshade-function-demos=$DEMOS_RESULT"; do
+          for pair in "typeshade-browser=$BROWSER_RESULT" "typeshade-site-browser=$SITE_BROWSER_RESULT" "typeshade-playground=$PLAYGROUND_RESULT" "typeshade-playground-floors=$FLOORS_RESULT" "typeshade-function-demos=$DEMOS_RESULT"; do
             echo "${pair%%=*} result: ${pair#*=}"
             [ "${pair#*=}" = success ] || failed=1
           done
