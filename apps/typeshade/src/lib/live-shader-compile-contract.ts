@@ -304,6 +304,7 @@ export interface ReflectedBinding {
   readonly binding: number;
   readonly resourceKind: string;
   readonly structName?: string;
+  readonly glslBlock?: string;
 }
 
 export interface ReflectedStruct {
@@ -365,7 +366,7 @@ export function layoutFor(id: string, reflection: ShaderReflection): ShaderLayou
 
   return {
     size: block?.size ?? 0,
-    block: block?.name ?? '',
+    block: uniformEntry?.glslBlock ?? block?.name ?? '',
     group: uniformEntry?.group ?? 0,
     binding: uniformEntry?.binding ?? 0,
     instance: uniformEntry?.name ?? '',
@@ -382,7 +383,7 @@ export function layoutFor(id: string, reflection: ShaderReflection): ShaderLayou
             .filter((entry) => entry !== primary && entry.block)
             .map(({ binding, block }) => ({
               size: block!.size,
-              block: block!.name,
+              block: binding.glslBlock ?? block!.name,
               group: binding.group,
               binding: binding.binding,
               instance: binding.name,

@@ -254,7 +254,7 @@ function layoutOf(
         throw new Error(`[hero-shader] '${id}' binds a uniform the reflection has no block for`);
       return {
         size: struct.size,
-        block: struct.name,
+        block: e.glslBlock ?? struct.name,
         group: e.group,
         binding: e.binding,
         instance: e.name,

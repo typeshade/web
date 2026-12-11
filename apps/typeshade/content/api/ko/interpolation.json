@@ -1,0 +1,8 @@
+{
+  "slug": "interpolation",
+  "source": "a8cfa0977fb538f394470752a303a9e918aa39c9699bd9ae72232c0e64343934",
+  "texts": {
+    "summary": "varying 하나의 보간 방식입니다. 타입과 샘플링을 모두 적어 둡니다.",
+    "description": "자기 스테이지를 직접 붙이는 소비자는 이 쌍을 읽으면 되고, WGSL의 기본값을 알 필요가 없습니다."
+  }
+}

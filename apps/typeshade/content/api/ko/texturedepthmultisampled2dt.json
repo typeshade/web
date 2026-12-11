@@ -1,8 +1,8 @@
 {
   "slug": "texturedepthmultisampled2dt",
-  "source": "8ac13535d038d44948a6775d3957c9254f4d7d9bad907743de1d1da72df6da56",
+  "source": "f9ce06b53a981d73935cdb6f137d6c6947aac281f019363a9c86c567735c3935",
   "texts": {
     "summary": "다중 샘플 깊이 텍스처입니다. MSAA 렌더 타깃의 깊이 어태치먼트이며, textureLoad로 샘플을 하나씩 읽습니다. 샘플링하거나 비교하지 않습니다.",
-    "description": "`msaaTextureLoad` 기능이 있을 때만 WebGPU에서 쓸 수 있습니다. 다중 샘플 텍스처의 GLSL 하향 변환은 아직 지원하지 않습니다(Rule 10.5)."
+    "description": "`msaaTextureLoad`가 필요하며, WebGL2 tier에서는 아직 지원하지 않습니다. 다중 샘플 텍스처의 GLSL 하향 변환을 미뤄 두었기 때문입니다(Rule 10.5)."
   }
 }

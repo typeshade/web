@@ -56,7 +56,10 @@ const ENTRY_POINTS: readonly {
   { file: 'src/runtime.ts', specifier: `${PACKAGE_NAME}/runtime` },
   { file: 'src/emit.ts', specifier: `${PACKAGE_NAME}/emit` },
   { file: 'src/core/ir/index.ts', specifier: `${PACKAGE_NAME}/core/ir` },
+  // A Node build script imports compile() and reflect() from here: its import graph needs no
+  // DOM lib (compiler change 0179). Every name is also a name of the barrel.
   { file: 'src/fuse.ts', specifier: `${PACKAGE_NAME}/fuse` },
+  { file: 'src/compiler.ts', specifier: `${PACKAGE_NAME}/compiler` },
   // The editor's language service has its own types, some under the barrel's names, so the
   // reference reads only the four names change 0062 made public here.
   {
