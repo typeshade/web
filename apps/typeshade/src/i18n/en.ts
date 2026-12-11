@@ -1749,20 +1749,20 @@ export const en = {
     codeLabel: 'Creating a draw pipeline from a TypeShade module',
     timesH: 'Frame times',
     times1:
-      "The project's research report measured the renderer on an NVIDIA GeForce RTX 2080 at 1920 × 1080 in Chrome 158 on Windows 11. Each camera ran 600 frames with temporal anti-aliasing and two GPU submissions per frame. Medians were 8.0 to 11.0 ms and 95th percentiles 10.0 to 13.0 ms. The longest frame took 15.0 ms, so no frame went over 16.6 ms, the budget for 60 frames per second.",
+      "The project's research report measured the renderer on an NVIDIA GeForce RTX 2080 at 1920 × 1080 in Chrome 158 on Windows 11. Each camera ran 600 frames with temporal anti-aliasing and two GPU submissions per frame. Medians were 8.0 to 11.0 ms, and 95 % of frames finished within 10.0 to 13.0 ms, depending on the camera. The longest frame took 15.0 ms, so no frame went over 16.6 ms, the budget for 60 frames per second.",
     times2:
       'These are host time plus submit time for drawing the frame. They leave out the wave simulation step, and the harness pauses between frames to keep the GPU at 70 % duty. The figures come from section 24.4 of the research report, measured at commit 1f2ddadc7. This page runs the renderer at commit a0a0606e, which differs from the measured commit only in documents and measurement logs. No other GPU was measured. The readout under the picture shows the median for your own GPU at the size this page draws. Add `?w=1920&h=1080` to the address to draw at the measured size.',
     tableCaption: 'Frame time in milliseconds, 1920 × 1080, REPORT.md section 24.4',
     tableCamera: 'Camera',
     tableMedian: 'Median',
-    tableP95: '95th percentile',
+    tableP95: 'Percentile 95',
     tableMax: 'Maximum',
     limitsH: 'Limits',
     limits: [
       'The demo needs WebGPU and has no WebGL2 path.',
       'The page draws 1280 × 720, or 960 × 540 on phones and touch screens, and scales the picture to fit. Phones and integrated GPUs were not measured and may run well below 60 frames per second.',
       'The sea was tuned for winds of 8 to 18 m/s. Between the three tuned winds and beyond them, the amount of foam is interpolated and was not checked against a simulation.',
-      'In the Shallow water preset, the wet sand and the surf foam on the beach update every quarter second of wave time. The other presets keep the shore state from the start-up warm-up.',
+      'In the Shallow water preset, the wet sand and the surf foam on the beach update every 0.25 s of wave time. The other presets keep the shore state from the start-up warm-up.',
       'The sea floor is a 2 MB file produced by the project\'s own terrain generator. The page uses no other image or model data.',
     ],
     next: 'To write shaders like these yourself, try an example in the [Playground](playground) or follow the [quick start](quickStart).',
