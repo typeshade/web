@@ -36,6 +36,24 @@ const SEDIMENT_BACKSCATTER: f32 = 0.0095;
 // Depth under a pixel at which the thickness of its wave is taken, m. A choice, from no source.
 const CHORD_DEPTH: f32 = 0.25;
 const SURF_TAKEOVER: f32 = 0.4;
+// Seconds that a foam has lived, from the two amounts that every foam source writes: active decays
+// with SURF_ACTIVE_DECAY and residual with SURF_RESIDUAL_DECAY, so their ratio gives the time
+// (REPORT.md section 25). The films of an old foam burst: its holes open and join between
+// RIPE_FROM and RIPE_TO seconds. CHOICE: both times and every HOLE_ number.
+const AGE_RATE: f32 = 1 / SURF_ACTIVE_DECAY - 1 / SURF_RESIDUAL_DECAY;
+const RIPE_FROM: f32 = 1.0;
+const RIPE_TO: f32 = 6.0;
+// The gap between the two nearest sites above which a film is open, young and ripe, and the half
+// width of its edge.
+const HOLE_RIM: vec2 = vec2(0.44, 0.17);
+const HOLE_EDGE: f32 = 0.12;
+// How clear an open place is, young and ripe, and how much of that the noise of the place adds.
+const HOLE_CLEAR: vec2 = vec2(0.6, 0.8);
+const HOLE_PATCHY: f32 = 0.4;
+// Walls that have burst: noise that lifts the gap of a ripe foam, so that two holes become one.
+const HOLE_BURST: f32 = 0.6;
+// The mean opacity of the pattern, young and ripe (tools/holemean.ts), for a pixel too far to see it.
+const HOLE_MEAN: vec2 = vec2(0.72, 0.3);
 
 declare const disp: texture_2d_array<f32>;
 declare const foam: texture_2d<f32>;
@@ -52,7 +70,7 @@ interface WaterVarying {
 }
 
 function noSurf(): Surf {
-  return { height: 0, slope: vec2(0, 0), active: 0, residual: 0, weight: 0, crest: 0, shift: vec2(0, 0), phase: 0, amplitude: 0, widths: vec2(0, 0), run: 0, seaward: vec2(0, 0) };
+  return { height: 0, slope: vec2(0, 0), active: 0, residual: 0, weight: 0, crest: 0, shift: vec2(0, 0), fade: 1, carried: vec2(0, 0), phase: 0, amplitude: 0, widths: vec2(0, 0), run: 0, seaward: vec2(0, 0) };
 }
 
 function groundPoint(ndc: vec2): vec3 {
@@ -179,6 +197,47 @@ class Foam {
   height: f32;
 }
 
+// Cells of one size read as a grid, so the bubble cells have two sizes: CELL_SMALL on most of the
+// surface and CELL_LARGE in patches, with their walls bent. Old foam has small holes everywhere, in
+// these same cells, and large holes in places. CHOICE: every number from here to the end of fineCells.
+const CELL_SMALL: f32 = 0.075;
+const CELL_LARGE: f32 = 0.17;
+// What a small hole takes of the clearness of a large one.
+const HOLE_SMALL_SHARE: f32 = 0.75;
+// Height of the dome of a bubble cell per metre of its size, so that a small cell is not steeper
+// than a large one. A large cell keeps 2 cm.
+const CELL_RISE: f32 = 0.02 / CELL_LARGE;
+
+class Cells {
+  nearest: f32;
+  gap: f32;
+  see: f32;
+  bend: vec2;
+  size: f32;
+}
+
+function fineCells(q: vec2, footprint: f32): Cells {
+  const large = smoothstep(0.0, 0.25, wnoise(q / 0.75 + vec2(3.1, 5.7)));
+  const size = mix(CELL_SMALL, CELL_LARGE, large);
+  const see = 1 - smoothstep(0.2, 0.8, footprint / size);
+  let found = vec2(0.5, 1);
+  let bend = vec2(0, 0);
+  if (see > 0) {
+    bend = see * vec2(wnoise(q / 0.15 + vec2(0.7, 2.3)), wnoise(q / 0.15 + vec2(6.4, 8.9)));
+    const at = q + 0.07 * bend;
+    let small = vec2(0, 0);
+    let wide = vec2(0, 0);
+    if (large < 1) {
+      small = cellular(at / CELL_SMALL + vec2(1.7, 5.1));
+    }
+    if (large > 0) {
+      wide = cellular(at / CELL_LARGE + vec2(9.2, 0.4));
+    }
+    found = vec2(mix(small.x, wide.x, large), mix(small.y - small.x, wide.y - wide.x, large));
+  }
+  return { nearest: found.x, gap: found.y, see: see, bend: bend, size: size };
+}
+
 // Foam of two ages. Fresh foam is a dense patch whose thin rim breaks into lace. Old foam is
 // thinner, drawn out downwind and full of holes. Under fresh foam a cloud of bubbles is wider
 // than the patch. The share of the surface that the foam covers follows the simulated amount, so
@@ -209,47 +268,66 @@ function foamLook(label: vec2, active: f32, residual: f32, footprint: f32): Foam
     broken = (0.55 * wnoise(q / 0.8 + vec2(6.1, 2.2)) + 0.35 * wnoise(q / 0.29 + vec2(2.7, 7.4))) * seeBroken;
   }
   const share = clamp(min(amount, 0.8) + broken * min(amount, 0.55), 0, 0.9);
-  const seeFine = 1 - smoothstep(0.2, 0.8, footprint / 0.11);
-  let fine = vec2(0.5, 1);
-  if (seeFine > 0) {
-    fine = cellular(q / 0.11 + vec2(1.7, 5.1));
-  }
-  const wall = 1 - smoothstep(0.03, 0.4, fine.y - fine.x);
-  const lace = mix(0.62, 0.25 + 0.75 * wall, seeFine);
+  const fine = fineCells(q, footprint);
+  const seeFine = fine.see;
+  // How strong the bubble pattern is, and how thick its walls are, change from place to place.
+  const vary = wnoise(q / 0.55 + vec2(4.4, 1.7));
+  const strength = clamp(0.75 + 1.3 * vary, 0.15, 1.2);
+  const thickness = clamp(1 - 1.4 * vary, 0.45, 1.8);
+  const wall = 1 - smoothstep(0.03, 0.4 * thickness, fine.gap);
+  const lace = clamp(0.62 + strength * seeFine * (0.25 + 0.75 * wall - 0.62), 0, 1);
   // Each age is computed only where the pixel holds it.
   let freshCover = 0.0;
   let freshThick = 0.0;
+  let freshBody = 0.0;
   if (age < 0.99) {
     const young = foamPatch(q * vec2(1.35, 0.8), share, footprint, 0.09);
     freshCover = young.cover * mix(lace, 1.0, young.thick);
     freshThick = young.thick;
+    freshBody = young.cover;
   }
   let oldCover = 0.0;
   let oldThick = 0.0;
+  let oldBody = 0.0;
   if (age > 0.01) {
     const seeCell = 1 - smoothstep(0.2, 0.8, footprint / 0.34);
-    let holes = 0.6;
+    const ripe = smoothstep(RIPE_FROM, RIPE_TO, log(max(residual, 1e-3) / clamp(active, 1e-5, max(residual, 1e-3))) / AGE_RATE);
+    const far = mix(HOLE_MEAN.x, HOLE_MEAN.y, ripe);
+    let holes = far;
     if (seeCell > 0) {
-      const cell = cellular(q / 0.34 + vec2(7.3, 2.9));
-      // How open the old foam is changes from place to place; the mean opacity stays near 0.6.
+      const cell = cellular((q + 0.08 * fine.bend) / 0.34 + vec2(7.3, 2.9));
+      // How open the old foam is changes from place to place.
       const open = smoothstep(-0.35, 0.35, wnoise(q / 0.9 + vec2(2.2, 7.7)));
-      holes = mix(0.6, max(1 - (0.45 + 0.65 * open) * smoothstep(0.05, 0.5, cell.y - cell.x), 0), seeCell);
+      const burst = ripe * max(wnoise(q / 0.45 + vec2(4.9, 0.6)) + 0.05, 0) * HOLE_BURST;
+      const rim = mix(HOLE_RIM.x, HOLE_RIM.y, ripe);
+      const large = smoothstep(rim - HOLE_EDGE, rim + HOLE_EDGE, cell.y - cell.x + burst) * smoothstep(-0.2, 0.1, wnoise(q / 1.1 + vec2(6.6, 3.3)));
+      const small = mix(1 - rim, smoothstep(rim - HOLE_EDGE, rim + HOLE_EDGE, fine.gap + burst + 0.8 * vary), seeFine);
+      const hole = max(large, HOLE_SMALL_SHARE * small);
+      holes = mix(far, max(1 - (mix(HOLE_CLEAR.x, HOLE_CLEAR.y, ripe) + HOLE_PATCHY * open) * hole, 0), seeCell);
     }
     const worn = foamPatch(q * vec2(0.7, 1.2) + vec2(31.7, 11.3), share, footprint, 0.16);
-    const speckle = mix(0.7, 0.3 + 0.9 * wall, seeFine);
+    const speckle = clamp(0.7 + strength * seeFine * (0.3 + 0.9 * wall - 0.7), 0, 1.2);
     oldCover = worn.cover * holes * mix(speckle, 1.0, 0.5 * worn.thick);
     oldThick = 0.65 * worn.thick;
+    oldBody = worn.cover;
   }
   const cover = mix(freshCover, oldCover, age);
+  // The outline of the patch, without the walls and holes. The height follows it: a height that
+  // follows the cover steps at every wall, and the walls then read as engraved lines (section 26).
+  const body = mix(freshBody, oldBody, age);
   const thick = mix(freshThick, oldThick, age);
   const cloud = wnoise(q / 1.7 + vec2(3.7, 8.2)) + 0.5 * wnoise(q / 0.8 + vec2(1.1, 4.6));
   const under = smoothstep(-0.3, 0.4, 0.8 * cloud + share - 0.7) * clamp(share * 1.6, 0, 1) * (1 - 0.65 * age);
   const seeLump = 1 - smoothstep(0.2, 0.8, footprint / 0.31);
-  let lumps = (1 - smoothstep(0.0, 0.9, fine.x)) * 0.02 * seeFine;
+  let lumps = (1 - smoothstep(0.0, 0.9, fine.nearest)) * CELL_RISE * fine.size * seeFine * strength;
   if (seeLump > 0) {
     lumps += 0.025 * wnoise(q / 0.31) * seeLump;
   }
-  return { cover: cover, thick: thick, age: age, under: under, height: (0.09 * thick + lumps) * clamp(cover * 2, 0, 1) };
+  return { cover: cover, thick: thick, age: age, under: under, height: (0.09 * thick + lumps) * clamp(body * 2, 0, 1) };
+}
+
+function surfClump(at: vec2): f32 {
+  return clamp(1 + 1.6 * wnoise(at / 3.5 + vec2(3.3, 9.1)) + 1.1 * wnoise(at / 9.0 + vec2(8.4, 2.6)), 0, 1.8);
 }
 
 // Windrows: thin lines of old foam along the wind, which grow with the wind speed. The share of
@@ -628,8 +706,10 @@ export function fs(w: WaterVarying): vec4 {
   // pixel still shows (a choice, from no source; REPORT.md section 24). V.skip 2048 leaves it out.
   let clump = 1.0;
   if (surf.residual > 0 && !skipped(2048)) {
-    const at = w.ground + surf.shift;
-    clump = clamp(1 + 1.6 * wnoise(at / 3.5 + vec2(3.3, 9.1)) + 1.1 * wnoise(at / 9.0 + vec2(8.4, 2.6)), 0, 1.8);
+    clump = surfClump(w.ground + surf.shift);
+    if (surf.fade < 1) {
+      clump = mix(surfClump(w.ground + surf.shift + surf.carried), clump, surf.fade);
+    }
   }
   const active = max(foamAt.x * V.foamScale, max(surf.active * clump, edgeFoam * uprush));
   const residual = max(foamAt.y * V.foamScale, max(surf.residual * clump, edgeFoam * 0.7 * drained));
@@ -637,6 +717,11 @@ export function fs(w: WaterVarying): vec4 {
   let froth: Foam = { cover: 0, thick: 0, age: 0, under: 0, height: 0 };
   if (!skipped(4)) {
     froth = foamLook(w.ground + surf.shift, active, residual, foamPixel);
+    // Foam of the surf zone, just after its pattern started again (REPORT.md section 28).
+    if (surf.fade < 1 && surf.residual > 0) {
+      const before = foamLook(w.ground + surf.shift + surf.carried, active, residual, foamPixel);
+      froth = { cover: mix(before.cover, froth.cover, surf.fade), thick: mix(before.thick, froth.thick, surf.fade), age: mix(before.age, froth.age, surf.fade), under: mix(before.under, froth.under, surf.fade), height: mix(before.height, froth.height, surf.fade) };
+    }
   }
   let streak = 0.0;
   if (!skipped(8)) {
@@ -711,6 +796,16 @@ export function fs(w: WaterVarying): vec4 {
   }
   if (V.debug == 34) {
     return vec4(path, cover, w.world.y - bedHeight(w.world.xz), 1);
+  }
+  // V.debug 35 is the input of tools/foamage.mjs: the opacity, the age and the amount of the foam
+  // (REPORT.md section 25). The last channel marks a water pixel.
+  if (V.debug == 35) {
+    return vec4(opacity, froth.age, max(active, residual), 7);
+  }
+  // V.debug 36 is the input of motion.ts (REPORT.md section 26): the opacity of the foam, the water
+  // label at which the pattern is drawn (ground plus the shift of the shore waves), and in the last channel 5 for water, or 10 plus the surf weight where there is foam.
+  if (V.debug == 36) {
+    return vec4(opacity, w.ground + surf.shift, select(5.0, 10 + surf.weight, max(active, residual) > FOAM_TRACE));
   }
   color = aerial(color, -toEye, range);
   const edge = max(smoothstep(0.0, 0.03, path), smoothstep(0.0, 0.01, sheet));
