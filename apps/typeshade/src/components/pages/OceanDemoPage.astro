@@ -1,0 +1,144 @@
+---
+import { Code } from 'astro-expressive-code/components';
+import Base from '../../layouts/Base.astro';
+import CodeFrame from '../CodeFrame.astro';
+import Rich from '../Rich.astro';
+import { copyFor, type Locale } from '../../i18n/index.ts';
+import { links } from '../../lib/links.ts';
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const c = copyFor(locale).oceanDemo;
+
+// REPORT.md section 24.4 of the TypeShade research renderer, the "after" column: 1920 x 1080,
+// 600 frames, temporal anti-aliasing, two submissions, host + submit, ms. No frame went over 16.6 ms.
+const rows = [
+  ['A', '8.6', '10.5', '12.9'],
+  ['B', '8.0', '10.0', '12.1'],
+  ['C', '8.3', '10.4', '12.0'],
+  ['S1', '11.0', '13.0', '15.0'],
+  ['S3', '10.2', '12.9', '14.5'],
+  ['S1, wet sand', '10.7', '12.9', '14.5'],
+  ['S3, wet sand', '10.1', '12.8', '14.7'],
+];
+const code = `import { createDevice } from 'typeshade/runtime';
+import waterModule from './src/water.shade.ts';
+
+const device = await createDevice({ prefer: ['webgpu'] });
+const program = device.load(waterModule);
+const water = await program.render({
+  vertex: 'vs',
+  fragment: 'fs',
+  targets: [format],
+  depth: { format: 'depth24plus', compare: 'less' },
+});`;
+const presets = Object.keys(c.presets) as (keyof typeof c.presets)[];
+---
+<Base locale={locale} path={links.oceanDemo.href} title={c.title} description={c.description} searchable searchTitle={c.h1}>
+  <main class="ocean-page">
+    <header class="ocean-intro">
+      <p class="ocean-tag">{c.tag}</p>
+      <h1>{c.h1}</h1>
+      <p class="ocean-lead">{c.intro}</p>
+      <p class="ocean-scratch">{c.scratch}</p>
+    </header>
+
+    <div id="ocean-demo" class="ocean-demo" data-messages={JSON.stringify(c.messages)}>
+      <div class="ocean-stage" data-stage>
+        <canvas class="ocean-canvas" data-canvas width="1280" height="720" tabindex="0" role="img" aria-label={c.stageLabel}></canvas>
+        <p class="ocean-status" data-status role="status" aria-live="polite">{c.messages.starting}</p>
+        <p class="ocean-hint" aria-hidden="true">{c.hint}</p>
+        <p class="ocean-notice" data-notice role="alert" hidden></p>
+        <div class="ocean-fallback" data-fallback>
+          <img src={`/demo/ocean/fallback.webp`} alt={c.fallbackAlt} width="1280" height="720" loading="lazy" />
+          <div class="ocean-fallback-text">
+            <h2>{c.fallbackH}</h2>
+            <p><Rich text={c.fallbackText} locale={locale} /></p>
+            <p>{c.fallbackReason} <span data-fallback-reason></span></p>
+          </div>
+        </div>
+      </div>
+      <div class="ocean-controls">
+        <div role="group" aria-label={c.presetsLabel} class="ocean-presets">
+          {presets.map((k) => <button type="button" data-preset={k} aria-pressed={k === 'A'}>{c.presets[k]}</button>)}
+        </div>
+        <label class="ocean-slider">{c.wind}<input type="range" min="4" max="20" step="1" value="12" data-wind /><output data-wind-out>12 m/s</output></label>
+        <label class="ocean-slider">{c.sun}<input type="range" min="0" max="1.4" step="0.02" value="0.5" data-sun /><output data-sun-out>29°</output></label>
+        <button type="button" class="ocean-pause" data-pause aria-pressed="false">{c.pause}</button>
+      </div>
+      <p class="ocean-readout" data-readout aria-live="off"></p>
+    </div>
+
+    <div class="ocean-prose">
+      <h2 id="draws">{c.drawsH}</h2>
+      <p>{c.draws1}</p>
+      <p>{c.draws2}</p>
+      <h2 id="written-in-typeshade">{c.writtenH}</h2>
+      <p><Rich text={c.written1} locale={locale} /></p>
+      <CodeFrame label={c.codeLabel}><Code code={code} lang="ts" locale={locale} wrap /></CodeFrame>
+      <h2 id="frame-times">{c.timesH}</h2>
+      <p>{c.times1}</p>
+      <p><Rich text={c.times2} locale={locale} /></p>
+      <div class="ocean-table" role="region" tabindex="0" aria-label={c.tableCaption}>
+        <table>
+          <caption>{c.tableCaption}</caption>
+          <thead><tr><th scope="col">{c.tableCamera}</th><th scope="col">{c.tableMedian}</th><th scope="col">{c.tableP95}</th><th scope="col">{c.tableMax}</th></tr></thead>
+          <tbody>{rows.map((r) => <tr><th scope="row">{r[0]}</th><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <h2 id="limits">{c.limitsH}</h2>
+      <ul>{c.limits.map((l) => <li>{l}</li>)}</ul>
+      <p><Rich text={c.next} locale={locale} /></p>
+    </div>
+  </main>
+  <script is:inline type="module" src="/demo/ocean/main.js"></script>
+</Base>
+
+<style>
+  .ocean-page { max-inline-size: var(--container); margin-inline: auto; padding: 32px var(--gutter-x) 64px; }
+  .ocean-intro { max-inline-size: 46rem; margin-block-end: 24px; }
+  .ocean-intro h1 { margin: 4px 0 12px; font-size: 2.375rem; font-weight: 600; line-height: 1.21; letter-spacing: -0.02em; }
+  .ocean-tag { display: inline-block; margin: 0; padding: 0 7px; border: 1px solid var(--color-line-2); border-radius: 4px; color: var(--color-text-2); font-size: .75rem; line-height: 1.67; }
+  .ocean-lead { margin: 0 0 12px; font-size: 1.0625rem; line-height: 1.6; }
+  .ocean-scratch { margin: 0; color: var(--color-text-2); font-size: .875rem; line-height: 1.6; }
+  .ocean-demo { max-inline-size: 70rem; }
+  .ocean-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: #02060c; color: #dbe7f3; }
+  .ocean-canvas { display: block; inline-size: 100%; block-size: 100%; touch-action: pan-y; cursor: grab; }
+  .ocean-canvas:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+  .ocean-status { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; text-align: center; font-size: .9375rem; pointer-events: none; }
+  .ocean-status:empty { display: none; }
+  .ocean-hint { position: absolute; inset-inline: 0; inset-block-end: 10px; margin: 0; text-align: center; font-size: .8125rem; opacity: 0; transition: opacity .4s; pointer-events: none; text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
+  .ocean-stage.is-ready:not(.has-moved) .ocean-hint { opacity: .9; }
+  .ocean-notice { position: absolute; inset: 12px; margin: 0; padding: 12px 16px; border-radius: 6px; background: rgb(60 10 10 / .92); font-size: .875rem; }
+  .ocean-fallback { display: none; }
+  .ocean-stage.is-fallback { aspect-ratio: auto; background: var(--color-surface-1); color: var(--color-text-1); }
+  .ocean-stage.is-fallback .ocean-canvas, .ocean-stage.is-fallback .ocean-status, .ocean-stage.is-fallback .ocean-hint { display: none; }
+  .ocean-stage.is-fallback .ocean-fallback { display: block; }
+  .ocean-fallback img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+  .ocean-fallback-text { padding: 16px 20px 20px; }
+  .ocean-fallback-text h2 { margin: 0 0 8px; font-size: 1.125rem; }
+  .ocean-fallback-text p { margin: 0 0 8px; font-size: .9375rem; line-height: 1.6; }
+  .ocean-fallback-text :global(a) { color: var(--color-accent); }
+  .ocean-stage.is-failed .ocean-canvas { opacity: .4; }
+  .ocean-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-block-start: 12px; }
+  .ocean-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ocean-controls button { min-block-size: 32px; padding: 4px 15px; border: 1px solid var(--color-line-2); border-radius: 6px; background: var(--color-container); color: var(--color-text-1); font: inherit; font-size: .875rem; cursor: pointer; }
+  .ocean-controls button:hover { color: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+  .ocean-controls button[aria-pressed='true']:not(.ocean-pause) { border-color: var(--color-primary); background: var(--color-primary-bg); color: var(--color-primary); }
+  .ocean-slider { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; }
+  .ocean-slider input { inline-size: 9rem; }
+  .ocean-slider output { min-inline-size: 3.5rem; color: var(--color-text-2); font-variant-numeric: tabular-nums; }
+  .ocean-readout { min-block-size: 1.5em; margin: 8px 0 0; color: var(--color-text-2); font-size: .8125rem; }
+  .ocean-prose { max-inline-size: 46rem; margin-block-start: 32px; }
+  .ocean-prose h2 { margin: 40px 0 12px; font-size: 1.5rem; font-weight: 600; line-height: 1.33; }
+  .ocean-prose p, .ocean-prose li { font-size: 1rem; line-height: 1.7; }
+  .ocean-prose p { margin: 0 0 16px; }
+  .ocean-prose ul { margin: 0 0 16px; padding-inline-start: 1.25rem; }
+  .ocean-prose li { margin-block-end: 8px; }
+  .ocean-table { overflow-x: auto; margin-block: 16px; }
+  .ocean-table table { inline-size: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
+  .ocean-table caption { padding-block-end: 8px; color: var(--color-text-2); text-align: start; }
+  .ocean-table th, .ocean-table td { padding: 6px 12px; border-block-end: 1px solid var(--color-line-1); text-align: end; white-space: nowrap; }
+  .ocean-table th:first-child { text-align: start; }
+  @media (max-width: 40rem) { .ocean-intro h1 { font-size: 1.875rem; } .ocean-slider input { inline-size: 7rem; } }
+</style>
