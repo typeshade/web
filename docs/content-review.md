@@ -399,3 +399,47 @@ tests and `check:null-values`. The regression catalog and its compiler artifact 
 regenerated with Bun 1.4.3. This container cannot install the site's dependencies (a private
 `typeshade/typeplot` tarball answers 403), so the Astro build and the browser checks were read
 from the CI logs and not run here.
+
+## Compiler pin at 809cff68 (branch `claude/pin-809cff68`)
+
+The pin moves from `c99b151cf` to `809cff689eb1b1b53065a3881f0f036b02597a92`, 894 compiler
+commits. This record lists what was read, by whom, and what was not run.
+
+Read and changed:
+
+- Korean guide sections `overview`, `your-first-shader` and `emitting-and-reflection`
+  (the new `glsl.library` text of `AUTHORING.md`), translated from the pinned English.
+  `control-flow` (Rule 7.5) and `functions-and-entry-points` (Rules 6.6 and 6.8) were read
+  against the rule text, found to need no prose change, and stamped. A Sonnet subagent did
+  this part; the main agent read its diff.
+- The 23 fingerprints of `content/guide/ko/rules.json` and the 23 `READ_AGAINST` entries
+  of `src/lib/design-rules.ts`: each dictionary line the build listed, in English and in
+  Korean, and the trigger and fix programs of the listed error pages, were read against the
+  rule at the pin. Edited because a rule no longer held: the `TS8003` line (module scope,
+  Rules 6.3, 6.5 and 7.4), the `TS8010` line (two fragment inputs of one name, Rule 6.6),
+  the `TS8028` line (option types, Rule 6.6), and the program-runtime page, which moved from
+  `createRuntime` to `createDevice` (Rule 11.11).
+- The Korean and English API reference: 21 entries (15 stale, 6 new) translated by Sonnet
+  subagents from the pinned JSDoc, in three disjoint groups. The main agent ran
+  `check-api-translations.ts` and the build; it did not re-read every translated sentence
+  against the compiler source. The subagents report that they compared the English with the
+  old Korean and, for some entries, with the compiler diff.
+- Eight Korean guide sections (`values-and-mutation`, `layouts-and-resources`,
+  `the-cpu-oracle`, `diagnostics`, `conditional-programs`, `capabilities-extensions`, `fp64`,
+  `migrating-a-glsl-shader`) were already stale before this pin and stay in English under the
+  untranslated note. They are open work.
+
+Compiler changes handled (`apps/typeshade/compiler-changes.md`): 0169, 0173, 0178, 0179 and
+0181. 0178 also changed code: the hero figures, the live shader and the Playground bound a
+uniform block by its struct name and now bind `BindEntry.glslBlock`; the block snippet of the
+WGSL and GLSL page names `u_block_`.
+
+Checks run on this branch (Node 22.23.5, Bun 1.4.4, no GPU): `bun run build` (all steps, exit
+0), `format:check` (fails on `content/guide/GLOSSARY.md`, which this change does not touch and
+which fails at the base too), `check:types`, `qa:seo`, `qa:worker-routes`, `qa:links`
+(0 broken), `test:playground-boundaries` (11 pass), `check:live` with `LIVE_GPU_OPTIONAL=1`
+(no frame comparison: no WebGPU or WebGL2 here), `check:playground` (see the pull request).
+Not run: `qa:openseo`, `check:function-demos`, the unit tests of `bun test` beyond the
+Playground boundaries, and every GPU frame check. This container installed the site's
+dependencies by pointing `typeplot` and `typeshade` at local clones, a temporary change that
+was reverted before each commit; `pnpm-lock.yaml` is untouched.
