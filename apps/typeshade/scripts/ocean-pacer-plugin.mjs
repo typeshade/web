@@ -1,6 +1,6 @@
 // Vite plugin: the ocean demo's renderer imports `./pacer.ts`; the public page gets
 // src/ocean-demo/public-pacer.ts instead, which wraps the same file with public defaults.
-// renderer/ is a verbatim copy (scripts/import-ocean-renderer.mjs), so the swap lives here.
+// renderer/ is an unchanged copy (scripts/import-ocean-renderer.mjs), so the swap lives here.
 import path from 'node:path';
 
 export function oceanPublicPacer(root) {
