@@ -18,9 +18,16 @@ import { retiredExampleRedirects } from './src/lib/retired-examples.mjs';
 import { retiredGuideRedirects } from './src/lib/retired-guide-sections.mjs';
 import { retiredReferenceRedirects } from './src/lib/retired-reference-pages.mjs';
 import { verifyKoreanFonts } from './scripts/fonts.mjs';
+import { typeshade } from './vendor/shader-dsl/src/vite.ts';
 import { playgroundHostTypes } from './scripts/playground-host-types.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+
+// The compiler's Vite plugin reads `node:fs` with a dynamic import on its first `.shade.ts`. Astro
+// loads this file in a module runner that it closes before the client build, so that first
+// import would fail there. Asking for it now, while the runner is open, caches the module.
+const shadePlugin = typeshade();
+void shadePlugin.transform.call(undefined, '', 'warm.shade.ts').catch(() => {});
 const retiredPaths = new Set([
   ...Object.keys(retiredExampleRedirects()),
   ...Object.keys(retiredGuideRedirects()),
@@ -188,8 +195,22 @@ export default defineConfig({
   // installed would otherwise bundle a second copy from vendor/shader-dsl/node_modules; CI
   // installs none there, so this is the copy CI builds with.
   vite: {
-    plugins: [tailwindcss(), playgroundHostTypes(root)],
-    resolve: { dedupe: ['typescript'] },
+    // The ocean demo (src/ocean-demo) imports `*.shade.ts` modules; the compiler's own plugin
+    // turns each into its WGSL and layout at build time, so the page ships no compiler.
+    plugins: [tailwindcss(), shadePlugin, playgroundHostTypes(root)],
+    resolve: {
+      dedupe: ['typescript'],
+      alias: [
+        {
+          find: /^typeshade\/runtime\/internal$/,
+          replacement: path.join(root, 'vendor/shader-dsl/src/runtime-internal.ts'),
+        },
+        {
+          find: /^typeshade\/runtime$/,
+          replacement: path.join(root, 'vendor/shader-dsl/src/runtime.ts'),
+        },
+      ],
+    },
     worker: { rollupOptions: { output: { inlineDynamicImports: true } } },
   },
 });
