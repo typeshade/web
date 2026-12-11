@@ -47,12 +47,13 @@ function jobText(workflow, job) {
 }
 
 /** The browser checks of typeshade.dev that must run in the required job `site (typeshade)`. */
-const REQUIRED_IN_SITE_JOB = [
-  'scripts/check-playground.mjs',
-  'scripts/check-live.mjs',
-  'scripts/check-function-demos.mjs',
-  'check:null-values',
-];
+const REQUIRED_IN_SITE_JOB = ['scripts/check-live.mjs', 'check:null-values'];
+
+/** The browser checks that run in a job of their own, behind `TypeShade browser gate`. */
+const REQUIRED_IN_GATED_JOB = {
+  'typeshade-playground': 'scripts/check-playground.mjs',
+  'typeshade-function-demos': 'scripts/check-function-demos.mjs',
+};
 
 /** Checks the legacy apps/*\/.github workflows ran that no root workflow runs yet. Each entry is
  *  a known gap with its reason. The list may only shrink: wiring one makes its entry stale, and
@@ -95,6 +96,20 @@ test('the browser checks of typeshade.dev run in the required job site (typeshad
     assert.ok(site.includes(check), `the site job of .github/workflows/ci.yml does not run ${check}`);
 });
 
+test('the Playground and the function demos run in their own jobs, and the gate waits on both', () => {
+  const ci = '.github/workflows/ci.yml';
+  const gate = jobText(ci, 'typeshade-browser-gate');
+  const site = jobText(ci, 'site');
+  for (const [job, script] of Object.entries(REQUIRED_IN_GATED_JOB)) {
+    const text = jobText(ci, job);
+    assert.ok(text.includes(script), `${job} does not run ${script}`);
+    assert.ok(text.includes('name: site-typeshade'), `${job} does not take the built site`);
+    assert.ok(!site.includes(script), `${script} still runs in the site job too`);
+    assert.ok(gate.includes(`needs.${job}.result`), `the gate does not read ${job}`);
+    assert.ok(gate.includes(job), `the gate does not wait on ${job}`);
+  }
+});
+
 test('every check a legacy app workflow ran runs in a root workflow, or is a listed gap', () => {
   const apps = readdirSync(join(ROOT, 'apps')).map((name) => `apps/${name}`);
   const missing = [];
@@ -134,7 +149,7 @@ test('TypeShade browser gate reports always and reads the browser matrix, not th
   const gate = jobText(ci, 'typeshade-browser-gate');
   assert.ok(gate.includes('name: TypeShade browser gate'));
   assert.ok(gate.includes('if: always()'));
-  assert.ok(gate.includes('needs: [scope, typeshade-browser]'));
+  assert.ok(/needs: \[scope, typeshade-browser,/.test(gate));
   assert.ok(!gate.includes('typeshade-links'));
   const browser = jobText(ci, 'typeshade-browser');
   assert.ok(!browser.includes('links'), 'the links check must stay out of the gated matrix');
