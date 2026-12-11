@@ -236,6 +236,13 @@ const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
   // The device owner of a host's calls (compiler change 0071) and the report of a plan, which
   // typeshade/runtime re-exports without the planner (change 0071, Amendment 2).
   'src/runtime/device.ts': 'runtime-api',
+  'src/core/reflect/structs.ts': 'reflection-api',
+  'src/core/reflect/field-shape.ts': 'reflection-api',
+  'src/core/reflect/sampler-pairs.ts': 'reflection-api',
+  'src/core/reflect/interpolation.ts': 'reflection-api',
+  'src/core/barrier-error.ts': 'cpu-oracle',
+  'src/core/sampler-declaration.ts': 'authoring',
+  'src/runtime/device/types.ts': 'runtime-api',
   'src/core/build-info.ts': 'runtime-api',
   'src/core/device-info.ts': 'runtime-api',
   'src/core/fuse-report.ts': 'runtime-api',
