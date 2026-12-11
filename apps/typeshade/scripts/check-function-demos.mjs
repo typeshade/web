@@ -11,6 +11,20 @@ import { serveDist } from './serve-dist.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const shots = path.join(root, 'shots/function-demos');
 await mkdir(shots, { recursive: true });
+// FUNCTION_DEMOS_SHARD=k/n runs every n-th demo, from the k-th, and every n-th layout
+// screenshot. The n parts together draw every demo on both backends, take every layout
+// screenshot and open every script-free fallback exactly once; there is no total to hold, so no
+// merge step. With no variable it is one part.
+const [SHARD_K, SHARD_N] = (process.env.FUNCTION_DEMOS_SHARD ?? '1/1').split('/').map(Number);
+if (!(Number.isInteger(SHARD_N) && SHARD_N >= 1 && SHARD_K >= 1 && SHARD_K <= SHARD_N)) {
+  console.error(
+    `[function-demos] FUNCTION_DEMOS_SHARD is k/n with 1 <= k <= n, not ${process.env.FUNCTION_DEMOS_SHARD}`,
+  );
+  process.exit(1);
+}
+const mine = (index) => index % SHARD_N === SHARD_K - 1;
+const DEMOS = FUNCTION_DEMOS.filter((_, index) => mine(index));
+assert(DEMOS.length > 0, `part ${SHARD_K} of ${SHARD_N} has no demo to run`);
 const server = await serveDist(
   path.join(root, 'dist'),
   Number(process.env.FUNCTION_DEMOS_PORT ?? 4487),
@@ -44,7 +58,7 @@ try {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     for (const backend of ['webgpu', 'webgl2']) {
-      for (const demo of FUNCTION_DEMOS) {
+      for (const demo of DEMOS) {
         assert(
           demo.expression.includes(`${demo.name}(`),
           `${demo.name}: expression calls a different function`,
@@ -149,10 +163,12 @@ try {
 
   // Representative continuous, discontinuous, constrained-domain, parameterized, and
   // vector-component plots, including their translated first screens.
+  let layoutIndex = 0;
   for (const width of [1440, 390]) {
     for (const locale of ['', '/ko']) {
       for (const colorScheme of ['light', 'dark']) {
         for (const name of ['sin', 'log', 'mod', 'smoothstep', 'normalize']) {
+          if (!mine(layoutIndex++)) continue;
           const page = await localPage({
             viewport: { width, height: 1000 },
             colorScheme,
@@ -207,7 +223,7 @@ try {
     javaScriptEnabled: false,
     viewport: { width: 390, height: 1000 },
   });
-  for (const demo of FUNCTION_DEMOS) {
+  for (const demo of DEMOS) {
     await fallback.goto(`${server.url}/ko/reference/functions/${demo.name}/`);
     const figure = fallback.locator(`[data-live-id="reference-function-${demo.name}"]`);
     const image = figure.locator('.live-frame img');
@@ -220,7 +236,7 @@ try {
   await fallback.close();
   await writeFile(path.join(shots, 'measurements.json'), JSON.stringify(measurements, null, 2));
   console.log(
-    `[function-demos] ${FUNCTION_DEMOS.length} functions, ${layoutsOnly ? 'layout review' : 'both backends'}, ${measurements.length} layout screenshots and script-free fallback passed`,
+    `[function-demos] part ${SHARD_K} of ${SHARD_N}: ${DEMOS.length} of ${FUNCTION_DEMOS.length} functions, ${layoutsOnly ? 'layout review' : 'both backends'}, ${measurements.length} layout screenshots and script-free fallback passed`,
   );
   console.log(
     `[function-demos] third-party requests excluded: ${[...externalHosts].join(', ') || 'none'}`,
