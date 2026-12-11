@@ -47,10 +47,18 @@ function jobText(workflow, job) {
 }
 
 /** The browser checks of typeshade.dev that must run in the required job `site (typeshade)`. */
-const REQUIRED_IN_SITE_JOB = ['scripts/check-live.mjs', 'check:null-values'];
+const REQUIRED_IN_SITE_JOB = [
+  'pnpm check:${{ matrix.site }}',
+  'pnpm build:${{ matrix.site }}',
+  'check-reference-notes.ts --dist',
+  'qa:seo',
+  'check:docs-navigation',
+  'check:operation-models',
+];
 
 /** The browser checks that run in a job of their own, behind `TypeShade browser gate`. */
 const REQUIRED_IN_GATED_JOB = {
+  'typeshade-site-browser': 'scripts/check-live.mjs',
   'typeshade-playground': 'scripts/check-playground.mjs',
   'typeshade-function-demos': 'scripts/check-function-demos.mjs',
 };
@@ -90,7 +98,7 @@ function legacyChecks(app) {
 const runsInRoot = ({ name, file }) =>
   ROOT_TEXT.includes(name) || (file !== undefined && ROOT_TEXT.includes(file));
 
-test('the browser checks of typeshade.dev run in the required job site (typeshade)', () => {
+test('the checks that need the build tree run in the required job site (typeshade)', () => {
   const site = jobText('.github/workflows/ci.yml', 'site');
   for (const check of REQUIRED_IN_SITE_JOB)
     assert.ok(site.includes(check), `the site job of .github/workflows/ci.yml does not run ${check}`);
@@ -104,6 +112,10 @@ test('the Playground and the function demos run in their own jobs, and the gate 
     const text = jobText(ci, job);
     assert.ok(text.includes(script), `${job} does not run ${script}`);
     assert.ok(text.includes('name: site-typeshade'), `${job} does not take the built site`);
+    if (job === 'typeshade-site-browser') {
+      assert.ok(text.includes('check:null-values'), `${job} does not run check:null-values`);
+      assert.ok(text.includes('pnpm test:ui apps/typeshade/dist'), `${job} does not run test:ui`);
+    }
     assert.ok(!site.includes(script), `${script} still runs in the site job too`);
     assert.ok(gate.includes(`needs.${job}.result`), `the gate does not read ${job}`);
     assert.ok(gate.includes(job), `the gate does not wait on ${job}`);
