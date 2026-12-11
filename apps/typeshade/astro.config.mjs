@@ -20,6 +20,7 @@ import { retiredReferenceRedirects } from './src/lib/retired-reference-pages.mjs
 import { verifyKoreanFonts } from './scripts/fonts.mjs';
 import { typeshade } from './vendor/shader-dsl/src/vite.ts';
 import { playgroundHostTypes } from './scripts/playground-host-types.mjs';
+import { oceanPublicPacer } from './scripts/ocean-pacer-plugin.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -197,7 +198,7 @@ export default defineConfig({
   vite: {
     // The ocean demo (src/ocean-demo) imports `*.shade.ts` modules; the compiler's own plugin
     // turns each into its WGSL and layout at build time, so the page ships no compiler.
-    plugins: [tailwindcss(), shadePlugin, playgroundHostTypes(root)],
+    plugins: [tailwindcss(), shadePlugin, playgroundHostTypes(root), oceanPublicPacer(root)],
     resolve: {
       dedupe: ['typescript'],
       alias: [
