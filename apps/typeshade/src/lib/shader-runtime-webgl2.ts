@@ -276,7 +276,7 @@ function createWebGl2PassReady(
 
   let ubo: WebGLBuffer | null = null;
   if (state.data) {
-    // GLSL binds the block by the struct name reflect() reported, see ShaderLayout.block.
+    // GLSL binds the block by the glslBlock reflect() reported, see ShaderLayout.block.
     const idx = gl.getUniformBlockIndex(prog, data.layout.block);
     if (idx === gl.INVALID_INDEX) abandon(new Error(`no uniform block '${data.layout.block}'`));
     ubo = gl.createBuffer();

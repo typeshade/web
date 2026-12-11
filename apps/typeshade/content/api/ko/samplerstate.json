@@ -1,0 +1,8 @@
+{
+  "slug": "samplerstate",
+  "source": "0d98fb5acb78c1b4d849f43e9a2e48f741a1f9d15d529fe35f7ef8665da43208",
+  "texts": {
+    "summary": "샘플러의 상태입니다. 멤버 이름을 GPUSamplerDescriptor와 같게 적으므로 호스트가 createSampler에 그대로 넘길 수 있습니다.",
+    "description": "`reflect()`는 `compare`를 뺀 모든 멤버를 보고합니다. 이 멤버는 비교 샘플러에만 있습니다(변경 0181)."
+  }
+}

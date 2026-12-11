@@ -187,7 +187,7 @@ export function createGpuProgram(
         fragment: 'failed' in glsl ? '' : glsl.fragment,
         layout: {
           size: block?.size ?? 0,
-          block: block?.name ?? '',
+          block: uniform?.glslBlock ?? block?.name ?? '',
           group: uniform?.group ?? 0,
           binding: uniform?.binding ?? 0,
           instance: uniform?.name ?? '',

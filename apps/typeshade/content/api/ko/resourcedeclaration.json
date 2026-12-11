@@ -1,0 +1,8 @@
+{
+  "slug": "resourcedeclaration",
+  "source": "3e6f86217d71f32e2db45a60fb65ec89cb40b5a1edce4c9d73a3c7d008a90615",
+  "texts": {
+    "summary": "호스트가 셰이더와 별도로 리소스 하나에 대해 선언하는 내용입니다. 샘플링되는 텍스처에는 GPUTextureFormat 문자열인 format을, 샘플러에는 SamplerState의 멤버를 선언하며, 샘플러의 나머지 멤버는 compile()이 WebGPU의 기본값으로 채웁니다.",
+    "description": "`compile()`은 이름으로 지정한 바인딩에 맞지 않는 선언을 거부합니다."
+  }
+}
