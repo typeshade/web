@@ -1668,7 +1668,7 @@ export const ko: Copy = {
       noDevice: '브라우저가 WebGPU 디바이스를 만들지 못했습니다: {reason}',
       lost: 'GPU 연결이 끊어졌습니다: {reason}. 페이지를 새로 고쳐 다시 시작하세요.',
       error: '데모가 멈췄습니다: {reason}',
-      readout: '프레임 시간 중앙값 {ms} ms · {w}×{h} · {gpu}',
+      readout: '{gpu}, {w}×{h}, 프레임 시간 중앙값 {ms} ms',
       noAdapterName: '이름 없는 어댑터',
     },
     drawsH: '데모가 그리는 것',

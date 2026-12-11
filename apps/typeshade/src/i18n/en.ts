@@ -1735,7 +1735,7 @@ export const en = {
       noDevice: 'The browser could not create a WebGPU device: {reason}',
       lost: 'The GPU connection was lost: {reason}. Reload the page to start again.',
       error: 'The demo stopped: {reason}',
-      readout: 'Median frame time {ms} ms · {w}×{h} · {gpu}',
+      readout: 'Median frame time {ms} ms at {w}×{h} on {gpu}',
       noAdapterName: 'unnamed adapter',
     },
     drawsH: 'What the demo draws',
