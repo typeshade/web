@@ -355,6 +355,50 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
+  # Temporary: builds twice on one runner, with the default and with TYPESHADE_BUILD_CONCURRENCY=3,
+  # to see whether the output is the same and the time shorter. Removed once decided.
+  build-concurrency-experiment:
+    needs: scope
+    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: git submodule update --init apps/typeshade/vendor/shader-dsl
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.3
+      - run: pnpm install --frozen-lockfile
+      - name: Build with concurrency 1
+        run: |
+          start=$(date +%s)
+          pnpm build:typeshade
+          echo "concurrency 1: $(( $(date +%s) - start )) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          mv apps/typeshade/dist /tmp/dist-1
+      - name: Build with concurrency 3
+        env:
+          TYPESHADE_BUILD_CONCURRENCY: '3'
+        run: |
+          start=$(date +%s)
+          pnpm build:typeshade
+          echo "concurrency 3: $(( $(date +%s) - start )) s" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare
+        run: |
+          find /tmp/dist-1 -type f | wc -l | sed 's/^/files with 1: /'
+          find apps/typeshade/dist -type f | wc -l | sed 's/^/files with 3: /'
+          if diff -rq /tmp/dist-1 apps/typeshade/dist > /tmp/diff.txt; then
+            echo "dist identical" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "dist differs in $(wc -l < /tmp/diff.txt) paths" | tee -a "$GITHUB_STEP_SUMMARY"
+            head -40 /tmp/diff.txt
+            exit 1
+          fi
+
   # Outbound sites decide this result, so it is outside `TypeShade browser gate`. Only a 404
   # or 410 fails the step. A 403, 429 or timeout is a rate-limited runner.
   typeshade-links:

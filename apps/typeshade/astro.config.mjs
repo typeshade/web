@@ -32,6 +32,8 @@ const retiredPaths = new Set([
 export default defineConfig({
   site: 'https://typeshade.dev',
   output: 'static',
+  // Pages rendered at once. 1 is Astro's default. The CI experiment job compares 1 with another value.
+  build: { concurrency: Number(process.env.TYPESHADE_BUILD_CONCURRENCY ?? 1) },
   trailingSlash: 'always',
   // The docs moved under /guide/ on the day the site launched; the first routes redirect. The
   // pages of the `fn()` registry examples redirect to their source twins, or to the examples
