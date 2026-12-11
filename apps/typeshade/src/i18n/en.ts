@@ -1704,7 +1704,7 @@ export const en = {
   oceanDemo: {
     title: 'Ocean tech demo: a WebGPU sea written in TypeShade',
     description:
-      'A live ocean drawn with WebGPU, with simulated waves, foam, sky and shallow-water refraction, where every shader is written in TypeShade. A research renderer, not a released feature.',
+      'A live WebGPU ocean with simulated waves, foam, sky and shallow-water refraction, with every shader written in TypeShade. A research renderer, not a release.',
     h1: 'Ocean tech demo',
     intro:
       'This page draws a simulated sea on your GPU with WebGPU. The waves, the sky, the water and the beach are all TypeShade shaders. Drag the picture to look around, choose one of four camera presets, or change the wind and the height of the sun.',
