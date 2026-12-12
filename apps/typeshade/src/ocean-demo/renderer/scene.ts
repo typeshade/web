@@ -66,6 +66,10 @@ export interface FrameParts {
   index?: number;
   /** Weight of the new frame in the temporal resolve. */
   blend?: number;
+  /** Weight of the new frame in the temporal resolve for water near the camera. */
+  near?: number;
+  /** Falloff of the reconstruction of the current frame at the pixel centre; 0 takes the one sample. */
+  filter?: number;
 }
 
 export type PostMode = 'none' | 'fxaa' | 'taa' | 'accum';
@@ -101,6 +105,12 @@ export function jitterOf(mode: PostMode, index: number): [number, number] {
   const i = (mode === 'taa' ? index % TAA_PHASES : index) + 1;
   return [halton(i, 2) - 0.5, halton(i, 3) - 0.5];
 }
+
+/** A Gaussian of the distance from the pixel centre to each of the nine samples, as columns times rows. */
+const rebuildWeights = (jitter: [number, number], filter: number) => {
+  const [across, down] = jitter.map((j) => [-1, 0, 1].map((o) => Math.exp(-filter * (o + j) * (o + j))));
+  return { across: across!, down: down!, filter };
+};
 
 export async function createScene(device: Device, context: unknown | null, width: number, height: number, format: string, terrainTex: unknown, modules?: { scene: typeof sceneModule; water: typeof waterModule }) {
   const scene = device.load(modules?.scene ?? sceneModule);
@@ -347,7 +357,7 @@ export async function createScene(device: Device, context: unknown | null, width
         // The first frame of a history has nothing to blend with.
         const first = previous === undefined;
         const blend = mode === 'accum' ? 1 / (index + 1) : first ? 1 : parts.blend ?? TAA_BLEND;
-        const P = { invViewProj: V.invViewProj, viewProj0: still.viewProj, prevViewProj0: previous ?? still.viewProj, camera: V.camera, mode: POST_MODE[mode], screen: [width, height], blend, exposure: st.exposure };
+        const P = { invViewProj: V.invViewProj, viewProj0: still.viewProj, prevViewProj0: previous ?? still.viewProj, camera: V.camera, mode: POST_MODE[mode], screen: [width, height], blend, exposure: st.exposure, near: parts.near ?? 0.5, ...rebuildWeights(jitterOf(mode, index), parts.filter ?? 2.29) };
         f.pass({ color: [{ target: screen, clear: [0, 0, 0, 1] }, { target: histories[1 - historyFlip]!, clear: [0, 0, 0, 1] }] }, (p) => {
           p.draw(post, { P, O, current: hdr, history: histories[historyFlip]!, linearSmp: clampSmp } as never, { count: 3 });
         });
