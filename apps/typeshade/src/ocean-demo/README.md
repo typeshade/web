@@ -3,7 +3,7 @@
 Source of the live view on `/demo/ocean/`. It is bundled by the site's own Astro/Vite build.
 
 - `renderer/` is a copy of `scratch/ocean/` in `typeshade/typeshade`, branch
-  `claude/scratch-ocean-measurement`, commit `8198e9aaa161e27bb49b76b7d7deba96ccbc80e2`. Only the files
+  `claude/scratch-ocean-measurement`, commit `dc995368b13f2ed86cdb758475e7f69c009721c1`. Only the files
   the demo imports are copied, unchanged.
 - `public-pacer.ts` wraps `renderer/pacer.ts` with the public page's defaults (no hard stop, `duty` 1;
   the `hardms`, `duty` and `budgetms` query parameters still win). `scripts/ocean-pacer-plugin.mjs`, used by

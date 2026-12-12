@@ -22,6 +22,11 @@ export class Post {
   screen: vec2;
   blend: f32;
   exposure: f32;
+  near: f32;
+  // Weights of the three columns and rows of the neighbourhood for this frame's jitter.
+  across: vec3;
+  filter: f32;
+  down: vec3;
 }
 
 export declare const P: uniform<Post>;
@@ -96,6 +101,8 @@ function temporal(px: vec2i, uv: vec2): vec3 {
   let nearest = 1e9;
   let sum = vec3(0, 0, 0);
   let squares = vec3(0, 0, 0);
+  let centred = vec3(0, 0, 0);
+  let share = 0.0;
   for (let j = -1; j <= 1; j++) {
     for (let i = -1; i <= 1; i++) {
       const t = textureLoad(current, clamp(px + vec2i(i, j), vec2i(0, 0), limit), 0);
@@ -104,6 +111,9 @@ function temporal(px: vec2i, uv: vec2): vec3 {
       high = max(high, c);
       sum += c;
       squares += c * c;
+      const gauss = P.across[i + 1] * P.down[j + 1];
+      centred += c * gauss;
+      share += gauss;
       nearest = min(nearest, t.a);
     }
   }
@@ -125,9 +135,15 @@ function temporal(px: vec2i, uv: vec2): vec3 {
   const outside = past.x < 0 || past.x > 1 || past.y < 0 || past.y > 1 || before.w <= 0;
   // Near water moves many pixels per frame and the resolve has no wave motion, so it keeps less
   // history there. Far water and the land, where the edges alias, keep P.blend.
-  const moving = mix(0.5, P.blend, smoothstep(20, 400, nearest));
+  const moving = mix(P.near, P.blend, smoothstep(20, 400, nearest));
   const weight = select(max(P.blend, moving), 1.0, outside);
-  return expand(fromYCoCg(mix(kept, toYCoCg(compress(here)), weight)));
+  // Where the new frame has a large weight, its one jittered sample moves the picture from frame to
+  // frame. There the frame is rebuilt at the pixel centre from the nine samples around it, with a
+  // Gaussian by their distance to it (Karis 2014, who fits a Blackman-Harris window with 2.29; from
+  // memory). Far water and the land keep the one sample, which the long history averages.
+  const rebuild = select(0.0, smoothstep(P.blend, 0.5, weight), P.filter > 0);
+  const fresh = mix(toYCoCg(compress(here)), centred / max(share, 1e-6), rebuild);
+  return expand(fromYCoCg(mix(kept, fresh, weight)));
 }
 
 @fragment
