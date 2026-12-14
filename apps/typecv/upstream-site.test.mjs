@@ -1336,8 +1336,12 @@ test('a multi-video run with ?dense=1 runs the dense MVS on each component', asy
       record.result.components.reduce((n, c) => n + c.dense.points, 0),
       detail,
     );
-    // The viewer writes `data-dense-points` in its next animation frame, after the page has
-    // published the record. Wait for that frame; a viewer that never shows a point still fails.
+    // The viewer draws only while it intersects the viewport (SfmViewer's IntersectionObserver),
+    // and it writes `data-dense-points` in a frame it draws. This page keeps the default 1280 x 720
+    // viewport, so after a long run the viewer may sit below the fold and never get that frame.
+    // Bring it into view, as the other viewer tests do, then wait for the frame.
+    await page.locator('.sfm-map .viewer').scrollIntoViewIfNeeded();
+    // A viewer that never shows a point still fails.
     await page
       .waitForFunction(
         () =>
@@ -1346,9 +1350,20 @@ test('a multi-video run with ?dense=1 runs the dense MVS on each component', asy
         { timeout: 30000 },
       )
       .catch(() => {});
+    const viewerState = await page.evaluate(() => {
+      const viewer = document.querySelector('.sfm-map .viewer');
+      const box = viewer?.getBoundingClientRect();
+      return {
+        data: { ...viewer?.dataset },
+        top: box?.top,
+        height: box?.height,
+        innerHeight,
+        hidden: document.hidden,
+      };
+    });
     assert.ok(
       Number(await page.locator('.sfm-map .viewer').getAttribute('data-dense-points')) > 0,
-      detail,
+      `${detail} viewer: ${JSON.stringify(viewerState)}`,
     );
     console.log(
       JSON.stringify({

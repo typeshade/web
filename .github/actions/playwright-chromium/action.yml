@@ -1,0 +1,34 @@
+name: Playwright Chromium
+description: >-
+  Installs Chromium once for the job. The browser downloads are cached under
+  ~/.cache/ms-playwright and keyed on pnpm-lock.yaml, which pins every Playwright version, so
+  a run that changes no Playwright version downloads nothing. Run it after `pnpm install`.
+inputs:
+  packages:
+    description: >-
+      Space-separated workspace packages whose Playwright version is needed, or `root` for the
+      root one. Each version has its own Chromium revision.
+    default: root
+runs:
+  using: composite
+  steps:
+    # TODO(owner): pin to a commit SHA like the other actions; the tag is used because the SHA
+    # could not be looked up from the session that wrote this.
+    - uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+    # System libraries come with the first install only; a second version adds its browser.
+    - shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        deps=--with-deps
+        for package in $PACKAGES; do
+          if [ "$package" = root ]; then
+            pnpm exec playwright install $deps chromium
+          else
+            pnpm --filter "$package" exec playwright install $deps chromium
+          fi
+          deps=
+        done
