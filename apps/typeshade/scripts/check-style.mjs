@@ -39,6 +39,9 @@ function walk(dir, out = []) {
     if (name === 'node_modules' || name === 'dist' || name === '.astro' || name === 'vendor')
       continue;
     const p = path.join(dir, name);
+    // The ocean renderer is the research source copied unchanged (src/ocean-demo/README.md);
+    // its comments are not site copy.
+    if (p.endsWith(path.join('ocean-demo', 'renderer'))) continue;
     if (statSync(p).isDirectory()) walk(p, out);
     else if (EXT.has(path.extname(p))) out.push(p);
   }

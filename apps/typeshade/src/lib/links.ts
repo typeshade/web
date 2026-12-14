@@ -34,6 +34,7 @@ const appFile = (file: string): string => `${siteRepo}/blob/main/apps/typeshade/
 export const links = {
   home: { label: 'TypeShade', href: '/' },
   benchmarks: { label: 'Benchmarks', href: '/benchmarks/' },
+  oceanDemo: { label: 'Ocean tech demo', href: '/demo/ocean/' },
   motivation: { label: 'Introduction', href: '/guide/introduction/' },
   why: { label: 'Why TypeShade', href: '/guide/why/' },
   quickStart: { label: 'Quick Start', href: '/guide/quick-start/' },

@@ -97,7 +97,9 @@ jobs:
         run: pnpm prepare:source ${{ matrix.site }}
       - run: pnpm check:${{ matrix.site }}
       - if: matrix.site == 'typeshade'
-        run: pnpm --filter typeshade-site test:playground-boundaries
+        run: |
+          pnpm --filter typeshade-site test:playground-boundaries
+          pnpm --filter typeshade-site test:ocean-pacer
       - run: pnpm build:${{ matrix.site }}
       - run: pnpm test:styles apps/${{ matrix.site }}/dist
       - if: matrix.site == 'typecv'
