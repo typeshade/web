@@ -12,9 +12,7 @@ inputs:
 runs:
   using: composite
   steps:
-    # TODO(owner): pin to a commit SHA like the other actions; the tag is used because the SHA
-    # could not be looked up from the session that wrote this.
-    - uses: actions/cache@v4
+    - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: ~/.cache/ms-playwright
         key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
