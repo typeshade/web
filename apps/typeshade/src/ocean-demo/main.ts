@@ -5,8 +5,18 @@
 //
 // Provenance of ./renderer/ is in ./README.md.
 import { createDevice, createSim, DEFAULTS } from './renderer/sim.ts';
-import { createScene, frameSubmissions, waterBands, type CameraState } from './renderer/scene.ts';
-import { TERRAIN_N } from './renderer/settings.ts';
+import { createScene, frameSubmissions, waterBands } from './renderer/scene.ts';
+import { TERRAIN, TERRAIN_N } from './renderer/settings.ts';
+import {
+  clampCamera,
+  dragAnchor,
+  groundAt,
+  keySpeed,
+  LIMITS,
+  moveOnGround,
+  zoomToward,
+  type Camera,
+} from './camera.ts';
 import terrainUrl from './assets/terrain.bin?url';
 
 interface Messages {
@@ -29,11 +39,11 @@ interface Preset {
   wind: number;
   sunElevation: number;
   sunAzimuth: number;
-  cam: CameraState;
+  cam: Camera;
   shore: boolean;
 }
 
-const nearShore: CameraState = {
+const nearShore: Camera = {
   tx: -484.54,
   tz: 404.84,
   azimuth: 0.9727,
@@ -42,7 +52,7 @@ const nearShore: CameraState = {
   height: 3,
   fov: 0.9,
 };
-const openSea: CameraState = {
+const openSea: Camera = {
   tx: -900,
   tz: -900,
   azimuth: 4.114,
@@ -166,7 +176,7 @@ async function run() {
   const sim = await createSim(device);
   const scene = await createScene(device, context, W, H, format, terrain);
   let settings = { ...DEFAULTS, wind: PRESETS.A!.wind };
-  let cam: CameraState = { ...PRESETS.A!.cam };
+  let cam: Camera = { ...PRESETS.A!.cam };
   const light = {
     sunElevation: 0.5,
     sunAzimuth: 2.9,
@@ -238,6 +248,8 @@ async function run() {
     light.exposure = exposureFor(p.sunElevation);
     light.foamScale = foamScaleFor(p.wind);
     cam = { ...p.cam };
+    settleZoom();
+    held.clear();
     shore = p.shore;
     windInput.value = String(p.wind);
     sunInput.value = String(p.sunElevation);
@@ -275,47 +287,207 @@ async function run() {
   });
   syncPause();
 
-  let dragging = false;
-  let lastX = 0;
-  let lastY = 0;
+  // Map-style camera: the target point moves over the water, the view rotates around it.
+  const limits = { ...LIMITS, halfExtent: (TERRAIN_N * TERRAIN.cell) / 2 };
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const aspect = () => canvas.width / canvas.height;
+  const ndcOf = (x: number, y: number): [number, number] => {
+    const r = canvas.getBoundingClientRect();
+    return [((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2];
+  };
+  const ground = (x: number, y: number) => {
+    const [nx, ny] = ndcOf(x, y);
+    return groundAt(cam, nx, ny, aspect(), limits.maxPick);
+  };
+  const moved = () => {
+    stage.classList.add('has-moved');
+    scene.resetHistory();
+  };
+
+  // Wheel and pinch set a goal radius that the frame loop eases toward.
+  let zoomGoal = cam.radius;
+  let zoomCursor: [number, number] = [0, 0];
+  let zoomAnchor: [number, number] | null = null;
+  const settleZoom = () => {
+    zoomGoal = cam.radius;
+    zoomAnchor = null;
+  };
+  const zoomBy = (factor: number, clientX?: number, clientY?: number) => {
+    zoomGoal = Math.min(limits.maxRadius, Math.max(limits.minRadius, zoomGoal * factor));
+    if (clientX === undefined || clientY === undefined) {
+      zoomAnchor = null;
+      zoomCursor = [0, 0];
+    } else {
+      zoomCursor = ndcOf(clientX, clientY);
+      zoomAnchor = groundAt(cam, zoomCursor[0], zoomCursor[1], aspect(), limits.maxPick);
+    }
+    if (reducedMotion.matches) {
+      cam = zoomToward(cam, zoomGoal, zoomAnchor, zoomCursor[0], zoomCursor[1], aspect(), limits);
+      settleZoom();
+    }
+    moved();
+  };
+
+  const pointers = new Map<number, { x: number; y: number }>();
+  let mode: 'none' | 'pan' | 'rotate' | 'gesture' = 'none';
+  let anchor: [number, number] | null = null;
+  let gesture = { distance: 1, angle: 0 };
+  const pair = () => {
+    const [a, b] = [...pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
+    return {
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+      distance: Math.hypot(b.x - a.x, b.y - a.y) || 1,
+      angle: Math.atan2(b.y - a.y, b.x - a.x),
+    };
+  };
+  const beginGesture = () => {
+    const p = pair();
+    gesture = { distance: p.distance, angle: p.angle };
+    anchor = ground(p.x, p.y);
+    mode = 'gesture';
+  };
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
-    dragging = true;
-    lastX = e.clientX;
-    lastY = e.clientY;
+    if (pointers.size >= 2) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     canvas.setPointerCapture(e.pointerId);
+    settleZoom();
+    if (pointers.size === 2) beginGesture();
+    else {
+      const secondary = e.pointerType === 'mouse' && (e.button !== 0 || e.shiftKey || e.ctrlKey);
+      mode = secondary ? 'rotate' : 'pan';
+      anchor = ground(e.clientX, e.clientY);
+    }
     stage.classList.add('has-moved');
   });
-  const release = () => (dragging = false);
+  const release = (e: PointerEvent) => {
+    if (!pointers.delete(e.pointerId)) return;
+    if (pointers.size === 1 && mode === 'gesture') {
+      const rest = [...pointers.values()][0]!;
+      mode = 'pan';
+      anchor = ground(rest.x, rest.y);
+    } else if (pointers.size === 0) mode = 'none';
+  };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
   canvas.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    cam.azimuth -= (e.clientX - lastX) * 0.006;
-    if (e.pointerType !== 'touch')
-      cam.elevation = Math.max(-0.02, Math.min(0.9, cam.elevation + (e.clientY - lastY) * 0.004));
-    lastX = e.clientX;
-    lastY = e.clientY;
-    scene.resetHistory();
+    const before = pointers.get(e.pointerId);
+    if (!before) return;
+    const dx = e.clientX - before.x;
+    const dy = e.clientY - before.y;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (mode === 'rotate') {
+      cam = clampCamera(
+        { ...cam, azimuth: cam.azimuth - dx * 0.006, elevation: cam.elevation + dy * 0.004 },
+        limits,
+      );
+    } else if (mode === 'pan') {
+      anchor ??= ground(e.clientX, e.clientY);
+      if (anchor) {
+        const [nx, ny] = ndcOf(e.clientX, e.clientY);
+        cam = dragAnchor(cam, anchor, nx, ny, aspect(), limits);
+      }
+    } else if (mode === 'gesture' && pointers.size === 2) {
+      const p = pair();
+      let turn = p.angle - gesture.angle;
+      if (turn > Math.PI) turn -= 2 * Math.PI;
+      else if (turn < -Math.PI) turn += 2 * Math.PI;
+      cam = clampCamera(
+        {
+          ...cam,
+          azimuth: cam.azimuth + turn,
+          radius: cam.radius * (gesture.distance / p.distance),
+        },
+        limits,
+      );
+      gesture = { distance: p.distance, angle: p.angle };
+      if (anchor) {
+        const [nx, ny] = ndcOf(p.x, p.y);
+        cam = dragAnchor(cam, anchor, nx, ny, aspect(), limits);
+      }
+    } else return;
+    settleZoom();
+    moved();
   });
   canvas.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
-      cam.radius = Math.max(8, Math.min(60, cam.radius * (1 + e.deltaY * 0.001)));
-      scene.resetHistory();
+      const lines = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+      const delta = Math.max(-120, Math.min(120, e.deltaY * lines));
+      zoomBy(Math.exp(delta * 0.0015), e.clientX, e.clientY);
     },
     { passive: false },
   );
+
+  // Keys move while held. With reduced motion each key press is one fixed step instead.
+  const held = new Set<string>();
+  let fast = false;
+  const KEYS = new Set([
+    'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'PageUp', 'PageDown', 'KeyT', 'KeyG', 'Equal', 'Minus',
+    'NumpadAdd', 'NumpadSubtract',
+  ]); // prettier-ignore
+  const down = (...codes: string[]) => codes.some((c) => held.has(c));
+  const axis = (plus: string[], minus: string[]) => Number(down(...plus)) - Number(down(...minus));
+  const applyKeys = (dt: number, fast: boolean) => {
+    const boost = fast ? 3 : 1;
+    const forward = axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']);
+    const right = axis(['KeyD', 'ArrowRight'], ['KeyA', 'ArrowLeft']);
+    const turn = axis(['KeyQ'], ['KeyE']);
+    const lift = axis(['KeyR', 'PageUp'], ['KeyF', 'PageDown']);
+    const tilt = axis(['KeyT'], ['KeyG']);
+    const zoom = axis(['Minus', 'NumpadSubtract'], ['Equal', 'NumpadAdd']);
+    if (!(forward || right || turn || lift || tilt || zoom)) return false;
+    if (forward || right) {
+      const reach = keySpeed(cam) * boost * dt;
+      const length = Math.hypot(forward, right);
+      cam = moveOnGround(cam, (forward / length) * reach, (right / length) * reach, limits);
+    }
+    cam = clampCamera(
+      {
+        ...cam,
+        azimuth: cam.azimuth + turn * 1.1 * boost * dt,
+        height: cam.height + lift * Math.max(2, cam.height) * 0.9 * boost * dt,
+        elevation: cam.elevation + tilt * 0.6 * dt,
+      },
+      limits,
+    );
+    if (zoom) zoomBy(Math.exp(zoom * 1.2 * boost * dt));
+    return true;
+  };
   canvas.addEventListener('keydown', (e) => {
-    const amount = e.shiftKey ? 0.2 : 0.06;
-    if (e.key === 'ArrowLeft') cam.azimuth += amount;
-    else if (e.key === 'ArrowRight') cam.azimuth -= amount;
-    else if (e.key === 'ArrowUp') cam.elevation = Math.max(-0.02, cam.elevation - amount / 2);
-    else if (e.key === 'ArrowDown') cam.elevation = Math.min(0.9, cam.elevation + amount / 2);
-    else return;
+    fast = e.shiftKey;
+    if (e.ctrlKey || e.metaKey || e.altKey || !KEYS.has(e.code)) return;
     e.preventDefault();
-    scene.resetHistory();
+    if (reducedMotion.matches) {
+      held.clear();
+      held.add(e.code);
+      applyKeys(0.15, e.shiftKey);
+      held.clear();
+      settleZoom();
+      moved();
+    } else held.add(e.code);
+    stage.classList.add('has-moved');
   });
+  canvas.addEventListener('keyup', (e) => {
+    fast = e.shiftKey;
+    held.delete(e.code);
+  });
+  canvas.addEventListener('blur', () => held.clear());
+
+  /** Called once per frame: keys, then the zoom easing. Returns true when the view changed. */
+  const moveCamera = (dt: number) => {
+    let changed = !reducedMotion.matches && held.size > 0 && applyKeys(dt, fast);
+    if (Math.abs(Math.log(zoomGoal / cam.radius)) > 1e-3) {
+      const next = cam.radius * (zoomGoal / cam.radius) ** (1 - Math.exp(-dt * 12));
+      cam = zoomToward(cam, next, zoomAnchor, zoomCursor[0], zoomCursor[1], aspect(), limits);
+      changed = true;
+    } else if (zoomAnchor) zoomAnchor = null;
+    if (changed) scene.resetHistory();
+    return changed;
+  };
 
   applyPreset('A');
   stage.classList.add('is-ready');
@@ -357,6 +529,7 @@ async function run() {
     }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    moveCamera(dt);
     if (!paused) {
       time += dt;
       await sim.step(settings, time, dt);

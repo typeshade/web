@@ -106,7 +106,7 @@ const presets = Object.keys(c.presets) as (keyof typeof c.presets)[];
   .ocean-scratch { margin: 0; color: var(--color-text-2); font-size: .875rem; line-height: 1.6; }
   .ocean-demo { max-inline-size: 70rem; }
   .ocean-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: #02060c; color: #dbe7f3; }
-  .ocean-canvas { display: block; inline-size: 100%; block-size: 100%; touch-action: pan-y; cursor: grab; }
+  .ocean-canvas { display: block; inline-size: 100%; block-size: 100%; touch-action: none; cursor: grab; }
   .ocean-canvas:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
   .ocean-status { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; text-align: center; font-size: .9375rem; pointer-events: none; }
   .ocean-status:empty { display: none; }
