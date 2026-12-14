@@ -10,6 +10,7 @@ Source of the live view on `/demo/ocean/`. It is bundled by the site's own Astro
   `astro.config.mjs`, points the renderer's `./pacer.ts` imports at it, so a re-import does not undo it.
 - `main.ts` is the page's entry. It follows the demo of the branch `claude/ocean-demo`, commit
   `5da3738354b872cb718978a2a29ce44e92bcf54e`, adapted to the page's markup and to the renderer above.
+- `camera.ts` is the camera math of the page's map-style movement (pan on the water, zoom toward the pointer, limits). `main.ts` feeds it pointer and key input; `scripts/ocean-camera.test.ts` tests it.
 - `assets/terrain.bin` is the baked sea floor; `assets/fallback.webp` is the still shown without WebGPU.
 
 Status: the renderer's shaders build with the site's compiler pin (`809cff68`).

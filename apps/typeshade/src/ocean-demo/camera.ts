@@ -110,14 +110,22 @@ export function dragAnchor(
 ): Camera {
   const now = groundAt(cam, ndcX, ndcY, aspect, limits.maxPick);
   if (!now) return cam;
-  return clampCamera({ ...cam, tx: cam.tx + anchor[0] - now[0], tz: cam.tz + anchor[1] - now[1] }, limits);
+  return clampCamera(
+    { ...cam, tx: cam.tx + anchor[0] - now[0], tz: cam.tz + anchor[1] - now[1] },
+    limits,
+  );
 }
 
 /**
  * Pans along the ground relative to the view: `forward` and `right` are in metres. Forward is the
  * view direction projected on the water, right is its right-hand side.
  */
-export function moveOnGround(cam: Camera, forward: number, right: number, limits: CameraLimits): Camera {
+export function moveOnGround(
+  cam: Camera,
+  forward: number,
+  right: number,
+  limits: CameraLimits,
+): Camera {
   // The eye sits at azimuth `a` from the target, so the view looks along (-sin a, -cos a).
   const fx = -Math.sin(cam.azimuth);
   const fz = -Math.cos(cam.azimuth);

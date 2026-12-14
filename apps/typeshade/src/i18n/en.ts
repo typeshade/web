@@ -1707,18 +1707,19 @@ export const en = {
       'A live WebGPU ocean with simulated waves, foam, sky and shallow-water refraction, with every shader written in TypeShade. A research renderer, not a release.',
     h1: 'Ocean tech demo',
     intro:
-      'This page draws a simulated sea on your GPU with WebGPU. The waves, the sky, the water and the beach are all TypeShade shaders. Drag the picture to look around, choose one of four camera presets, or change the wind and the height of the sun.',
+      'This page draws a simulated sea on your GPU with WebGPU. The waves, the sky, the water and the beach are all TypeShade shaders. Drag the picture to move over the water and scroll to zoom toward the pointer. You can also choose one of four camera presets, or change the wind and the height of the sun.',
     tag: 'Scratch research renderer',
     scratch:
       "The renderer comes from the ocean experiment in the TypeShade repository (scratch/ocean). It is research code, not a released feature or a supported library, and the shaders and numbers on this page may change or disappear. It is a rendering and makes no claim to photographic accuracy.",
-    stageLabel: 'Live view of a simulated sea. Drag, or use the arrow keys, to move the camera.',
+    stageLabel:
+      'Live view of a simulated sea. Drag to move over the water. Scroll or pinch to zoom. Right-drag, Shift-drag or twist two fingers to rotate. With the keyboard, W, A, S, D or the arrow keys move, Q and E rotate, R and F or Page Up and Page Down change the height, T and G tilt, and plus and minus zoom.',
     presetsLabel: 'Camera presets',
     presets: { A: 'Shallow water', B: 'Open sea', C: 'Strong wind', D: 'Low sun' },
     wind: 'Wind speed',
     sun: 'Sun height',
     pause: 'Pause',
     play: 'Play',
-    hint: 'Drag to look around',
+    hint: 'Drag to move, scroll or pinch to zoom, right-drag or twist two fingers to rotate',
     fallbackH: 'WebGPU is not available here',
     fallbackText:
       'The live view needs a browser with WebGPU turned on. The picture below is a frame from the same renderer, captured on an NVIDIA GeForce RTX 2080 (camera S1 of the research report). See [WebGPU and WebGL2](conceptsWebgpu) for what the browsers support.',
