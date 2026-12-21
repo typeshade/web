@@ -52,8 +52,11 @@ export default {
   themeCssSelector: (theme) => `[data-theme='${theme.type}']`,
   defaultLocale: 'en',
   shiki: {
-    // GPU Types is a first-class fence; TypeShade remains an injection into TS/TSX.
-    langs: [gpuTypesSyntax, typeshadeInjection],
+    // GPU Types is a first-class fence; TypeShade's attributes are an injection into TS/TSX.
+    // TypeScript and TSX load first, with the injection: Shiki records a grammar's injections
+    // only when it loads that grammar, and gpu-types includes source.ts. Loaded later, on the
+    // first ts fence, source.ts would take no injection (scripts/check-code-colours.ts).
+    langs: ['typescript', 'tsx', gpuTypesSyntax, typeshadeInjection],
   },
   styleOverrides: {
     borderRadius: '8px',
