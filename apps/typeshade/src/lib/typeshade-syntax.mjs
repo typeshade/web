@@ -2,12 +2,26 @@
  * TypeShade syntax shared by TypeScript and the docs' `gpu-types` code fences.
  */
 
+/**
+ * The attributes TypeShade reads, as the pinned compiler lists them: its stage decorators and
+ * its parameter and field attributes (DECORATOR_NAMES in
+ * vendor/shader-dsl/src/language-service/completions/decorator-names.ts).
+ * scripts/check-code-colours.ts fails the build when the two lists differ.
+ */
+export const TYPESHADE_ATTRIBUTES = [
+  'vertex',
+  'fragment',
+  'compute',
+  'workgroup_size',
+  'builtin',
+  'location',
+  'interpolate',
+  'invariant',
+  'blend_src',
+];
+
 const typeshadePatterns = [
   { name: 'keyword.control.typeshade.directive', match: '"use typeshade"|\'use typeshade\'' },
-  {
-    name: 'entity.name.function.typeshade.decorator',
-    match: '@(?:compute|vertex|fragment|builtin|location|align)\\b',
-  },
   { name: 'storage.type.typeshade.resource', match: '\\b(?:uniform|storage|array)\\b' },
   {
     name: 'support.type.typeshade.gpu',
@@ -17,15 +31,33 @@ const typeshadePatterns = [
   { name: 'storage.modifier.typeshade.declare', match: '\\bdeclare\\b(?=\\s+(?:const|let)\\b)' },
 ];
 
+/**
+ * Colours a TypeShade attribute name the way TypeScript's grammar colours a called decorator.
+ * The grammar reads `@workgroup_size(64)` as a call and gives `workgroup_size` the function
+ * colour, but it reads a bare `@fragment` as a variable, which the themes leave plain. The
+ * injection gives the name after `@` the function scope inside the grammar's own decorator
+ * scope, so the `@`, the arguments, comments and strings keep their colours.
+ *
+ * Shiki applies an injection only to the grammars its `injectTo` names. The object has no `id`:
+ * vscode-textmate reads `id` on an injection as a compiled rule id and fails on a string.
+ */
 export const typeshadeInjection = {
-  id: 'typeshade-injection',
-  name: 'TypeShade',
-  scopeName: 'source.typeshade.injection',
-  injectionSelector: 'L:source.ts, L:source.tsx',
-  patterns: typeshadePatterns,
+  name: 'typeshade-attributes',
+  scopeName: 'source.typeshade.attributes',
+  injectTo: ['source.ts', 'source.tsx', 'source.gpu-types'],
+  injectionSelector: 'L:meta.decorator.ts, L:meta.decorator.tsx',
+  patterns: [
+    {
+      name: 'entity.name.function.decorator.typeshade',
+      match: `(?<=@)(?:${TYPESHADE_ATTRIBUTES.join('|')})(?![\\w$])`,
+    },
+  ],
 };
 
-/** Standalone grammar for GPU Types code fences. */
+/**
+ * Standalone grammar for GPU Types code fences. TypeScript's patterns come first and match every
+ * word the patterns after them name, so a `gpu-types` block is coloured as TypeScript.
+ */
 export const gpuTypesSyntax = {
   id: 'gpu-types',
   name: 'GPU Types',
