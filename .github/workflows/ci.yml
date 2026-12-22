@@ -233,14 +233,14 @@ jobs:
       - run: pnpm test:ui apps/typeshade/dist
       - working-directory: apps/typeshade
         run: pnpm --filter typeshade-site check:null-values
-      - name: TypeShade live examples in Chromium
-        working-directory: apps/typeshade
-        timeout-minutes: 15
-        run: node scripts/check-live.mjs
       - name: Where the compiler loads, and a start that fails
         working-directory: apps/typeshade
         timeout-minutes: 10
         run: node scripts/check-compiler-loading.mjs
+      - name: TypeShade live examples in Chromium
+        working-directory: apps/typeshade
+        timeout-minutes: 15
+        run: node scripts/check-live.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
