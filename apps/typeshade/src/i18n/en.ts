@@ -3732,7 +3732,7 @@ export const en = {
           resources: {
             title: 'WGSL resources and address spaces in TypeShade',
             description:
-              'A resource is a declare, the address space and the access mode are the wrapper type on the annotation, and the slot index is the source order within the bind group.',
+              'A resource is a declare, the address space and the access mode are the wrapper type on the annotation, and the slot index is the source order within the group.',
           },
           entries: {
             title: 'WGSL entry points and attributes in TypeShade',
