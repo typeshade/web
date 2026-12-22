@@ -135,9 +135,11 @@ function mount(root: HTMLElement): void {
   // note under the frame explains.
   const frameWait = root.querySelector('[data-frame-wait]');
   const frameWaitText = root.querySelector('[data-frame-wait-text]');
-  const waitFor = (step: 'compiler' | 'compiling' | 'drawing' | null): void => {
+  const waitFor = (step: 'compiler' | 'failed' | 'compiling' | 'drawing' | null): void => {
     if (!(frameWait instanceof HTMLElement)) return;
     frameWait.hidden = step === null;
+    // Nothing is on its way after a start that failed, so the line stands without its spinner.
+    frameWait.classList.toggle('frame-wait-still', step === 'failed');
     const text = step ? frameWait.dataset[step] : undefined;
     if (text && frameWaitText instanceof HTMLElement) frameWaitText.textContent = text;
   };
@@ -215,7 +217,7 @@ function mount(root: HTMLElement): void {
     console.error('[playground] the compiler did not start:', state.reason);
     for (const each of onceDown) each();
     onceDown.clear();
-    waitFor(null);
+    waitFor('failed');
     status.textContent = copy.errors;
     root.classList.add('has-errors');
     root.classList.remove('has-output');
@@ -1039,7 +1041,7 @@ function mount(root: HTMLElement): void {
     if (compilerRuns) {
       status.textContent = analysedVersion < 0 ? copy.starting : copy.idle;
       if (analysedVersion < 0) waitFor('compiling');
-    }
+    } else if (!compilerDown) waitFor('compiler');
     void client
       .request('analysis', documentUri, asked, {})
       .then(async (analysis) => {
