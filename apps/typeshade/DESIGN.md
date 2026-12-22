@@ -1095,8 +1095,11 @@ What the page carries and when:
 
 - The compiler is not in a page's initial JavaScript. The block ships the highlighted source
   through Expressive Code, the emitted output under a disclosure, and the program runtime's
-  script. The compiler (about a megabyte gzipped, the same chunk the Playground loads) is
-  imported on the reader's first edit and shared by every example on the page.
+  script. The compiler runs on TypeScript's wasm build, 13.5 MB with gzip. It loads in a worker
+  on the reader's first edit (`src/scripts/live-shader-compiler.ts`), and every example on the
+  page shares that worker. The Playground opens its own worker with its editor, and not under
+  the gallery. Both say what to do when the compiler does not start, and
+  `scripts/check-compiler-loading.mjs` checks all of this in Chromium.
 - The editor is a transparent `<textarea>` over the block Expressive Code rendered, and an
   edited line is coloured by `src/scripts/live-shader-highlight.ts` into the same markup. A
   text field is what a phone keyboard and a Korean input method already know, and it costs a
@@ -1207,6 +1210,8 @@ language, and every page declares its alternates with `hreflang`. A host per lan
   `--source <slug>` prints an export's English and the hash to record; `--worklist <file>`
   writes every export's status, English and hash as one JSON list.
 - `scripts/check-live.mjs` (`bun run check:live`), after the build: a live example in a real browser (Live examples).
+- `scripts/check-compiler-loading.mjs` (`bun run check:compiler-loading`), after the build: the pages that load no compiler, and a compiler start that fails and is tried again.
+- `scripts/check-asset-sizes.mjs`, at the end of the build: no file over the 25 MiB that Cloudflare takes for one static asset.
 - `scripts/check-playground.mjs` (`bun run check:playground`), after the build: the Playground
   in a real browser. It selects every example in the picker in turn, photographs the Result
   tab's canvas and counts the colours in it, and fails where fewer of them paint than the

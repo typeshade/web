@@ -649,3 +649,7 @@ id first, then the pull request that did the work.
   the language service page states the direct `typescript` dependency and `initCompiler()` (en
   and ko), and the run-time compile of the Playground and of an edited live example loads the wasm
   build, handled in this pin pull request.
+- 0174: `createDevice()` and `Device` replace `createRuntime`, `runtime()` and `Runtime`: the
+  concept page's Device copy and the Korean guide, the API pages of the removed names, and the
+  site's own runtime code (`compute-runner.ts`, `render-runtime.ts`, the regression catalog),
+  handled in this pin pull request.

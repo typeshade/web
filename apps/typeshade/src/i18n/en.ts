@@ -2866,7 +2866,7 @@ export const en = {
           'When fields need no attribute, a type alias is the smallest representation. It is also useful when the same GPU value shape is shared across helper parameters and return values.',
         struct: '2. A class is a struct and its functions',
         structP:
-          'A TypeShade class is a GPU struct and the functions written with it. The fields are the bytes the host writes. A constructor, a method and a static function each lower to a plain function, so `new Ray(o, d)` calls `Ray_new` and `r.at(t)` calls `Ray_at(&r, t)` on WGSL. The method takes its object by pointer and reads it in place, with no copy of the struct, whether `r` is a `let` or a `const` (Rule 8.28). GLSL ES 3.00 reads a local in a method that only reads it through a copy of the method that names the local, and passes it to a method that writes its object as an `inout` parameter. Nothing keeps an object alive between them. A class is its struct and its functions (Rule 8.29): every rule for a struct applies to its fields and every rule for a function to its constructor, its methods, its accessors and its static functions, wherever a struct or a function can be. A method that changes its object, called on an element of the array a kernel function takes, is a write to that element, as an argument of a parameter that its function writes is.',
+          'A TypeShade class is a GPU struct and the functions written with it. The fields are the bytes the host writes. A constructor, a method and a static function each lower to a plain function, so `new Ray(o, d)` calls `Ray_new` and `r.at(t)` calls `Ray_at(&r, t)` on WGSL. The method takes its object by pointer and reads it in place, with no copy of the struct, whether `r` is a `let` or a `const` (Rule 8.28). GLSL ES 3.00 has no pointers, so for a local it uses a copy of the method that reads or writes that variable by its name. Nothing keeps an object alive between them. A class is its struct and its functions (Rule 8.29): every rule for a struct applies to its fields and every rule for a function to its constructor, its methods, its accessors and its static functions, wherever a struct or a function can be. A method that changes its object, called on an element of the array a kernel function takes, is a write to that element, as an argument of a parameter that its function writes is.',
         attrs: '3. Attribute types describe layout',
         attrsP:
           'A field of an entry input or output says how it binds to the pipeline in its type. A built-in value is `builtin<N>`, whose type WGSL gives. Any other field is user-defined: the compiler gives it a location, and `location<n, T>` states the number. An object type of options qualifies a value: `location<1, u32, { interpolate: "flat" }>`, `builtin<"position", { invariant: true }>` or `location<0, vec4, { blend_src: 1 }>`. A class field needs no initializer and no `!`. The decorated form these types replace, `@location(0)` and the rest, still compiles with a `TS8028` warning until the release that refuses it.',
@@ -2919,7 +2919,7 @@ export const en = {
           ['`: vec4`', 'The GPU value shape returned to the caller.'],
         ],
         paramsRefP:
-          "A function that computes one number, vector or matrix returns it. A function that computes two returns a list, and the caller takes the list apart with a list assignment, `[lo, hi] = swap(lo, hi)`. An object is different. A struct, a class instance or an array has the identity a JavaScript object has, so a function that writes a field or an element of its parameter changes the caller's object, and neither the parameter nor the call carries a mark. The compiler reads which parameters a function writes and passes each one as the caller's object, as a pointer in WGSL and as an `inout` parameter in GLSL ES 3.00; you write neither. `@inout` and `@out` are removed and refused (`TS8073`). One call may not hand one variable to two parameters when the function writes either (`TS8074`, not supported yet). In this version only a function declared at the top of the file or in a namespace writes the object it is given: a method, a constructor, a setter, a local function, a function handed as an argument and a generic function take their parameters as values, and writing an object parameter there is `TS8018`. A local function inside such a function still reads and writes the parameter, as it does any variable around it. [Objects are passed as JavaScript passes them](shadeReferenceParameters) shows a struct moved in place, an array written through a local function and two numbers put in order.",
+          "A function that computes one number, vector or matrix returns it. A function that computes two returns a list, and the caller takes the list apart with a list assignment, `[lo, hi] = swap(lo, hi)`. An object is different. A struct, a class instance or an array has the identity a JavaScript object has, so a function that writes a field or an element of its parameter changes the caller's object, and neither the parameter nor the call carries a mark. The compiler reads which parameters a function writes and passes each one as the caller's object: a pointer in WGSL, and in GLSL ES 3.00 an `inout` parameter or, for a local or a module variable, a copy of the function that names it. You write none of these. `@inout` and `@out` are removed and refused (`TS8073`). One call may not hand one variable to two parameters when the function writes either (`TS8074`, not supported yet). In this version only a function declared at the top of the file or in a namespace writes the object it is given: a method, a constructor, a setter, a local function, a function handed as an argument and a generic function take their parameters as values, and writing an object parameter there is `TS8018`. A local function inside such a function still reads and writes the parameter, as it does any variable around it. [Objects are passed as JavaScript passes them](shadeReferenceParameters) shows a struct moved in place, an array written through a local function and two numbers put in order.",
         helper: '3. Helper functions',
         helperP:
           'A top-level function with no stage attribute is a helper. Helpers let you name repeated calculations and keep shader entries focused on pipeline inputs, resources and outputs.',
@@ -3015,7 +3015,7 @@ export const en = {
         kernelShapeP:
           'The compiler runs a loop on the GPU when it proves that no iteration touches what another one does. The loop is a counted `for`, or a `for...of`, that steps by a constant and that nothing returns from or breaks out of.',
         kernelWritesP:
-          "Each write lands on a name declared inside the loop, on an outer array or a texture at an index made from the loop's own, on an integer array the loop combines into at any index, on a variable the loop combines with `+=`, `*=`, `min`, `max`, `&`, `|` or `^`, which the GPU and the CPU fold in one tree order, on an array the loop only appends to with `push`, or on a `Map` or a `Set` the loop adds to.",
+          "Each write lands on a name declared inside the loop, on an outer array or a texture at an index made from the loop's own, on an integer array the loop combines into at any index, on a variable the loop combines with `+=`, `*=`, `min`, `max`, `&`, `|` or `^`, which the GPU and the CPU fold in one tree order (a product with a matrix is not folded, since its order matters), on an array the loop only appends to with `push`, or on a `Map` or a `Set` the loop adds to.",
         kernelReadsP:
           'The loop reads an array it writes only where it writes it. It never reads a variable it combines, an array it appends to or a `Map` or a `Set` it adds to. It calls no function that writes a module variable or a binding, and has no barrier, no workgroup memory and no `console` call.',
         workgroupSize: 'Workgroup size',
@@ -3079,7 +3079,7 @@ export const en = {
           "A kernel that iterates inside one dispatch can run long enough for a GPU watchdog to reset the device. Cut its loop into chunks. `device.chunkSize(key, max)` gives the units of the next chunk under the device's time budget, `createDevice({ timeBudgetMs })`, and `device.fuse(body, { chunk: { key, units } })` runs and times that chunk alone. The report gains a `chunk` row, and `device.chunkRates` holds what the device measured.",
         modules: 'Library kernels',
         modulesP:
-          '`typeshade/algorithms` and `typeshade/random` are kernel functions written in TypeShade, and they fuse with yours in one scope. [Algorithms](languageAlgorithms) and [Random numbers](languageRandom) list them.',
+          '`typeshade/algorithms` and `typeshade/random` are kernel functions written in TypeShade, and in a page that imports `typeshade/fuse` they fuse with yours in one scope. [Algorithms](languageAlgorithms) and [Random numbers](languageRandom) list them.',
         boundary: '7. Where JavaScript control flow stops',
         boundaryItems: [
           'Write `filter`, `find` and the other array methods that change a length or can give `undefined` as a loop. `findIndex` and `indexOf` give -1 where nothing matches.',
@@ -3145,7 +3145,7 @@ export const en = {
           'A uniform is read-only, and `uniform<T>` takes one type argument. A storage binding is read-write when some entry writes it, by assignment, a mutating method, an atomic builtin or a write through a function, and read-only when none does, so a plain `storage<T>` needs no access word. The host\'s bind group layout follows the access the compiler infers, so adding or removing a write changes the layout. The second type argument is still accepted: `"read_write"` keeps read-write and `"read"` keeps read-only, and a write to a binding that `"read"` or `readonly` promises is refused. Every resource is declared with `const`.',
         slots: '4. Resource slots are a host contract',
         slotsP:
-          'Resource slots follow declaration order in the file. Keep binding details as part of the compiler/host reflection contract instead of scattering binding numbers through shader code.',
+          'Resource slots follow declaration order in the file, counted in each bind group. Keep binding details as part of the compiler/host reflection contract instead of scattering binding numbers through shader code.',
         workgroup: '5. Workgroup memory',
         workgroupP:
           'A `workgroup<T>` value is shared by invocations in one group. Its outer array length can use the same override as `compute`. The host chooses that value when it creates the pipeline.',
@@ -3189,7 +3189,7 @@ export const en = {
           'The common algorithms TypeShade ships as kernel functions: copy, maps, reductions, scans, compaction and a histogram, on every tier and inside fuse().',
         h1: 'Algorithms: typeshade/algorithms',
         intro:
-          '`typeshade/algorithms` is a common module: kernel functions written in `"use typeshade"` and published under a subpath of the package (Rule 11.20). It holds the copy, the fill, the maps, the reductions, the scan, the compaction and the histogram over arrays. Each function runs on WebGPU, on WebGL2 and on the CPU tier, and gives on each the bits the CPU oracle gives. In a `fuse` scope it fuses with the calls around it as far as the facts allow.',
+          '`typeshade/algorithms` is a common module: kernel functions written in `"use typeshade"` and published under a subpath of the package (Rule 11.20). It holds the copy, the fill, the maps, the reductions, the scan, the compaction and the histogram over arrays. Each function runs on WebGPU, on WebGL2 and on the CPU tier, and gives on each the bits the CPU oracle gives. In a `fuse` scope of `typeshade/fuse` it fuses with the calls around it as far as the facts allow.',
         host: '1. The host face',
         hostP:
           'Host code imports the subpath as it imports any package, and calls each function over `Buffer`s of scalars, from `array(xs)` or `device.array()`, alone or inside a `fuse` body. Each function writes every element of its output, so an array from a device pool needs no zeroing. `histogram` is the one exception: it adds into the bins it is given, and the caller zeroes them.',
@@ -3478,7 +3478,7 @@ export const en = {
           },
           objectParameter: {
             name: 'Object parameter',
-            p: `A struct, a class instance and an array are objects, as in JavaScript. A function that writes a field or an element of its parameter changes the caller's object, and the call passes the variable with no mark. The compiler reads which parameters a function writes: WGSL takes a pointer and ${glsl} an \`inout\` parameter, the way a method that writes \`this\` does. [reference-parameters](shadeReferenceParameters)`,
+            p: `A struct, a class instance and an array are objects, as in JavaScript. A function that writes a field or an element of its parameter changes the caller's object, and the call passes the variable with no mark. The compiler reads which parameters a function writes: WGSL takes a pointer, and ${glsl} takes an \`inout\` parameter or a copy of the function that names the variable, as for a method that writes \`this\`. [reference-parameters](shadeReferenceParameters)`,
           },
           referenceAlias: {
             name: 'One object under two names',
@@ -3542,7 +3542,7 @@ export const en = {
           },
           thisAssign: {
             name: 'Method that writes `this`',
-            p: `A method that writes its object takes it by pointer on WGSL, and by \`inout\` on ${glsl}. [orbit-inout](shadeOrbitInout)`,
+            p: `A method that writes its object takes it by pointer on WGSL. On ${glsl} it takes it by \`inout\`, or is copied to name a local or module variable. [orbit-inout](shadeOrbitInout)`,
           },
           extendsSuper: {
             name: '`extends` and `super`',
@@ -3732,7 +3732,7 @@ export const en = {
           resources: {
             title: 'WGSL resources and address spaces in TypeShade',
             description:
-              'A resource is a declare, the address space and the access mode are the wrapper type on the annotation, and the slot index is the source order.',
+              'A resource is a declare, the address space and the access mode are the wrapper type on the annotation, and the slot index is the source order within the bind group.',
           },
           entries: {
             title: 'WGSL entry points and attributes in TypeShade',
@@ -3766,7 +3766,7 @@ export const en = {
         resourcesP:
           'A resource is a `declare`, which is TypeScript for a value something else provides. The address space is the wrapper type on the annotation. The access mode of a `storage` binding is the one its writes give, so a binding some entry writes is read-write and every other one is read-only, and every resource is a `const`.',
         slotsP:
-          'There is no `@group` or `@binding` to write. The slot index is the source order of the `declare` in the file, and the WGSL above shows what that came out as. A texture or a sampler takes the next slot the same way.',
+          'There is no `@group` or `@binding` to write. A binding is in group 0 unless its type is wrapped in `group<G, T>`. The slot index is the source order of the `declare` within that group, and the WGSL above shows what that came out as. A texture or a sampler takes the next slot the same way.',
         stagesH: 'Entry points and attributes',
         stagesP:
           'A stage is an attribute on a function declaration, `@vertex`, `@fragment` or `@compute([…])`. A function with no stage attribute is a helper. `@compute` takes dimensions as a list of numbers or named overrides, and numeric dimensions remain valid.',

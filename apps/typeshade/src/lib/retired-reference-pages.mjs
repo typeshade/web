@@ -1,6 +1,5 @@
-// The language reference pages a pin removed. Each once had a page at
-// /reference/functions/<name>/, and its route redirects to the page that now holds what it
-// said.
+// The reference pages a pin removed. Each once had a page at /reference/functions/<name>/ or at
+// /api/<slug>/, and its route redirects to the page that now holds what it said.
 //
 // A plain list, because astro.config.mjs reads it before the build, where the reference's
 // reader (TypeScript) cannot be imported. src/lib/language-reference.ts holds it against the
@@ -21,12 +20,25 @@ export const RETIRED_REFERENCE_FUNCTIONS = {
   numerics: '/reference/rules/6-7/',
 };
 
+/** API page slug to the route that replaces its page. scripts/check-api.ts holds it against the
+ *  pinned compiler. */
+export const RETIRED_API_PAGES = {
+  // Compiler change 0174: a host opens one Device, which loads programs and records frames.
+  createruntime: '/api/createdevice/',
+  runtime: '/api/createdevice/',
+  runtimeoptions: '/api/deviceoptions/',
+  'runtime-interface': '/api/device/',
+  // Compiler change 0198: the check of a parsed file went, and the check of a text stays.
+  isusetypeshadedirective: '/api/hasusetypeshadedirective/',
+};
+
 /** The routes the build writes as redirects, locale-neutral. */
 export function retiredReferenceRedirects() {
-  return Object.fromEntries(
-    Object.entries(RETIRED_REFERENCE_FUNCTIONS).map(([name, to]) => [
+  return Object.fromEntries([
+    ...Object.entries(RETIRED_REFERENCE_FUNCTIONS).map(([name, to]) => [
       `/reference/functions/${name}/`,
       to,
     ]),
-  );
+    ...Object.entries(RETIRED_API_PAGES).map(([slug, to]) => [`/api/${slug}/`, to]),
+  ]);
 }

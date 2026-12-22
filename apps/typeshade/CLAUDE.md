@@ -91,7 +91,7 @@ pin is a step with checks, not a memory:
 - CI runs the same checks on every pull request. The root workflow `.github/workflows/ci.yml`
   runs them in the required job `site` (`site (typeshade)`): it builds and reads `dist/`, then
   uploads it. The checks that open `dist/` in Chromium run in jobs of their own that start from
-  that artifact: `typeshade-site-browser` (`test:ui`, `check:null-values`, `check:live`),
+  that artifact: `typeshade-site-browser` (`test:ui`, `check:null-values`, `check:live`, `check:compiler-loading`),
   `typeshade-playground` (3 parts, held to the floors by `typeshade-playground-floors`) and
   `typeshade-function-demos` (4 parts). `TypeShade browser gate` waits on all of them and on
   `typeshade-browser`, so a failure in any turns it red.
