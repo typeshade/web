@@ -103,21 +103,28 @@ async function playground() {
         { timeout: TIMEOUT },
       );
     await done('has-output');
+    await page.click('[data-target="wgsl"]');
     if (!(await page.locator('[data-output]').textContent())?.includes('fn '))
       say(route, 'the sample compiled and the output pane holds no WGSL');
 
-    // Hover on a name of the compiler's own, which no other provider answers.
-    await page
-      .locator('.monaco-editor .view-line span', { hasText: /^vec2f?$/ })
-      .first()
-      .hover();
-    const hover = page.locator('.monaco-hover:visible');
-    await hover.first().waitFor({ timeout: TIMEOUT });
-    if (!/vec2/.test(await hover.first().innerText())) say(route, 'hover on vec2 says nothing');
+    // Hover on a parameter: `f32` is the compiler's answer, and Monaco's own is `number`.
+    const write = (text) =>
+      page.evaluate((value) => window.monaco.editor.getEditors()[0].setValue(value), text);
+    await write(
+      '"use typeshade";\nexport function half(weight: f32): f32 {\n  return weight * 0.5;\n}',
+    );
+    await page.evaluate(async () => {
+      const editor = window.monaco.editor.getEditors()[0];
+      editor.setPosition({ lineNumber: 3, column: 12 });
+      editor.focus();
+      await editor.getAction('editor.action.showHover').run();
+    });
+    const hover = page.locator('.monaco-hover:visible').first();
+    await hover.waitFor({ timeout: TIMEOUT });
+    if (!/weight: f32/.test(await hover.innerText()))
+      say(route, `hover on a parameter answers: ${await hover.innerText()}`);
 
-    await page.locator('.monaco-editor .view-lines').first().click();
-    await page.keyboard.press('Control+End');
-    await page.keyboard.type('\nfunction wrong(): f32 { return vec2(1.0, 2.0); }');
+    await write('"use typeshade";\nexport function wrong(): f32 {\n  return vec2(1.0, 2.0);\n}');
     await done('has-errors');
     const errors = await page.locator('[data-diagnostics]').innerText();
     if (!/TS\d+/.test(errors)) say(route, `wrong code gets no compiler error: ${errors}`);
