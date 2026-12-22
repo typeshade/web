@@ -268,7 +268,7 @@ export const operationLessons = {
     use: 'Use it to keep a 64-bit maximum, such as the largest depth in the high word and the identifier of its triangle in the low word.',
     try: 'Compare the operand with the stored value. The high word decides, and the low word decides only when the high words are equal.',
     caution:
-      'The location is in a `read_write` storage binding, and only `atomicStoreMax` and `atomicStoreMin` take it. A WebGPU device with the `atomic-vec2u-min-max` feature runs the call directly. Without the feature, the runtime records each request and resolves them in a second pass. A fragment entry does not support the call without the feature.',
+      'The location is an `atomic<vec2u>` in a `read_write` storage binding, and only `atomicStoreMax` and `atomicStoreMin` take it. A WebGPU device with the `atomic-vec2u-min-max` feature runs the call directly. Without the feature, the runtime records each request and resolves them in a second pass. A fragment entry does not support the call without the feature.',
   },
   atomicStoreMin: {
     meaning:
@@ -276,7 +276,7 @@ export const operationLessons = {
     use: 'Use it to keep a 64-bit minimum, such as the shortest distance in the high word and the identifier of its element in the low word.',
     try: 'Compare the operand with the stored value. The high word decides, and the low word decides only when the high words are equal.',
     caution:
-      'The location is in a `read_write` storage binding, and only `atomicStoreMax` and `atomicStoreMin` take it. A WebGPU device with the `atomic-vec2u-min-max` feature runs the call directly. Without the feature, the runtime records each request and resolves them in a second pass. A fragment entry does not support the call without the feature.',
+      'The location is an `atomic<vec2u>` in a `read_write` storage binding, and only `atomicStoreMax` and `atomicStoreMin` take it. A WebGPU device with the `atomic-vec2u-min-max` feature runs the call directly. Without the feature, the runtime records each request and resolves them in a second pass. A fragment entry does not support the call without the feature.',
   },
   atomicStore: {
     meaning:
