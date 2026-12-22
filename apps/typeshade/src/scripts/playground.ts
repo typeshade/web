@@ -187,9 +187,14 @@ function mount(root: HTMLElement): void {
   };
   /** Whether the compiler runs, so an edit during its start leaves the start's line alone. */
   let compilerRuns = false;
+  /** Set while the compiler's last start is a failure. */
+  let compilerDown = false;
+  /** Told when a start fails, by what waits for an answer of the compiler and can go without. */
+  const onceDown = new Set<() => void>();
   /** The compiler's start, as the reader sees it: how much has arrived, and, when it does not
    *  start, what to do. `render()` starts it again too, so an edit is another way to try. */
   const showCompilerState = (state: CompilerState): void => {
+    compilerDown = state.state === 'failed';
     if (state.state === 'starting') {
       root.classList.remove('has-errors');
       status.textContent = copy.downloading
@@ -208,6 +213,8 @@ function mount(root: HTMLElement): void {
       return;
     }
     console.error('[playground] the compiler did not start:', state.reason);
+    for (const each of onceDown) each();
+    onceDown.clear();
     waitFor(null);
     status.textContent = copy.errors;
     root.classList.add('has-errors');
@@ -219,7 +226,12 @@ function mount(root: HTMLElement): void {
     again.type = 'button';
     again.dataset.compilerRetry = '';
     again.textContent = copy.tryAgain;
-    again.addEventListener('click', () => client?.start());
+    again.addEventListener('click', () => {
+      // The button goes with the message, so the focus moves to the line that takes over.
+      status.tabIndex = -1;
+      status.focus();
+      client?.start();
+    });
     const next = document.createElement('li');
     next.append(again);
     diagnosticsPane.replaceChildren(said, next);
@@ -1330,7 +1342,13 @@ function mount(root: HTMLElement): void {
   if (downloadButton instanceof HTMLButtonElement)
     downloadButton.addEventListener('click', async () => {
       if (!model) return;
-      await host.ensureHost();
+      // The starter host.ts is the compiler's to write. The folder goes without it when the
+      // compiler does not start.
+      if (!compilerDown)
+        await Promise.race([
+          host.ensureHost(),
+          new Promise<void>((resolve) => onceDown.add(resolve)),
+        ]);
       const folder = workspaceFolder(
         { path: fileName, text: model.getValue() },
         workspace.workspaceFiles(),
@@ -1647,6 +1665,8 @@ function mount(root: HTMLElement): void {
       pendingOpen = undefined;
     })
     .catch((error) => {
+      // No editor, so nothing to compile, and no line about the compiler over this one.
+      client?.dispose();
       status.textContent = copy.errors;
       root.classList.add('has-errors');
       waitFor(null);

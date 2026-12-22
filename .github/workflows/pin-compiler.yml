@@ -76,8 +76,12 @@ jobs:
         if: steps.bump.outputs.changed == 'true'
         with:
           bun-version: 1.4.3
-      - run: pnpm install --frozen-lockfile
+      # The compiler names its TypeScript, and vendor/package.json follows it.
+      - name: Give the compiler the TypeScript it names
         if: steps.bump.outputs.changed == 'true'
+        run: |
+          node apps/typeshade/scripts/vendor-typescript.mjs --write
+          pnpm install --no-frozen-lockfile
       - name: Write the pull request body
         if: steps.bump.outputs.changed == 'true'
         working-directory: apps/typeshade
@@ -131,7 +135,7 @@ jobs:
           SHORT: ${{ steps.bump.outputs.short }}
           OPEN: ${{ steps.bump.outputs.open }}
         run: |
-          git add apps/typeshade/vendor/shader-dsl apps/typeshade/src/lib/benchmarks/regression-catalog*.json apps/typeshade/public/benchmarks/artifacts
+          git add apps/typeshade/vendor/shader-dsl apps/typeshade/vendor/package.json pnpm-lock.yaml apps/typeshade/src/lib/benchmarks/regression-catalog*.json apps/typeshade/public/benchmarks/artifacts
           git commit --quiet -m "site: pin the compiler at $SHORT"
           title="site: pin the compiler at $SHORT"
           if [ "$OPEN" = "true" ]; then

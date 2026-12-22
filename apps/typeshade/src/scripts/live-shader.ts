@@ -518,6 +518,8 @@ function setUp(root: HTMLElement): void {
   // alone when the message set has not moved, so typing does not talk over the reader.
 
   let messageGeneration = 0;
+  /** Whether the region holds a note, which a report with no message has to take away. */
+  let noted = false;
   const say = (
     state: 'idle' | 'loading' | 'ok' | 'error' | 'stale',
     list: readonly Message[],
@@ -527,8 +529,9 @@ function setUp(root: HTMLElement): void {
       m.line === undefined ? m.text : `${copy.lineAt.replace('{line}', String(m.line))}  ${m.text}`,
     );
     root.dataset.liveState = state;
-    if (next.join('\n') === reported.join('\n') && !note) return;
+    if (next.join('\n') === reported.join('\n') && note === undefined && !noted) return;
     reported = next;
+    noted = note !== undefined;
     const currentMessage = ++messageGeneration;
     messages.textContent = list
       .map((message, i) => `${message.code ? message.code + ' ' : ''}${next[i]}`)
@@ -562,7 +565,7 @@ function setUp(root: HTMLElement): void {
     const mine = ++generation;
     if (!handle.compilerLoaded)
       say('loading', [], copy.loading.replace('{total}', COMPILER_MEGABYTES));
-    let result: LiveCompileResult;
+    let result: LiveCompileResult | undefined;
     try {
       result = await compileInWorker({
         id: payload.id,
@@ -578,6 +581,8 @@ function setUp(root: HTMLElement): void {
       if (mine === generation) say('error', [{ text: copy.loadFailed }], copy.keptFrame);
       return;
     }
+    // A later edit took this one's place before the compiler ran.
+    if (!result) return;
     handle.compilerLoaded = true;
     if (mine !== generation) return;
     handle.compiles++;

@@ -9,30 +9,19 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { staleTypeScript } from './vendor-typescript.mjs';
 
 const ID = 'virtual:compiler-wasm';
 const RESOLVED = `\0${ID}`;
 const DEV_PATH = '/@compiler-wasm.gz';
-/** The packages of vendor/package.json, whose versions the pinned compiler names. */
-const PACKAGES = ['typescript', '@typescript/typescript-wasip1-wasm'];
 const WASM = 'vendor/node_modules/@typescript/typescript-wasip1-wasm/lib/tsc.wasm';
 
-/** Stops a build whose vendor/package.json is behind the compiler after a pin move. */
-function verifyVersions(root) {
-  const read = (file) => JSON.parse(readFileSync(path.join(root, 'vendor', file), 'utf8'));
-  const ours = read('package.json').dependencies;
-  const compiler = read('shader-dsl/package.json');
-  const theirs = { ...compiler.peerDependencies, ...compiler.dependencies };
-  for (const name of PACKAGES)
-    if (ours[name] !== theirs[name])
-      throw new Error(
-        `[compiler-wasm] the pinned compiler needs ${name} ${theirs[name]}, and vendor/package.json ` +
-          `gives it ${ours[name]}. Set the version there and run pnpm install.`,
-      );
-}
-
 export function compilerWasm(root) {
-  verifyVersions(root);
+  for (const { name, has, wants } of staleTypeScript(root))
+    throw new Error(
+      `[compiler-wasm] the pinned compiler needs ${name} ${wants}, and vendor/package.json gives it ` +
+        `${has}. Run node scripts/vendor-typescript.mjs --write, then pnpm install.`,
+    );
   let packed;
   const build = () => (packed ??= gzipSync(readFileSync(path.join(root, WASM)), { level: 9 }));
   let serving = false;

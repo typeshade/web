@@ -6,12 +6,14 @@ import type { LiveCompileResult } from './live-shader-compile.ts';
 import type { LiveCompileReply, LiveCompileRequest } from './live-shader-worker.ts';
 
 interface Waiting {
-  resolve(result: LiveCompileResult): void;
+  resolve(result: LiveCompileResult | undefined): void;
   reject(error: Error): void;
 }
 
 const waiting = new Map<number, Waiting>();
 let link: CompilerLink<LiveCompileRequest> | undefined;
+/** The last request of each example, by its id. */
+const latest = new Map<string, number>();
 let requests = 0;
 
 /** Lets go of a worker that did not start or that stopped. The next edit opens a new one. */
@@ -48,17 +50,25 @@ export function startLiveCompiler(): void {
 /** The size of the compiler's download, in megabytes, for the line a reader waits under. */
 export const COMPILER_MEGABYTES = megabytes(bytes);
 
-/** Compiles in the worker. Rejects when the compiler did not start or stopped. */
+/** Compiles in the worker. Rejects when the compiler did not start or stopped. While the compiler
+ *  loads, only an example's last request waits, and an earlier one resolves to nothing. */
 export function compileInWorker(
   request: Omit<LiveCompileRequest, 'kind' | 'request'>,
-): Promise<LiveCompileResult> {
+): Promise<LiveCompileResult | undefined> {
   startLiveCompiler();
   requests += 1;
   const id = requests;
+  latest.set(request.id, id);
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject });
     // A start that failed at once has already let the link go.
-    if (link) link.post({ ...request, kind: 'compile', request: id });
+    if (link)
+      link.post({ ...request, kind: 'compile', request: id }, () => {
+        if (latest.get(request.id) === id) return false;
+        waiting.delete(id);
+        resolve(undefined);
+        return true;
+      });
     else lose('the browser opened no worker');
   });
 }

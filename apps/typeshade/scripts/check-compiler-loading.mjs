@@ -163,6 +163,14 @@ async function live() {
       (where) => document.querySelector(where).__liveShader.diagnostics(),
       at,
     );
+    await page
+      .waitForFunction(
+        (where) =>
+          document.querySelector(`${where} [data-live-diagnostics]`)?.textContent.trim() === '',
+        at,
+        { timeout: 10_000 },
+      )
+      .catch(() => say(route, 'the loading message stays up after a clean compile'));
     if (after.length > 0) say(route, `the edit after a failed start reports: ${after.join(' ')}`);
     console.log(`[compiler] ${route} says that the compiler did not start, and the next edit runs`);
   } finally {
