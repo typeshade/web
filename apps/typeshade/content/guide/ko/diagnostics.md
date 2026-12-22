@@ -1,8 +1,8 @@
 ---
 id: diagnostics
-source: 3f961c358d0e0f6e48b3677f0a93cb67738c444a24356ffb9f613d86fcb32cd7
+source: e9e63c53ea43d41764147935ba2851fe43df0f940517c9cb7ad4f911f1f13e72
 sourceLine: 1969
-rules: 12.2 i81jajIqKPFQCmZ8J1MOkejuMSPX2dkEGKTlWS3-yBQ=, 12.4 99AhDPXpsQcYpjcTJ5e1hSIRxOP9RNn_Wv64Gf8rqWI=, 6.2 X1TddP_Ob7b4QaR9Qbuoo1UgPCngNA5JdtbbWwd_lOc=, 6.10 suiaQZS1y-SaWxDmJXHL21Qzp_yYkddUlpCNV8AsLVc=, 8.13 aNXyjNJvi1bR7zPmCgF2WJ0PmaP_Qk6WWqXOOuEbzCg=, 8.14 Qsap1yjcH8voJJw_UuZLvp26Aj4mstB4D7DwGjiZ5b8=, 8.17 iy_UhoCMHYdgpfUXu8eRAllyZo67mQ2c6BRfQtMcIYY=, 12.3 mZMHlNERUgQ_m2Hydt__O52bQnqaaFcmeU98Dt1rBoc=
+rules: 12.2 Ycfo1XsA23uh0Do3SHI_jxuKidGnyOorq9SIOaHxx1E=, 12.4 Ys-uHcven_ep611-Sn0fWqObOqF0X34MMLbNFPTjzAE=, 6.2 sfi3ikN8cRKUlDwfNRsxySZN9BMHuR2a8kDsz6MhYj8=, 6.10 W-kcc9XDVOTuTX4utVT0fGE9AMKF_uqGmDmiytJQgTU=, 8.13 jwOACMniNWDlgpbBr8-pL3d0X6o5V8ABWFFYWJSYoX0=, 8.14 mFWDVXoKjM6v8vuFQnUnjB5kJBUN65eiEnyYP2st5nc=, 8.17 iZ8s3D9vv4l9j3kZ7uUA_cRswrITLrfBUmX7AsNkmZA=, 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=, 10.3 n58hWzeF8OKlkCMH5HP__tB45yGOYkd-oBs2EaG1OyY=
 ---
 
 이 페이지를 읽으면 진단을 읽고, 진단에 담긴 코드로 자신의 코드를 분기하고, 모듈의 모든 실패를 보고서 하나로 받고, 오류가 나온 줄을 찾을 수 있습니다.
@@ -45,11 +45,11 @@ try {
 }
 ```
 
-varying이 `location<n, T, { interpolate: "linear" }>`인 모듈은 GLSL ES 3.00에 대응하는 형태가 없습니다. 이 모듈로
+varying이 `location<n, T, { interpolate: "linear" }>`인 모듈은 GLSL 백엔드에서 아직 지원하지 않습니다. 이 모듈로
 호출하면 코드가 `SD0030`인 `UnsupportedFeatureError`가 이 메시지와 함께 던져집니다.
 
 ```
-glsl-es300: @interpolate("linear") has no GLSL ES 3.00 form — that spec has smooth, flat and centroid, and linear (desktop `noperspective`) is none of them. Use "perspective", or keep the shader WGSL-only.
+glsl-es300: @interpolate("linear") is not supported yet by the GLSL backend (Rule 10.3) — GLSL ES 3.00 has smooth, flat and centroid, and linear (desktop `noperspective`) is none of them. Use "perspective", or keep the shader WGSL-only.
 ```
 
 `compile()`은 같은 실패를 `TS8015` 경고로 보고하고 WGSL은 유지합니다.

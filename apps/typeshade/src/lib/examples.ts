@@ -246,8 +246,9 @@ const pkg = JSON.parse(readFileSync(path.join(vendorRoot, 'package.json'), 'utf8
  *  `optionalDependencies`, and every `peerDependencies` entry not marked optional in
  *  `peerDependenciesMeta`. An optional peer installs nothing and does not count.
  *  devDependencies is the compiler's own CI toolchain and never reaches an install.
- *  At the pinned commit the one name is `typescript`, a required peer since `compile()` on the
- *  main entry and the language service both parse TypeScript source. A name outside
+ *  At the pinned commit the one name is `typescript`, a direct dependency since `compile()` on
+ *  the main entry and the language service both parse TypeScript source. The wasm build is an
+ *  optional peer, for a page that compiles at run time. A name outside
  *  this list stops the build, because the copy counts these and names them. */
 const RUNTIME_DEPS = ['typescript'];
 function runtimeDeps(): readonly string[] {
@@ -453,38 +454,38 @@ export const facts = {
 // asks for a copy decision. Comparing them only at the commit the copy was written at left
 // the check inert from the next pin on, which is when it has something to catch.
 const pinned = {
-  commit: '809cff68',
+  commit: '6b1b1237',
   shadeExamples: 116,
   shadeRenderable: 86,
   fp64Examples: 12,
   testFiles: 420,
-  builtins: 190,
+  builtins: 192,
   portableBuiltins: 44,
-  glslAbsentBuiltins: 64,
+  glslAbsentBuiltins: 66,
   mathAliasBuiltins: 27,
   constructRows: 74,
   wgslBuiltinIds: 18,
   glslCapabilities: 5,
-  languageEntries: 325,
+  languageEntries: 327,
   languageTypes: 67,
   languageAttributes: 9,
   languageBuiltinValues: 18,
-  languageFunctions: 188,
+  languageFunctions: 190,
   languageConstants: 2,
   languageMathMembers: 41,
-  errorCodesTs: 51,
+  errorCodesTs: 52,
   errorCodesSd: 36,
   errorCodesRetired: 5,
   rules: 137,
-  rulesTest: 128,
-  rulesCode: 2,
+  rulesTest: 129,
+  rulesCode: 1,
   rulesPending: 0,
   rulesReview: 7,
   rulesSurfaceSections: 59,
-  // The rule history counts the rules added and changed since af54ddad, the pin before this one.
+  // The rule history counts the rules added and changed since 809cff68, the pin before this one.
   rulesAdded: 0,
   rulesRemoved: 0,
-  rulesChanged: 29,
+  rulesChanged: 43,
 };
 const drift: string[] = [];
 if (facts.shadeExamples !== pinned.shadeExamples)

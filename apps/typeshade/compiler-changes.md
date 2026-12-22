@@ -623,3 +623,29 @@ id first, then the pull request that did the work.
 - 0178: a GLSL uniform block has its own name, `BindEntry.glslBlock`: the API pages of `BindEntry` in both locales, and every WebGL2 host path of the site that bound a block by its struct name (the hero figures, the live shader and the Playground), which binds `glslBlock` now, handled in this pin pull request.
 - 0179: `typeshade/compiler` is the entry of a Node build script: the API reference lists it beside `typeshade` for each of its names, and the language-service page's packaging paragraph says which entry a build script imports and that `typeshade` needs the DOM lib, in both locales, handled in this pin pull request.
 - 0181: `compile()` takes `resources`, and `reflect()` reports `textureFormat` and `samplerState`: the API pages of `CompileOptions`, `BindEntry`, `BindingDecl`, `PackBinding`, `ResourceDeclaration` and `SamplerState`, and one sentence of the reflection section of the WebGPU and WebGL2 concept page, in both locales, handled in this pin pull request. The compiler has not listed this site as owed yet; the work is recorded so it is not lost.
+- 0050: a host writes bytes into a texture: the API reference pages of `Texture` and their Korean,
+  handled in this pin pull request.
+- 0164: a host call may omit a trailing parameter that has a default: the sentence on importing a
+  module in the WebGPU and WebGL2 concept page (en and ko), and the Korean guide's host sections,
+  handled in this pin pull request.
+- 0177: mip levels of a runtime texture: the API reference pages of `Texture`, `TextureOptions`,
+  `SamplerOptions`, `TextureView`, `Frame` and `PassTargets` and their Korean, handled in this pin
+  pull request.
+- 0182: strict consumer options: the API reference rows, and the language service page no longer
+  tells a strict consumer to type-check the built declarations (en and ko), handled in this pin
+  pull request.
+- 0184: the comments of a host view read like a library's: no page of this site copies the
+  host-view paragraph or listings, so no text changes, handled in this pin pull request.
+- 0186: compressed texture blocks: the API reference pages of `Device`, `Texture` and
+  `TextureOptions` and their Korean, handled in this pin pull request.
+- 0187: compact shader text in production: no page of this site states the sizes of the ocean
+  demo's bundle or shows the text of a built face, so no text changes, handled in this pin pull
+  request.
+- 0189: a `select` of integer-written values takes its type from its uses: the integer literal row
+  of the TypeScript mapping (en and ko), handled in this pin pull request.
+- 0197: the Prettier plugin: a formatting section with the `.prettierrc` text on the language
+  service page (en and ko), handled in this pin pull request.
+- 0198: the compiler on TypeScript 7.1: the API reference takes `typeshade/wasm` and its Korean,
+  the language service page states the direct `typescript` dependency and `initCompiler()` (en
+  and ko), and the run-time compile of the Playground and of an edited live example loads the wasm
+  build, handled in this pin pull request.

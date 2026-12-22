@@ -72,11 +72,9 @@ async function checkRoute(browser, origin, { route, id, backend: expected }) {
    *  content-length, so the size is the body the browser actually received. */
   const scripts = [];
   const weighed = [];
-  /** Every request for the compiler's wasm build, the worker's own among them. */
-  const builds = [];
-  page.on('request', (request) => {
-    if (request.url().includes('.wasm')) builds.push(request.url().replace(origin, ''));
-  });
+  /** Every request for the compiler's wasm build so far, which its worker makes. */
+  const from = server.requests.length;
+  const builds = () => server.requests.slice(from).filter((name) => name.includes('.wasm'));
   page.on('pageerror', (error) => pageErrors.push(error.message));
   page.on('response', (response) => {
     const url = response.url();
@@ -237,8 +235,10 @@ async function checkRoute(browser, origin, { route, id, backend: expected }) {
         `the page fetched the compiler before any edit:\n    ${before.map((s) => `${s.url} (${s.length} bytes)`).join('\n    ')}`,
       );
     }
-    if (builds.length > 0)
-      problems.push(`the page fetched a wasm build before any edit: ${builds.join(', ')}`);
+    // The Playground opened above on this example's link needs the compiler, once.
+    const early = builds().length;
+    if (early > (expected ? 0 : 1))
+      problems.push(`the page fetched a wasm build before any edit: ${builds().join(', ')}`);
     const initial = scripts.reduce((sum, s) => sum + s.length, 0);
     const initialCount = scripts.length;
     if (initial > INITIAL_BUDGET) {
@@ -284,8 +284,8 @@ async function checkRoute(browser, origin, { route, id, backend: expected }) {
     // The compiler arrived, once, on that edit.
     const loaded = (await fetched()).filter((s) => s.length >= SMALL_SCRIPT);
     if (loaded.length === 0) problems.push('the edit did not fetch the compiler');
-    if (builds.length !== 1)
-      problems.push(`the edit fetched ${builds.length} wasm builds, and needs one`);
+    if (builds().length !== early + 1)
+      problems.push(`the edit fetched ${builds().length - early} wasm builds, and needs one`);
 
     // A good edit: back to a clean state, with a program of its own on the canvas.
     await page.evaluate(

@@ -2,7 +2,7 @@
 id: functions-and-entry-points
 source: 3924bfe58f2d21905d5ad3ab67c32a12e18ac0fe8f00c0b9de701d6975791780
 sourceLine: 585
-rules: 1.4 AyrFRt9RzpqisjmBeAhKhYBPY_8uzSPYr2SvQfsZH8k=, 1.8 jsEAO7ls-3IrgUCz5qGmOy2TyUN-HihxSG2mMQ-Uw-4=, 6.6 yxggpm6qIOHaVQDpddbNEBlm4KB8Uky_tFk02xHvCr0=, 6.7 GcVxiwrmukE_d2KbsHaT8xTd4dude8WEFUglVxi8OQ0=, 6.8 ltbMVFW8zwHQK6afDC3OtvoG6rzrjNnFScIoDGRV7Pc=, 8.1 _YerayoKZnEJIOlQT16FvZEaELTQt3wZukXtaqo0I9I=, 8.5 Kq2hCdlup1NA0l4vhuwirKDHJRnVjrkr0ZK9UUZFYbQ=, 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 8.25 8mGovQSteC_-_-fKcRAQBW3my0c-qtt8HQPIsV-EMNo=
+rules: 1.4 AyrFRt9RzpqisjmBeAhKhYBPY_8uzSPYr2SvQfsZH8k=, 1.8 Io5BUz5JgslI6pGDH427OFze9eXMfIdXYwpZ2InmNCQ=, 6.6 bo9jHVObZ2uyOmPn03J_zPUaIKhDExT2iqMsmmPeF2A=, 6.7 92tSuX3YpI-zlmRZZYLzMKJRTgTSE4dx1xo5hUO7RLo=, 6.8 ltbMVFW8zwHQK6afDC3OtvoG6rzrjNnFScIoDGRV7Pc=, 8.1 _YerayoKZnEJIOlQT16FvZEaELTQt3wZukXtaqo0I9I=, 8.5 Kq2hCdlup1NA0l4vhuwirKDHJRnVjrkr0ZK9UUZFYbQ=, 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 8.25 iPjqyVvlSRQuGe1c8oqFArArof6J2SIprv3EVR84r0Q=
 ---
 
 헬퍼 함수는 다른 함수에서 호출하며, 진입점은 버텍스·프래그먼트·컴퓨트 스테이지에서 실행합니다. 이 페이지는 함수 선언, 호출, 진입점, 모듈 구성을 설명합니다.

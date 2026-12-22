@@ -19,7 +19,6 @@ import { serveDist } from './serve-dist.mjs';
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
 const TIMEOUT = Number(process.env.COMPILER_TIMEOUT ?? 60_000);
 const CDN = '**://cdn.jsdelivr.net/**';
-const WASM = '**/*.wasm*';
 const COMPILER = /\.wasm|(language|live-shader)-worker/;
 const READ_ONLY = [
   '/',
@@ -29,6 +28,7 @@ const READ_ONLY = [
   '/guide/examples/',
   '/reference/functions/sin/',
   '/playground/',
+  '/ko/playground/',
 ];
 
 const problems = [];
@@ -38,10 +38,6 @@ const browser = await launchChromium();
 
 async function open(route) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
-  const compiler = [];
-  page.on('request', (request) => {
-    if (COMPILER.test(request.url())) compiler.push(request.url().replace(server.url, ''));
-  });
   page.on('pageerror', (error) => say(route, `the page threw ${error.message}`));
   if (process.env.PLAYGROUND_MONACO_VIA_NODE === '1')
     await page.route(CDN, async (request) => {
@@ -52,18 +48,16 @@ async function open(route) {
         body: Buffer.from(await response.arrayBuffer()),
       });
     });
-  return { page, compiler };
+  return page;
 }
 
 async function readOnly(route) {
-  const { page, compiler } = await open(route);
+  const page = await open(route);
   try {
     await page.goto(`${server.url}${route}`, { waitUntil: 'load' });
     // A reader who scrolls and looks, and edits nothing.
     await page.mouse.wheel(0, 2_000);
     await page.waitForTimeout(3_000);
-    if (compiler.length > 0) say(route, `loaded the compiler: ${compiler.join(', ')}`);
-    else console.log(`[compiler] ${route} loads no compiler`);
   } finally {
     await page.close();
   }
@@ -71,13 +65,14 @@ async function readOnly(route) {
 
 async function playground() {
   const route = '/playground/#example=julia';
-  const { page, compiler } = await open(route);
+  const page = await open(route);
   try {
     let blocked = 0;
-    await page.route(WASM, (request) => {
+    server.before = (name) => {
+      if (!name.includes('.wasm')) return true;
       blocked += 1;
-      return request.abort();
-    });
+      return false;
+    };
     await page.goto(`${server.url}${route}`);
     const retry = page.locator('[data-compiler-retry]');
     await retry.waitFor({ timeout: TIMEOUT });
@@ -85,15 +80,14 @@ async function playground() {
     if (!/try again/i.test(said)) say(route, `a failed start names no next step: ${said}`);
     if (blocked === 0) say(route, 'no wasm build was asked for');
 
-    await page.unroute(WASM);
     let release;
     const held = new Promise((resolve) => {
       release = resolve;
     });
-    await page.route(WASM, async (request) => {
-      await held;
-      await request.continue();
-    });
+    server.before = async (name) => {
+      if (name.includes('.wasm')) await held;
+      return true;
+    };
     await page.waitForSelector('.monaco-editor .view-line', { timeout: TIMEOUT });
     await retry.click();
     await page.waitForFunction(
@@ -128,7 +122,6 @@ async function playground() {
     const errors = await page.locator('[data-diagnostics]').innerText();
     if (!/TS\d+/.test(errors)) say(route, `wrong code gets no compiler error: ${errors}`);
     console.log(`[compiler] ${route} recovers, compiles, hovers and reports: ${errors.trim()}`);
-    if (compiler.length === 0) say(route, 'the requests of the compiler were not seen');
   } finally {
     await page.close();
   }
@@ -137,9 +130,9 @@ async function playground() {
 async function live() {
   const route = '/guide/quick-start/';
   const at = '[data-live-id="quick-start-stripes"]';
-  const { page } = await open(route);
+  const page = await open(route);
   try {
-    await page.route(WASM, (request) => request.abort());
+    server.before = (name) => !name.includes('.wasm');
     await page.goto(`${server.url}${route}`, { waitUntil: 'load' });
     const figure = page.locator(at);
     await figure.locator('[data-live-edit]').click();
@@ -159,7 +152,7 @@ async function live() {
       at,
     );
     if (!/did not start/.test(said)) say(route, `a failed start says: ${said}`);
-    await page.unroute(WASM);
+    server.before = undefined;
     await area.fill(`${source}\n// again`);
     await page.waitForFunction(
       (where) => document.querySelector(where).__liveShader.compiles > 0,
@@ -181,6 +174,9 @@ const step = (route, run) =>
   run().catch((error) => say(route, error instanceof Error ? error.message : String(error)));
 try {
   await Promise.all(READ_ONLY.map((route) => step(route, () => readOnly(route))));
+  const loaded = server.requests.filter((name) => COMPILER.test(name));
+  if (loaded.length > 0) say(READ_ONLY.join(' '), `loaded the compiler: ${loaded.join(', ')}`);
+  else console.log(`[compiler] ${READ_ONLY.length} pages that only show examples load no compiler`);
   await step('/playground/', playground);
   await step('/guide/quick-start/', live);
 } finally {

@@ -1,8 +1,8 @@
 ---
 id: layouts-and-resources
-source: b4e481dfaea9c0be71b0af545523d466201b2ff463d081fa9bfc1d8a14fecc53
+source: cd16d1713f51bba4aedc461e11f0f5766adf19c2ede66a1a56588258a69abe54
 sourceLine: 1011
-rules: 12.3 mZMHlNERUgQ_m2Hydt__O52bQnqaaFcmeU98Dt1rBoc=
+rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=, 10.3 n58hWzeF8OKlkCMH5HP__tB45yGOYkd-oBs2EaG1OyY=, 10.5 Phj5yhh5YMV_EYayUhNfVBLp4EsPk3YFbRgAEF_twjI=
 ---
 
 이 페이지를 읽으면 버텍스, 유니폼, 스토리지, 텍스처 레이아웃을 한 번 선언하고, 그 선언 하나에서 모든 필드를 읽을 수 있습니다.
@@ -20,8 +20,8 @@ IO 구조체는 스테이지 경계를 넘는 필드 묶음입니다. 버텍스 
 인자로 `{ interpolate: "flat" }`, `{ interpolate: "linear" }`, `{ interpolate: "perspective" }`를 받을 수
 있습니다. 이전 릴리스의 데코레이터를 붙인 클래스 필드(`@location(0) uv: vec2`)는 마이그레이션 릴리스 다음
 릴리스까지 계속 받아들입니다. 정수 필드는 따로 적지 않아도 `flat`이 됩니다. 두 타깃 모두 정수 varying에 이를
-요구하기 때문입니다. `"flat"`과 `"perspective"`는 두 타깃이 모두 지원하는 모드입니다. `"linear"`는 GLSL ES
-3.00에 대응하는 형태가 없으므로, 이 모드를 쓰는 모듈에서는 GLSL이 나오지 않습니다.
+요구하기 때문입니다. `"flat"`과 `"perspective"`는 두 타깃이 모두 지원하는 모드입니다. `"linear"`는 GLSL 백엔드에서
+아직 지원하지 않으므로(규칙 10.3), 이 모드를 쓰는 모듈에서는 GLSL이 나오지 않습니다.
 
 ```ts
 "use typeshade";
@@ -87,8 +87,8 @@ export function vs(pos: vec3): vec4 {
 접근 모드를 받지 않습니다.
 
 WGSL에서는 유니폼에 스칼라나 벡터 하나만 담을 수도 있습니다(`declare const mode: uniform<u32>`).
-GLSL ES 3.00은 유니폼 바인딩을 std140 블록으로 표현합니다. 그래서 WebGL2를 타깃으로 하는 모듈은
-값을 구조체에 넣어야 합니다. 스칼라 유니폼이 있으면 `compile()`은 WGSL을 유지하고 GLSL 쪽은
+이 형태는 GLSL 백엔드에서 아직 지원하지 않습니다(규칙 10.3). WebGL2를 타깃으로 하는 모듈은
+값을 구조체에 넣습니다. 구조체는 GLSL ES 3.00이 유니폼 바인딩을 표현하는 std140 블록입니다. 스칼라 유니폼이 있으면 `compile()`은 WGSL을 유지하고 GLSL 쪽은
 `TS8015` 경고로 보고합니다. 모든 형태와 거부되는 경우는 언어 표면(surface) 참조 문서
 `docs/use-typeshade-surface.md` §1에 있습니다.
 
@@ -144,7 +144,7 @@ export function twice(gid: builtin<"global_invocation_id">): void {
 
 GLSL ES 3.00에는 스토리지 버퍼 객체가 없습니다. 읽기 바인딩은 코드 생성 시 데이터 텍스처 읽기로 하향 변환되며, 작성한 셰이더 소스는 변경하지 않습니다. 호스트가 할당하는 데이터 텍스처의 내부 포맷은 생성된 샘플러와 일치해야 합니다. float 배열은 R32F, `array<u32>`와 `array<vecN<u32>>`는 R32UI, `array<i32>`와 `array<vecN<i32>>`는 R32I를 사용합니다. 벡터 요소는 std430 레인 수만큼 텍셀을 차지하므로 `vec4u` 하나는 텍셀 넷입니다. 구조체 필드가 모두 float이면 R32F이고, `u32`나 `i32`가 있으면 R32UI입니다. 후자는 std430 바이트를 `Uint32Array`로 업로드하고 float 필드를 `uintBitsToFloat`로 복원합니다. 런타임은 포맷과 샘플러의 일치를 검사하지 않으므로, `reflect()`가 반환하는 바인딩의 `glslDataTexture`(`'r32f'`, `'r32ui'`, `'r32i'`)를 기준으로 할당하고, 따로 관리하지 않습니다.
 
-이 하향 변환은 gather(읽기 전용 접근)만 지원합니다. 따라서 버텍스나 프래그먼트 진입점에서 사용하는 `"read_write"` 바인딩에는 GLSL 표현이 없습니다. 이 경우 `compile()`은 WGSL을 유지하고 `glsl`은 undefined로 두며 `TS8015` 경고를 보고합니다. 컴퓨트 진입점은 WebGL2에서 패스 프로그램을 통해 이런 바인딩에 씁니다. 방법은 [이식 가능한 컴퓨트 커널](#portable-compute-kernels)에 설명되어 있습니다.
+이 하향 변환은 gather(읽기 전용 접근)만 지원합니다. 따라서 버텍스나 프래그먼트 진입점에서 사용하는 `"read_write"` 바인딩에는 GLSL 백엔드에서 아직 지원하지 않습니다(규칙 10.5). 이 경우 `compile()`은 WGSL을 유지하고 `glsl`은 undefined로 두며 `TS8015` 경고를 보고합니다. 컴퓨트 진입점은 WebGL2에서 패스 프로그램을 통해 이런 바인딩에 씁니다. 방법은 [이식 가능한 컴퓨트 커널](#portable-compute-kernels)에 설명되어 있습니다.
 
 ### 텍스처와 샘플러
 

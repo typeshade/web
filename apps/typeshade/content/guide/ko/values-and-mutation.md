@@ -1,8 +1,8 @@
 ---
 id: values-and-mutation
-source: deab88e392d20678b6282ef222b21903a34b083cd5e2f4eb275bad31b9811602
+source: 524f63f6ba966be04b1e288cf8d56cb687a68140d98b2418a25277f6dc9fef83
 sourceLine: 347
-rules: 11.12 30yuoBdpwkfDlJLbGKIzbnlOXHnKqWPpqDe7V6UDujU=, 6.2 X1TddP_Ob7b4QaR9Qbuoo1UgPCngNA5JdtbbWwd_lOc=, 6.10 suiaQZS1y-SaWxDmJXHL21Qzp_yYkddUlpCNV8AsLVc=, 8.13 aNXyjNJvi1bR7zPmCgF2WJ0PmaP_Qk6WWqXOOuEbzCg=, 8.14 Qsap1yjcH8voJJw_UuZLvp26Aj4mstB4D7DwGjiZ5b8=, 8.17 iy_UhoCMHYdgpfUXu8eRAllyZo67mQ2c6BRfQtMcIYY=, 7.6 FTjvSTHfC8VfTIRf8NWVqMQuJ4A5FFDQH0GYUlHYblE=, 8.25 rh2UwYiwaHUbPvP_w6lEH6ujxXtDYRpOaPm5GRz_tMU=, 12.7 9rMtxEddbmpSASoNze2VpBYnh5Nh0NkHg5_e2tIdNh8=, 2.3 r7XKZw0j-Hb5AH5VaQM8ueWwC512ZArtkVGU0ccfsOE=, 4.8 U-IIp8hfReQAO5uTDreriVZ6GkXNPjAxEfAyOHmWZYQ=, 5.3 tkoH-Y1DeAfqIrD7WbiprquXNhCrtgXwo6lytHde-nk=, 5.4 CXAu-Ujhd7W62nl4dCyRPmt9q7s9DNjXq9eQAYUckmU=, 6.3 KVrVRGgR56I6ZJQ18UBF77Om3yEEuFapjQdWG2Feli4=, 7.1 slGgWLh0LvX-AtHwWav2IAGdVekgx7fNu2sYqitl4Kk=, 7.4 Emky1db0T6Mhf0H1_VyxRD8Ub8JLKEB_0DqK59uhD-M=, 7.5 CUrzkI9eGk0xwAyA0bb0613QOpkgfcDc4AXAx5UZSAA=, 7.10 3lGjzZUWGw-ZKwJftj0FW4dk59DA_93RfSYdpPpXAkA=, 8.18 WSJEXSLWucW9-ovejXz9e-mLa7u8vqZrdwezeNyrr7M=, 8.19 pJUFX4A2OPnBtNTJ7r9DlF-4oAMi1uUQ_QD4POumUOM=, 12.6 cWgA3_5oHFonsp4ZM1QVpZb0QFdlJnchAoc2_f3KNgo=, 2.1 ofdVxTODabYFXXK-lv0TvbyfVUV1b6DLZLioGpTvVcE=, 4.1 nBREyZ8OMiZOapVAwVoV3KZvTGWXeAjHPhZPgZ0B9H8=, 4.6 RwdafG75jJiCMgm6Du1X3zVcPigfJdPEwfy6iWlDksU=, 7.8 fyWaTaGHHUsBo-fTN-eap0uAUPB1U1v3TNqAC_1wgPU=, 12.4 99AhDPXpsQcYpjcTJ5e1hSIRxOP9RNn_Wv64Gf8rqWI=, 6.6 v9R6bYC4u9FE8PK38m5uVaVvXQHjyaWMpH1XGuB7AWA=
+rules: 11.12 30yuoBdpwkfDlJLbGKIzbnlOXHnKqWPpqDe7V6UDujU=, 6.2 sfi3ikN8cRKUlDwfNRsxySZN9BMHuR2a8kDsz6MhYj8=, 6.10 W-kcc9XDVOTuTX4utVT0fGE9AMKF_uqGmDmiytJQgTU=, 8.13 jwOACMniNWDlgpbBr8-pL3d0X6o5V8ABWFFYWJSYoX0=, 8.14 mFWDVXoKjM6v8vuFQnUnjB5kJBUN65eiEnyYP2st5nc=, 8.17 iZ8s3D9vv4l9j3kZ7uUA_cRswrITLrfBUmX7AsNkmZA=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 4Wdd4TzaLlY1omuz_JclzLluDL0Iq3EnVpW4R_o14Ac=, 2.3 r7XKZw0j-Hb5AH5VaQM8ueWwC512ZArtkVGU0ccfsOE=, 4.8 ct7CkFvxWrDE3aO_l_sY5vJ-y0LI6exW-iDeL9Zmz5g=, 5.3 _sGrjS8V4x9pWFWMv8QkvazrYo1J_Xz7DmxA5vqjoUk=, 5.4 WqD69QRYWcR_9QMOeBQ0DfCQ1Z200AdXuK9jHOsQFys=, 6.3 4vQUjlQYA1RSE2J5aQgLbdfHxbI31wyhGS7_YbJybbA=, 7.1 7BO6djHGL8vCng8qOWVOc14-lUZP9aWRVk5UhhDnsfA=, 7.5 04IRQ_odrl79ay5pSC5N82v3R7IJA78XvvnVtlIqM8g=, 7.10 EVpc-OR7nwOabj-YINq2SVe5rAPChWxApyzLFrruj5Q=, 8.18 Ghx7dXTiSE-J-7GQRNmdQJg_5Ge0DnQ7RKbrIJi_VUU=, 8.19 7OOyGbspEirqV5WQP8X5rLeOnBqfLCO9EzNDoOZXRwk=, 12.6 kggvfIogBKNalh9NEI1GmrgtBSWPAkoSWTMJBwGhkuw=, 2.1 AeNYD5TVO5mkP_ZWhH7ZeA7Js0Ryjd4Anr2SC2iMU3g=, 4.1 nBREyZ8OMiZOapVAwVoV3KZvTGWXeAjHPhZPgZ0B9H8=, 7.8 NcSiJubXRFHg39eavt5joLBbrn9I3x9dJt8gUVYmZ4E=, 12.4 Ys-uHcven_ep611-Sn0fWqObOqF0X34MMLbNFPTjzAE=, 6.6 bo9jHVObZ2uyOmPn03J_zPUaIKhDExT2iqMsmmPeF2A=
 ---
 
 이 페이지는 중간값의 선언, 타입 표기, 값의 변경, 상수와 변수의 차이를 설명합니다.
@@ -62,7 +62,7 @@ let t = 0.; // var t: f32 = 0.0;
 let hits: u32 = 0; // var hits: u32 = 0u;
 ```
 
-`const`와 모듈 상수는 읽기 전용이며, 대입 시 해당 줄에서 `TS8005`가 발생합니다. 변경할 값은 `let`으로 선언합니다. 매개변수는 전달한 값의 복사본이므로 매개변수에 대입해도 호출한 쪽의 변수는 바뀌지 않습니다. 호출한 쪽의 변수를 변경하는 방법은 [호출한 쪽의 변수를 바꾸는 함수](#a-function-that-changes-its-callers-variable)에 설명되어 있습니다.
+`const`와 모듈 상수는 읽기 전용이며, 대입 시 해당 줄에서 `TS8005`가 발생합니다. 변경할 값은 `let`으로 선언합니다. 숫자, 벡터, 행렬 매개변수는 전달한 값의 복사본이므로 매개변수에 대입해도 호출한 쪽의 변수는 바뀌지 않습니다. 함수가 값을 쓰는 객체는 호출한 쪽의 객체입니다([함수가 쓰는 객체와 함수가 돌려주는 값](#an-object-a-function-writes-and-a-value-it-gives-back)).
 
 모든 경로에서 값이 대입되기 전에 변수를 읽으면 TypeScript 규칙에 따라 `TS8075`가 발생합니다. `fwidth` 같은 미분 함수는 다른 이유로 별도 이름에 바인딩해야 합니다. WGSL은 이 호출이 균일한 제어 흐름 안에 있기를 요구하므로, 값을 사용하는 분기 바깥에서 `const`로 선언합니다.
 
@@ -143,7 +143,7 @@ export function rootOrOne(x: f32): f32 {
 컴파일러는 TypeScript의 타입 좁히기(narrowing)를 따릅니다. `if`, `?:`, `&&`, `||`, `while`, `for` 안의 `v !== undefined` 검사, 조기 `return`, 대입이 타입을 좁힙니다. 아무것도 좁히지 않은 값을 읽으면 `TS8003`이 발생하며, 진단은 써야 할 검사와 폴백을 알려 줍니다. `o?.f`는 선택적 구조체의 필드를 읽고, 그 결과도 선택적 값입니다. 함수 범위에서는 구조체 필드와 배열 요소가 선택적 값을 담을 수 있고, 선택적 매개변수 `x?: T`는 본문에서 `T | undefined`이며 호출에서 생략할 수 있습니다. 바인딩, 모듈 변수, 모듈 상수, 진입점의 매개변수와 결과는 선택적 값을 담을 수 없습니다. 이때 `TS8002`가 위치와 필드를 알려 줍니다. 선택적 값은 아직 호스트 값이 없으므로, 선택적 값을 받거나 돌려주는 내보낸 헬퍼는 호스트 코드에서 부를 수 없습니다. 하향 변환, 좁히기 형태, 모든 거부 조건은 `docs/use-typeshade-surface.md` §76에 있습니다.
 
 `T | null`은 일반 함수와 지역 변수뿐 아니라 클래스, 필드, 생성자, 메서드, 접근자, 콜백, 제네릭 인자에도 적용됩니다. 두 상태의 null 타입과 undefined 타입은 저장 형식이 같지만 서로 다른 타입이며, 각각 세 상태의 타입으로 확장할 수 있습니다. `box?.value`는 객체가 없으면 undefined를 반환하고, 객체가 있으면 멤버의 null을 유지합니다.
-초기화하지 않은 nullable 클래스 필드는 null로 시작하고, undefined를 허용하는 필드는 undefined로 시작합니다. 지역 변수 `let x: T | null`은 읽기 전에 대입해야 합니다. 객체 리터럴에서는 `?` 필드만 생략할 수 있습니다. 세 상태의 예제는 `examples/null-values.shade.ts`에 있습니다.
+초기화하지 않은 nullable 클래스 필드는 null로 시작하고, undefined를 허용하는 필드는 undefined로 시작합니다. 지역 변수 `let x: T | null`은 읽기 전에 대입해야 합니다. 객체 리터럴에서는 `?` 필드만 생략할 수 있습니다. 세 상태의 예제는 `examples/gallery/null-values/null-values.shade.ts`에 있습니다.
 
 ### 숫자 리터럴
 
@@ -163,6 +163,8 @@ vec2u(0, 1); // → u32 components
 `f32`로 남습니다. 그래서 `mix(a, b, 1)`은 `mix(a, b, 1.0)`이 됩니다. 타입 사이의 암묵적 변환은
 없습니다. `u32`로 선언된 자리에 `i32` 값을 쓰면 오류이므로 캐스트를 직접 씁니다. 모든 자리의
 목록은 `docs/use-typeshade-surface.md` §13에 있습니다.
+
+예외가 있습니다. 열거형 멤버와, 타입을 적지 않고 비트 또는 시프트 연산자로 만든 `const`(`const MASK = (1 << 7) - 1`)는 `u32` 옆에서 그 값으로 읽히므로 `flags & MASK`는 `flags & 127u`입니다. 여기서 음수 값은 오류입니다.
 
 음수 리터럴도 같은 방식으로 타입이 정해집니다. `x * -6.`, `x + -0.25`, `vec3(-1., 0., 1.)`은 두
 타깃 모두에서 부호 있는 리터럴로 생성되므로, 부호는 숫자에 붙여 씁니다.

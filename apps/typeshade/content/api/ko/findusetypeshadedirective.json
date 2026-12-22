@@ -1,8 +1,8 @@
 {
   "slug": "findusetypeshadedirective",
-  "source": "2cdd8a9afa15f96ece4f4e244e87a591feb819fcbae2b8d70525fffeee901ce3",
+  "source": "3a203095ee5be07287132b3fa10dfe653f6bb186ca21f6cd0c2536fbafda4dd4",
   "texts": {
-    "summary": "SourceFile의 최상위 문장을 훑어, 처음 나오는 \"use typeshade\"; 지시문을 반환합니다. 지시문이 없으면 undefined를 반환합니다.",
-    "description": "SourceFile의 직접 자식만 검사합니다. 중첩된 스코프는 검사하지 않습니다."
+    "summary": "텍스트를 TypeScript 파일로 읽어, 처음 나오는 최상위 \"use typeshade\"; 문장의 구간을 반환합니다. 없으면 undefined를 반환합니다.",
+    "description": "최상위 문장만 검사합니다. 중첩된 스코프는 검사하지 않습니다. 작은따옴표와 큰따옴표 문자열 리터럴은 인정하고, 템플릿 리터럴과 문자열 연결은 인정하지 않습니다. 구간은 `text` 안의 위치이며, 맨 앞의 바이트 순서 표시도 포함해 셉니다. TypeScript 스캐너로 읽으므로 컴파일러가 필요하지 않습니다."
   }
 }

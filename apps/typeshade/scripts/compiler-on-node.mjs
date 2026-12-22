@@ -7,7 +7,7 @@
 import { pathToFileURL } from 'node:url';
 
 const FINDS_FILES =
-  /\/node_modules\/typescript\/dist\/|\/vendor\/shader-dsl\/src\/compiler\/ts\/program\//;
+  /\/node_modules\/typescript\/(dist|lib)\/|\/vendor\/shader-dsl\/src\/compiler\/ts\/program\//;
 
 export function compilerOnNode() {
   return {

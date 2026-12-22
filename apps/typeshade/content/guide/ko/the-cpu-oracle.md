@@ -1,8 +1,8 @@
 ---
 id: the-cpu-oracle
-source: 687daaaa57f0e4c4c462c3d0698c280b5db9459cf3a05f623167d4ff43c987cd
+source: c7d5afaeb3f9d85b3ecc1fbbcf3cd57f79340f7d62879213a6e75e720b6fb425
 sourceLine: 1441
-rules: 8.22 tU4KW4DgphHYhjdPzBs7vzpMXCfL1pXKA33p31nrIpE=, 7.2 aMOE9178T8VwoRmUdH2Du74apGdNk0pkL7kvkijCD1I=, 3.9 3B2rlXJXA0GupXGpH-mhQpicZan-WehN8Xf4nhFST6Q=, 12.4 BHZ-Neq9i9zSLzX_EHLkq_rZA6ansI2EDMVOVFuqdZk=, 8.25 YA_aCQVarZYOhnVQ93ZZ3Z2VnLmSKkB70xDcX8W9rZM=, 7.6 GMsX5wNgIEXEAZ7s8jNra2oroSJknOZi_ucTQ2GzOgQ=, 12.7 Mvr2vY3Krl66Bglu9ejs51aqLb_3vraF1hO4FLdrK48=
+rules: 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 7.2 U_DQCOkMqfC4hVMeydNae8lOsMhNvfL4MCeStWSVOUs=, 3.9 vEK9Q5jlz6i2g0MUiMxoZtVq71M-2f68i4fwvRGA7js=, 8.25 iPjqyVvlSRQuGe1c8oqFArArof6J2SIprv3EVR84r0Q=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 4Wdd4TzaLlY1omuz_JclzLluDL0Iq3EnVpW4R_o14Ac=, 11.7 F_LQQueS1RRIYetkEVqLIIRvBO2bvue4VnTUAydQ9_Q=, 11.8 jX04TXB5uYjyhSHtFnf54cRxCPhUipI8WaQDJsXyPOA=, 8.24 lnlE2YygnwvWDVx0_U11QoVHjdcZhT3nH_GtCj8D_oI=, 11.23 8q84m4oC2SE72KzUv6yBnCVi6AQgXP6_Jbg7qS34Zsg=, 8.23 -X--EK4hybw9piZv1jDn2kHvW_9M-shWWkXr5ke6nvU=, 6.7 92tSuX3YpI-zlmRZZYLzMKJRTgTSE4dx1xo5hUO7RLo=
 ---
 
 이 페이지는 같은 모듈을 CPU에서 배정밀도로 실행하고 GPU 결과와 비교하는 방법을 설명합니다.
@@ -120,11 +120,11 @@ for (let i = 0; i < gpuOut.length; i++) {
 }
 ```
 
-### CPU에서 의미가 없는 호출
+### CPU tier가 아직 실행하지 않는 호출
 
-일부 GPU 전용 내장 함수는 CPU에서 계산할 정보가 없으므로 실행 경로가 도달하면 오류를 던집니다. 텍스처 읽기인 `textureSample`, `textureSampleLevel`, `textureLoad`와 배열·bias·grad·gather·깊이 비교 변형, `textureStore`, 크기 조회인 `textureDimensions`와 `textureNumLayers`, 미분인 `dpdx`, `dpdy`, `fwidth`와 coarse·fine 변형이 이에 해당합니다. 전체 목록은 `ORACLE_GPU_STUB_NAMES`로 내보냅니다. IR 빌더로 조립한 모듈의 raw 문(statement)도 오라클이 해석하지 않는 타깃 언어 텍스트이다([`docs/ir-builder.md`](docs/ir-builder.md)).
+일부 호출은 실행 경로가 도달하면 오류를 던집니다. CPU tier에서 아직 지원하지 않기 때문입니다. 텍스처 읽기인 `textureSample`, `textureSampleLevel`, `textureLoad`와 배열·bias·grad·gather·깊이 비교 변형, `textureStore`, 크기 조회인 `textureDimensions`와 `textureNumLayers`, 미분인 `dpdx`, `dpdy`, `fwidth`와 coarse·fine 변형이 이에 해당합니다. 전체 목록은 `ORACLE_GPU_STUB_NAMES`로 내보냅니다. IR 빌더로 조립한 모듈의 raw 문(statement)도 오라클이 해석하지 않는 타깃 언어 텍스트이다([`docs/ir-builder.md`](docs/ir-builder.md)).
 
-CPU tier의 메모리에 있는 텍스처는 예외입니다. `device.texture()`는 WebGPU 디바이스가 없는 디바이스에도 텍스처를 만듭니다(변경 0077). `setBinding`으로 바인딩한 이 텍스처는 `textureLoad`와 `textureDimensions`가 읽고 `textureStore`가 쓰며, `compileModule`과 `compileModuleJs`에서 똑같이, `gpuStubs` 유무와 관계없이 동작합니다. 샘플링 읽기(`textureSample`과 그 변형)는 스텁 계약을 그대로 유지합니다. 필터링은 그 메모리의 일부가 아니기 때문입니다.
+CPU tier의 메모리에 있는 텍스처는 예외입니다. `device.texture()`는 WebGPU 디바이스가 없는 디바이스에도 텍스처를 만듭니다(변경 0077). `setBinding`으로 바인딩한 이 텍스처는 `textureLoad`와 `textureDimensions`가 읽고 `textureStore`가 쓰며, `compileModule`과 `compileModuleJs`에서 똑같이, `gpuStubs` 유무와 관계없이 동작합니다. 샘플링 읽기(`textureSample`과 그 변형)는 CPU tier에서 아직 지원하지 않으며(규칙 11.7), 스텁 계약을 그대로 유지합니다.
 
 `{ gpuStubs: true }`로 컴파일하면 이런 내장 함수는 대체 값을 반환합니다. 텍스처 읽기는 불투명한 검정, 미분은 영, `textureDimensions`는 1×1, `textureNumLayers`는 레이어 하나입니다. 옵션을 사용하지 않을 때의 오류에는 내장 함수와 옵션 이름이 표시됩니다. 대체 값으로도 검증할 수 있는 계산에만 사용합니다. 샘플 값과 무관한 프래그먼트 주변의 기하 계산이 그 예입니다. 단, 바인딩은 여전히 설정해야 합니다. 호출을 스텁으로 대체하기 전에 텍스처와 샘플러 변수를 읽기 때문입니다.
 
@@ -224,9 +224,11 @@ compileModule(r.module).fns[r.name](0.5, 2, 1) // → { x: …, k: … }
 다시 읽어 옵니다. `entry(bindings, workgroups, { constants: { WIDTH: 32 } })`는
 `program.compute`와 같은 검증으로 선언된 오버라이드를 선택합니다. 실행 계획은 기존 제출을
 유지하며 선택한 워크그룹 모양을 보고서에 표시합니다. CPU 호출은 같은 상수를 받는 생성된
-클로저를 사용합니다. WebGL2는 선언된 기본 워크그룹 모양과 배열 길이를 지원합니다.
+클로저를 사용합니다. WebGL2 tier에서 패스 프로그램은 선언된 기본 워크그룹 모양과 배열 길이를 사용합니다. 다른 모양이나 길이를 고르는 것은 WebGL2 tier에서 아직 지원하지 않습니다(규칙 11.8, 규칙 8.24).
 가져온 프래그먼트 진입점을 `entry(canvas, bindings)`로 호출하면 전체 화면 프래그먼트
-진입점을 캔버스에 그린다(`docs/use-typeshade-surface.md` §67).
+진입점을 캔버스에 그린다(`docs/use-typeshade-surface.md` §67). 헬퍼를 거치는 경우를 포함해 호스트가 제공하는 바인딩에 전혀 닿지 않으면
+`entry(canvas)`로 호출합니다. 명시적인 `undefined`나 `{}`도 같은 뜻입니다. 사용하지 않는 선언과
+런타임이 소유한 리소스에는 바인딩 인자가 필요하지 않습니다. 컴퓨트 호출은 첫 번째 바인딩 객체를 그대로 받습니다.
 
 ```ts
 // app.ts, ordinary TypeScript: terrain.shade.ts exports `height(p: vec2, k: vec4): f32`
@@ -243,7 +245,7 @@ const h = height([0.5, 0.5], [1, 0.5, 2, 0.25]) // a number
 259개를 실행하면 마지막 워크그룹은 일부만 채워집니다. WebGPU의 진입점 그룹 보고서에는
 `workgroupShapes: [[32, 1, 1]]`, 디스패치 하나, 제출 하나가 표시됩니다.
 뒤따르는 `output.read()`는 별도의 읽기입니다. WebGL2는 일반 상수를 선택하면서 기본 폭
-64를 유지합니다. CPU tier는 선택한 모양과 상수를 사용하지만 배리어를 실행할 수는 없습니다.
+64를 유지합니다. CPU tier는 선택한 모양과 상수를 사용합니다. 배리어는 CPU tier에서 아직 지원하지 않습니다(규칙 8.24).
 
 같은 디바이스, 진입점, fp64 방식에서 정규화한 상수가 같으면 파이프라인을 재사용합니다.
 입력 길이마다 새 파이프라인을 만드는 대신 측정한 크기 몇 가지 중에서 선택합니다. 런타임은
@@ -256,7 +258,7 @@ const h = height([0.5, 0.5], [1, 0.5, 2, 0.25]) // a number
 맞지 않는 인자가 있으면 매개변수 이름을 포함한 `TypeError`를 던집니다. 반환값은 새로 생성한
 값이며 호출은 동기적으로 완료됩니다.
 
-호스트가 호출할 수 있는 함수는 내보낸 헬퍼 중 진입점이나 제네릭이 아니고, 함수 인자를 받지 않으며, 바인딩이나 GPU 전용 내장 함수에 도달하지 않는 함수입니다. 나머지 내보내기는 이유와 함께 `never` 타입으로 표시되며 호출 위치에서 타입 오류가 발생합니다. 기존 Vite 프로젝트에서 `npx tshc init`을 실행하면 플러그인, 호스트 뷰, 동기화 스크립트가 설정됩니다(변경 0085). 이 명령은 관련 없는 설정과 JSONC 주석을 보존하고, 충돌이 있으면 파일을 쓰기 전에 거부합니다. 초기화를 반복해도 파일은 바뀌지 않습니다. 수동 설정과 `tshc sync`도 계속 지원됩니다. 셰이더 검사는 공용 `tshc check` 진단을 사용합니다. 일반 `tsc`는 진입점 형태(스테이지 호출과 속성 타입)를 받아들이지만, 벡터 산술은 받아들이지 않습니다. TypeScript에는 연산자 오버로딩이 없기 때문입니다. 설정과 호스트 값은 `docs/use-typeshade-surface.md` §64에 있습니다.
+호스트가 호출할 수 있는 함수는 내보낸 헬퍼 중 진입점이나 제네릭이 아니고, 함수 인자를 받지 않으며, 바인딩이나 GPU 전용 내장 함수에 도달하지 않는 함수입니다. 나머지 내보내기는 이유와 함께 `never` 타입으로 표시되며 호출 위치에서 타입 오류가 발생합니다. 배포된 패키지나 빌드한 패키지를 쓰는 기존 Vite 프로젝트에서 `npx tshc init`을 실행하면 플러그인, 호스트 뷰, 동기화 스크립트가 설정됩니다(변경 0085). GitHub 소스 아카이브로 설치한 경우에는 `bun node_modules/typeshade/src/cli/bin.ts init`이 필요합니다. 이 설치에는 생성된 `typeshade/shade` 선언이 없고, CLI와 Vite 플러그인은 Node에서 실행할 수 없습니다. 초기화해도 이 제한은 없어지지 않습니다. [설치 안내](./README.md#getting-started)를 참고하십시오. 이 명령은 관련 없는 설정과 JSONC 주석을 보존하고, 충돌이 있으면 파일을 쓰기 전에 거부합니다. 초기화를 반복해도 파일은 바뀌지 않습니다. 수동 설정과 `tshc sync`도 계속 지원됩니다. 셰이더 검사는 공용 `tshc check` 진단을 사용합니다. 일반 `tsc`는 스테이지 속성마다, 그리고 TypeScript에 연산자 오버로딩이 없는 벡터 산술에도 TS1206을 보고합니다. 그러므로 셰이더 파일의 검사는 `tshc check`와 편집기입니다. 설정과 호스트 값은 `docs/use-typeshade-surface.md` §64에 있습니다.
 
 ### 배열을 도는 루프
 
@@ -267,8 +269,8 @@ const h = height([0.5, 0.5], [1, 0.5, 2, 0.25]) // a number
 평평한 루프 하나 `for (let i: u32 = 0; i < w * h; i++)`로 쓰고, 인덱스에서 `x = i % w`와
 `y = i / w`를 구합니다.
 
-커널 함수는 스테이지 호출 `export const k = workgroup_size([128], function k(xs: array<f32>) { … })`로
-루프의 워크그룹 크기를 정할 수 있습니다. 배열에 정수 하나를 쓰며, `compute([128], f)`가 진입점의
+커널 함수 루프의 워크그룹 크기는 컴파일러가 고릅니다. 커널 함수는 선택적 속성 `@workgroup_size([128])`를 써서
+`@workgroup_size([128]) export function k(xs: array<f32>) { … }`처럼 크기를 적을 수 있습니다. 배열에 정수 하나를 쓰며, `@compute([128])`이 진입점의
 크기를 정하는 방식과 같습니다(`docs/use-typeshade-surface.md`
 §3, §65). 리덕션을 하는 루프는 언제나 256 크기의 워크그룹으로 돌기 때문에, 이런 함수 안의
 리덕션은 `TS8077`로 거부됩니다. 리덕션은 따로 함수를 만들어 옮깁니다.
@@ -281,15 +283,23 @@ const h = height([0.5, 0.5], [1, 0.5, 2, 0.25]) // a number
 tier에서 실행됩니다. CPU tier의 디바이스는 텍스처를 메모리에 두며, `ImageData`는 그곳으로
 복사됩니다. WebGL2는 아직 이 호출을 실행하지 않습니다.
 
+`subgroups` 기능이 있는 WebGPU 디바이스에서는 정수 리덕션(어떤 연산자든 `u32`나 `i32`, `min`이나 `max`를 쓰는
+`f32`)과, 한 레인이 최대 한 번 쓰는 정수 배열 스캐터를 함수의 두 번째 텍스트로 실행합니다. 이 텍스트에서는 각
+서브그룹이 먼저 서브그룹 함수로 접습니다(변경 0119, 규칙 11.23). 소스에는 서브그룹이라는 이름이 없고 결과 비트는
+트리의 것과 같습니다. 런타임은 디바이스를 열 때 정답을 아는 값으로 확인하는 프로브를 실행하고, 프로브가 통과한
+경우에만 그 텍스트를 디스패치합니다. `device.info.subgroups`는 프로브가 본 것을, `device.statistics.variants`는 각
+함수의 마지막 호출이 실행한 텍스트를 보여 주며, `createDevice({ subgroups: 'off' })`는 모든 호출을 트리에
+둡니다. `f32` 합은 결과 비트가 순서에 달려 있으므로 두 텍스트 모두 트리를 유지합니다(규칙 7.2).
+
 ### 호출 체인을 디스패치 하나로
 
 같은 데이터에 커널 함수를 여러 번 부르는 호스트는 호출마다 디스패치 하나와 제출 하나를 씁니다.
 `typeshade/fuse`의 `fuse`는 본문이 하는 호출을 기록했다가 한꺼번에 실행합니다. 호출들은 제출
 하나로 실행되고, 각 호출이 바로 앞 호출이 같은 인덱스에 쓴 값을 읽으면 디스패치 하나로도
-실행됩니다. `device.fuse()`는 등록용 import가 필요 없고, 이름으로 가져오는 `fuse`도 계속 쓸 수 있습니다. Vite 플러그인과
+실행됩니다. `device.fuse()`는 등록용 import가 필요 없으며, 페이지가 플래너를 설치하는 `typeshade/fuse`를 import하기 전까지는 순서대로 실행합니다(변경 0196). 이름으로 가져오는 `fuse`도 계속 쓸 수 있습니다. Vite 플러그인과
 `hostFace()`는 조건을 만족하는 커널의 병합 사실(fusion facts)을 기본으로 기록합니다. `fuse: false`는 생성
 크기를 줄이기 위해 이를 생략하고, `fuse: true`는 기본값을 유지합니다. 이 사실이 있어도 일반 호출은 비공개
-입력 투영(private input projection)을 계속 사용할 수 있습니다. resident 호출과 병합된 호출은 전체
+입력 투영(private input projection)을 계속 사용할 수 있습니다. `Buffer`를 받는 호출과 병합된 호출은 전체
 레이아웃을 유지합니다. 다음 세 커널 함수는 디스패치 하나입니다.
 
 ```ts
@@ -315,11 +325,11 @@ export function relu(out: array<f32>, x: array<f32>): void {
 ```
 
 ```ts
-import { resident } from 'typeshade/runtime'
+import { array } from 'typeshade/runtime'
 import { fuse } from 'typeshade/fuse'
 import { add, mul, relu } from './ops.shade.ts'
 
-const out = resident(n, 'f32') // zeros, with no upload; a, b and c are resident arrays too
+const out = array(n, 'f32') // zeros, with no upload; a, b and c are Buffers too
 const report = await fuse((scope) => {
   const t = scope.scratch(n)
   const u = scope.scratch(n)
@@ -331,22 +341,22 @@ report.dispatches // 1
 const y = await out.read()
 ```
 
-디바이스 소유자의 `device.fuse()`는 등록용 import 없이 같은 호출 기록기를 사용한다(변경 0085).
+디바이스 소유자의 `device.fuse()`는 등록용 import 없이 같은 호출 기록기를 사용한다(변경 0085). 계획은 페이지가 `typeshade/fuse`를 import한 경우에만 하며, 그런 import가 없으면 순서대로 실행되고 보고서에 `inOrder: true`가 담깁니다(변경 0196).
 본문을 동기적으로 실행하고, 큐의 실행 순서를 예약한 뒤 로컬 실행기를 불러옵니다.
 배포할 때는 생성된 모든 청크를 포함해야 합니다. 이름으로 가져오는 `fuse`도 기본 소유자의 배열에 계속 사용할 수 있습니다.
 
-호출 체인의 병합에는 세 가지 작성 방식이 관련됩니다. 첫째, 함수마다 루프 하나를 사용하고 모든 배열은 같은 카운터로 인덱싱한다(`out[i] = a[i] + b[i]`). 바로 앞 호출이 같은 인덱스에 쓴 값을 읽는 호출은 병합됩니다. 둘째, 중간값은 호스트가 읽는 `resident` 대신 `scope.scratch(n)` 스크래치 배열에 둡니다. 병합 그룹은 이를 지역 변수로 유지하므로 위의 `t`와 `u`는 버퍼를 만들지 않고, 해당 `read()`는 오류입니다. 셋째, 합계가 필요하면 리덕션으로 체인을 끝냅니다. 스코프의 마지막 호출 `total(u)`는 앞선 호출을 자신의 루프에 포함하며, 리덕션 뒤의 호출은 그룹에 병합되지 않습니다.
+호출 체인의 병합에는 세 가지 작성 방식이 관련됩니다. 첫째, 함수마다 루프 하나를 사용하고 모든 배열은 같은 카운터로 인덱싱한다(`out[i] = a[i] + b[i]`). 바로 앞 호출이 같은 인덱스에 쓴 값을 읽는 호출은 병합됩니다. 둘째, 중간값은 호스트가 읽는 `Buffer` 대신 `scope.scratch(n)` 스크래치 배열에 둡니다. 병합 그룹은 이를 지역 변수로 유지하므로 위의 `t`와 `u`는 버퍼를 만들지 않고, 해당 `read()`는 오류입니다. 셋째, 합계가 필요하면 리덕션으로 체인을 끝냅니다. 스코프의 마지막 호출 `total(u)`는 앞선 호출을 자신의 루프에 포함하며, 리덕션 뒤의 호출은 그룹에 병합되지 않습니다.
 
 본문 안의 진입점 호출(컴퓨트 진입점)도 기록됩니다. 이 호출은 본문이 만든 순서대로 혼자 디스패치
 하나로 실행됩니다. 어떤 커널 호출도 이 호출에 합쳐지지 않고, 이 호출도 다른 그룹에 합쳐지지
-않습니다. 크기가 없는 스토리지 배열에는 `resident(...)` 값을 넘기며, 그 자리에 호스트 배열을 넘기면
+않습니다. 크기가 없는 스토리지 배열에는 `array(...)` 값을 넘기며, 그 자리에 호스트 배열을 넘기면
 `TypeError`입니다.
 
 호출이 바로 앞 호출과 떨어져 자기 디스패치로 실행되는 경우는 다음과 같습니다. 이웃을 읽는 경우
 (`t[i - 1]`, `t[i ^ 1]`), 다른 인덱스에 쓰는 경우(`out[2 * i]`), 앞 호출이 읽는 것을 쓰는 경우,
 반복 횟수가 다른 경우, 루프가 둘이거나 `continue`나 스캐터가 있는 경우입니다. 그룹이 장치가
 허용하는 것보다 많은 스토리지 버퍼를 바인딩하게 될 때, 모듈에 병합 사실이 없을 때(`fuse: false`이거나 이전 버전으로 생성한 코드)도
-떨어집니다. WebGL2와 CPU tier는 합치지 않습니다. 배열과 결과는 어느 쪽이든 같습니다. 합치기는
+떨어집니다. WebGL2와 CPU tier는 호출을 따로 실행합니다. 배열과 결과는 어느 쪽이든 같습니다. 합치기는
 디스패치만 바꾸고 다른 것은 바꾸지 않습니다.
 
 보고서는 어떤 호출이 합쳐졌고 나머지는 왜 합쳐지지 않았는지를 코드에 쓴 이름으로 알려 줍니다.
@@ -365,10 +375,32 @@ mul and blur run as two dispatches because blur reads `t[i - 1]` (line 9)
 
 `"use typeshade"` 파일은 다른 TypeScript 모듈처럼 다른 셰이더 파일이 내보낸 것을 가져옵니다.
 `import { fbm } from './noise.shade.ts'`처럼 씁니다. 컴파일하는 파일과, 그 파일이 직접 또는 다른
-파일을 거쳐 가져오는 셰이더 파일은 하나의 프로그램이고, 프로그램은 모듈 하나가 됩니다. 가져온
-파일에서 컴파일하는 파일이 닿는 헬퍼와 구조체, 상수, 바인딩은 함께 들어오지만, 가져온 파일의
-진입점은 들어오지 않습니다. 파일마다 스코프를 따로 가지므로 두 파일이 각자 비공개 `hash`를 둘 수
+파일을 거쳐 가져오는 셰이더 파일은 하나의 프로그램이고, 프로그램은 모듈 하나가 됩니다. 일반 import는 파일이 닿는 선언, 곧 헬퍼와 구조체, 상수, 바인딩을 가져옵니다.
+관련 없는 진입점은 들어오지 않습니다. 파일마다 스코프를 따로 가지므로 두 파일이 각자 비공개 `hash`를 둘 수
 있고, 모듈은 두 번째 것을 다른 이름으로 생성합니다.
+
+순수 별칭 파일은 셰이더 지시문과 값 export-star 하나만 담습니다.
+아래에서 `k.shade.ts`가 별칭이고 첫 번째 파일이 그 대상입니다.
+
+```ts
+// new/k.shade.ts
+"use typeshade";
+declare const unused: uniform<f32>;
+declare const gain: uniform<f32>;
+function privateHelper(x: f32): f32 { return x * 2.; }
+export function scale(x: f32): f32 { return x * gain; }
+
+// k.shade.ts
+"use typeshade";
+export * from "./new/k.shade.ts";
+```
+
+이 별칭을 컴파일하면 사용하지 않는 바인딩과 비공개 헬퍼를 포함해 끝 대상의 선언과 바인딩 슬롯이 보존됩니다.
+순수 별칭을 더 이으면 사슬이 됩니다. 이 예외는 요청한 루트에서만 시작하며, 일반 import는 선택적으로 가져옵니다.
+추가 문장, 이름 붙인 재내보내기나 타입만의 재내보내기, 여러 개의 star, import 속성이 있으면 순수 별칭이 아닙니다.
+비공개 선언은 비공개로 남고, 대상의 오류는 원래 파일과 구간을 유지합니다.
+별칭은 요청한 경로와 기본 fuse 식별자를 유지하므로, 생성한 산출물이 대상의 것과 바이트까지 같을 필요는 없습니다.
+전체 계약은 표면 참조 문서 §68에 있습니다(변경 0126).
 
 `compile()`은 소스가 가져오는 파일을 직접 넘겨준 `readDocument`로 읽습니다. 이 함수는 경로를 받아
 파일의 텍스트를 돌려주고, 그런 파일이 없으면 `undefined`를 반환합니다. Vite 플러그인과
@@ -414,9 +446,9 @@ const { wgsl, diagnostics } = compile(read('src/clouds.shade.ts')!, {
 이름, 기본 가져오기가 여기에 해당합니다. 가져오기의 모든 형태와 모듈이 생성하는 이름,
 거부하는 경우는 `docs/use-typeshade-surface.md` §68에 모두 있습니다.
 
-### 호출한 쪽의 변수를 바꾸는 함수
+### 함수가 쓰는 객체와 함수가 돌려주는 값
 
-일반 매개변수는 전달한 값의 복사본이므로 대입해도 호출한 쪽의 변수는 바뀌지 않습니다. 호출한 쪽의 변수를 변경하려면 매개변수의 타입을 GLSL 한정자와 같은 이름인 `inout<T>`로 적고 변수 자체를 넘깁니다. 함수 안에서는 원래 변수처럼 읽거나 대입하며, 메서드에서 `this`의 필드에 접근하듯 필드에도 접근합니다. 쓰기 전용 매개변수는 `out<T>`로 선언합니다. 이 매개변수는 초깃값이 없으므로 읽기 전에 반드시 대입해야 하며, 모든 실행 경로에서 대입해야 합니다. 이런 호출이 먼저 채우는 지역 변수는 `let s!: f32;`로 선언하며, 일반 `tsc --strict`도 이 선언을 받아들입니다. 이전 릴리스의 데코레이터를 붙인 매개변수 `@inout a: f32`와 `@out c: f32`는 마이그레이션 릴리스 다음 릴리스까지 계속 받아들입니다.
+객체는 구조체, 클래스의 인스턴스, 또는 배열이며 JavaScript 객체와 같은 동일성을 가집니다. 함수가 매개변수의 필드나 요소에 쓰면 호출한 쪽이 넘긴 객체가 바뀌고, 작성자는 어느 쪽에도 표시를 달지 않습니다. 숫자, `bool`, 벡터, 행렬은 JavaScript의 원시 값처럼 값이므로, 이를 바꾸는 함수는 값을 돌려주며, `[a, b] = f(a, b)`는 둘 이상에 대입합니다. `@inout`과 `@out`은 제거되었고(`TS8073`), `tshc migrate`가 객체 매개변수에서 이를 지웁니다.
 
 ```ts
 "use typeshade";
@@ -426,26 +458,24 @@ class Ray {
   dir: vec3;
 }
 
-function swap(@inout a: f32, @inout b: f32): void {
-  const t = a;
-  a = b;
-  b = t;
+function swap(a: f32, b: f32): [f32, f32] {
+  return [b, a];
 }
 
-function add(a: f32, b: f32, @out c: f32): void {
-  c = a + b;
+function add(a: f32, b: f32): f32 {
+  return a + b;
 }
 
-function advance(@inout r: Ray, t: f32): void {
+function advance(r: Ray, t: f32): void {
   r.origin = r.origin + r.dir * t;
 }
 
 export function demo(): f32 {
   let x: f32 = 1.;
   let y: f32 = 2.;
-  swap(x, y); // x is 2. and y is 1.
+  [x, y] = swap(x, y); // x is 2. and y is 1.
   let s: f32;
-  add(x, y, s); // s is 3.
+  s = add(x, y); // s is 3.
   let r = new Ray();
   r.dir = vec3(1., 0., 0.);
   advance(r, 3.); // r.origin.x is 3.
@@ -453,13 +483,4 @@ export function demo(): f32 {
 }
 ```
 
-WGSL은 포인터를 받아 `swap(&x, &y)`로 부르고 본문에서 `*a = *b`처럼 쓰며, GLSL ES 3.00은 `inout`
-매개변수를 받습니다. CPU 오라클은 값을 복사해 들여왔다가 함수가 끝나면 원래 자리에 다시 저장합니다.
-인자로는 `let`, 모듈 변수, `read_write` 스토리지 바인딩의 요소, 그리고 이들의 필드나 요소를 넘길 수
-있습니다. 값, 리터럴, 벡터의 성분을 넘기면 `TS8073`으로 거부됩니다. 함수가 값을 쓰는 변수 하나를
-호출 하나가 두 번 참조로 넘기는 `swap(x, x)`는 `TS8074`가 됩니다. 대입하기 전에 변수를 읽거나
-`out<T>` 매개변수를 쓰기 전에 읽으면 `TS8075`가 됩니다. 한정자는 파일이나 네임스페이스에 선언한
-함수에만 붙일 수 있고, 메서드와 진입점, 지역 함수는 값을 받습니다. 다만 한정자가 붙은 함수 안의
-지역 함수는 바깥의 다른 변수처럼 그 매개변수를 읽고 쓸 수 있습니다. `@in`은 없습니다. 한정자를 붙이지 않은
-매개변수가 곧 GLSL의 `in`입니다. 모든 규칙과 거부되는 경우는 `docs/use-typeshade-surface.md`
-§70에 있습니다.
+WGSL은 `advance`에서 포인터를 받아 `advance(&r, 3.0)`로 부르고 본문에서 `(*r).origin = …`처럼 쓰며, GLSL ES 3.00은 `inout` 매개변수를 받습니다. CPU 오라클은 객체를 복사해 들여왔다가 다시 저장합니다. 인자로는 `let`, 자신의 객체를 만든 `const`, 모듈 변수, `read_write` 스토리지 바인딩의 요소, 그리고 이들의 필드나 요소를 넘길 수 있습니다. 함수가 값을 쓰는 객체 하나를 호출 하나가 두 이름으로 넘기는 `swapFields(r, r)`는 `TS8074`가 됩니다. 대입하기 전에 변수를 읽으면 `TS8075`가 됩니다. 파일이나 네임스페이스에 선언한 함수는 호출한 쪽의 객체를 받습니다. 메서드와 진입점, 지역 함수는 지금은 값을 받으며, 이런 함수 안의 지역 함수는 바깥의 다른 변수처럼 그 매개변수를 읽고 쓸 수 있습니다. 모든 규칙과 거부되는 경우는 `docs/use-typeshade-surface.md` §70에 있습니다.
