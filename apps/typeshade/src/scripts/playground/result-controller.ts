@@ -46,7 +46,7 @@ interface ResultOptions {
    *  not for a module host.ts runs (docs/playground-one-runtime.md, phase 2). */
   siteDraws(): boolean;
   currentChoice(): EmitChoice;
-  waitFor(step: 'compiling' | 'drawing' | null): void;
+  waitFor(step: 'compiler' | 'compiling' | 'drawing' | null): void;
   showConsole: ReturnType<typeof createConsoleView>['showConsole'];
 }
 /** Owns canvas mounts and result revisions across GPU draws, CPU draws and dispatches. */

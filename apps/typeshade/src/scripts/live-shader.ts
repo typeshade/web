@@ -3,9 +3,8 @@
 //
 // What is in this module and what is not. The runtime (src/lib/shader-runtime.ts) and the
 // contract (src/lib/live-shader-contract.ts) are here, which is a few kilobytes. The compiler
-// is behind a dynamic import (./live-shader-compile.ts) that is awaited on the first edit and
-// shared by every instance on the page, so a reader who only watches a page never downloads
-// TypeScript.
+// is in a worker (./live-shader-compiler.ts) that opens on the first edit and is shared by
+// every instance on the page, so a reader who only watches a page never downloads it.
 
 import {
   mountShader,
@@ -23,8 +22,10 @@ import {
   type ControlProps,
   type LiveControl,
 } from '../lib/live-shader-contract.ts';
+import { COMPILER_MEGABYTES, compileInWorker, startLiveCompiler } from './live-shader-compiler.ts';
 import type { LiveEditor } from './live-shader-editor.ts';
 import type { PlotBounds, createPlotInteraction } from 'typeplot/interaction';
+import type { LiveCompileResult } from './live-shader-compile.ts';
 import type { LiveProject } from '../lib/live-shader-project.ts';
 import { playgroundLink } from './source-link.ts';
 
@@ -41,7 +42,10 @@ interface LivePayload extends LiveProject {
  *  itself stays on the page; this is what only the script can write. */
 interface LiveCopy {
   readonly editorAria: string;
+  /** The line while the compiler loads, with its `{total}` megabytes. */
   readonly loading: string;
+  /** What to do when the compiler did not start. */
+  readonly loadFailed: string;
   readonly keptFrame: string;
   readonly noFrame: string;
   readonly caption: StateStrings;
@@ -93,13 +97,6 @@ const TAP_SLOP = 4;
 const STILL_SECONDS = 3;
 const prefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** The compiler chunk, fetched once per page however many examples are on it. */
-let compilerChunk: Promise<typeof import('./live-shader-compile.ts')> | null = null;
-const loadCompiler = (): Promise<typeof import('./live-shader-compile.ts')> => {
-  compilerChunk ??= import('./live-shader-compile.ts');
-  return compilerChunk;
-};
 
 let toolsChunk: Promise<typeof import('./live-shader-tools.ts')> | null = null;
 const loadTools = () =>
@@ -563,17 +560,26 @@ function setUp(root: HTMLElement): void {
   async function recompile(): Promise<void> {
     if (!editor || composing) return;
     const mine = ++generation;
-    if (!handle.compilerLoaded) say('loading', [], copy.loading);
-    const { compileLive } = await loadCompiler();
+    if (!handle.compilerLoaded)
+      say('loading', [], copy.loading.replace('{total}', COMPILER_MEGABYTES));
+    let result: LiveCompileResult;
+    try {
+      result = await compileInWorker({
+        id: payload.id,
+        title: payload.data.title,
+        source: editor.value(),
+        props: payload.props,
+        project: { fileName: payload.fileName, files: payload.files },
+      });
+    } catch (error) {
+      // The reader gets the next step; the console keeps the cause.
+      console.error('[live] the compiler did not run:', error);
+      handle.compilerLoaded = false;
+      if (mine === generation) say('error', [{ text: copy.loadFailed }], copy.keptFrame);
+      return;
+    }
     handle.compilerLoaded = true;
     if (mine !== generation) return;
-    const result = compileLive(
-      payload.id,
-      payload.data.title,
-      editor.value(),
-      payload.props,
-      payload,
-    );
     handle.compiles++;
     const report: Message[] = result.diagnostics.map((d) => ({
       text: d.message,
@@ -658,6 +664,8 @@ function setUp(root: HTMLElement): void {
 
   function onEdit(): void {
     handle.edits++;
+    // The first keystroke, not the first compile: the download starts while the reader types.
+    startLiveCompiler();
     syncLink();
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
@@ -785,22 +793,9 @@ function setUp(root: HTMLElement): void {
     syncLink();
     void (async () => {
       generation++;
-      if (handle.compilerLoaded) {
-        const { compileLive } = await loadCompiler();
-        const result = compileLive(
-          payload.id,
-          payload.data.title,
-          payload.source,
-          payload.props,
-          payload,
-        );
-        if (result.data) {
-          await mounted?.swap(result.data);
-          showEmitted(result.data);
-        }
-      } else {
-        await mounted?.swap(payload.data);
-      }
+      // The program the build compiled, which is this source's.
+      await mounted?.swap(payload.data);
+      if (emittedData !== payload.data) showEmitted(payload.data);
       say('idle', []);
     })();
   });

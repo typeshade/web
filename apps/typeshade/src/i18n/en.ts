@@ -1044,6 +1044,11 @@ export const en = {
     unavailable: 'The editor did not load. Check the connection and reload the page.',
     starting: 'Starting the language service…',
     serviceFailed: 'The language service stopped. Reload the page.',
+    // The compiler's download in the status line, and what a reader does
+    // when it does not start.
+    downloading: 'Loading the compiler: {loaded} of {total} MB',
+    compilerFailed: 'The compiler did not start. Check your connection, then try again.',
+    tryAgain: 'Try again',
     sourceTypescript: 'TypeScript',
     sourceTypeshade: 'TypeShade',
     // The reflection pane: what reflect() recovers from the compiled module, and what each
@@ -1076,6 +1081,7 @@ export const en = {
     // Over the canvas until the program's first frame is up: what the page is doing meanwhile.
     wait: {
       loading: 'Loading the program…',
+      compiler: 'Loading the compiler…',
       compiling: 'Compiling…',
       drawing: 'Drawing the first frame…',
     },
@@ -1370,7 +1376,8 @@ export const en = {
     reset: 'Reset',
     playground: 'Open in the Playground',
     editorAria: 'Editable shader source',
-    loading: 'Loading the compiler',
+    loading: 'Loading the compiler ({total} MB)…',
+    loadFailed: 'The compiler did not start. Check your connection, then edit the code again.',
     keptFrame: 'The canvas holds the last frame that compiled.',
     noFrame: 'The canvas could not run this program, so it is holding the last frame that ran.',
     /** Named for the reserved fields this sample declares, so the note describes the file

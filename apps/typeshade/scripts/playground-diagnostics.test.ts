@@ -8,6 +8,7 @@ import {
 
 const entry = 'file:///main.shade.ts';
 const imported = 'file:///lib/helper.shade.ts';
+const build = { url: '/_astro/tsc.wasm.gz', bytes: 1 };
 
 test('imported compiler errors retain their URI and range, deduplicate, and recover', () => {
   const source =
@@ -87,10 +88,14 @@ test('an old worker failure reply cannot replace diagnostics for the current doc
   } as unknown as Worker;
   const failures: string[] = [];
   const client = createLanguageClient(
-    worker,
+    () => worker,
+    build,
     (version) => version === 2,
     (message) => failures.push(message),
+    () => {},
   );
+  client.start();
+  receive({ data: { kind: 'compiler', state: 'ready' } });
   const old = client.request('analysis', entry, 1, {});
   receive({ data: { id: 1, version: 1, ok: false, message: 'stale failure' } });
   expect(await old).toBeUndefined();
@@ -111,16 +116,83 @@ test('native worker failure releases every pending query and reports its cause',
   } as unknown as Worker;
   const failures: string[] = [];
   const client = createLanguageClient(
-    worker,
+    () => worker,
+    build,
     () => true,
     (message) => failures.push(message),
+    () => {},
   );
+  client.start();
+  listeners.get('message')!({ data: { kind: 'compiler', state: 'ready' } });
   const first = client.request('analysis', entry, 1, {});
   const second = client.request('analysis', imported, 1, {});
   listeners.get('error')!({ message: 'worker crashed' });
   expect(await Promise.all([first, second])).toEqual([undefined, undefined]);
   expect(failures).toEqual(['worker crashed']);
   expect(await client.request('analysis', entry, 2, {})).toBeUndefined();
+});
+
+test('the client opens no worker before start, then sends what waited, in order', async () => {
+  const opened: { sent: any[]; tell(data: any): void; terminated: boolean }[] = [];
+  const open = (): Worker => {
+    const listeners = new Map<string, (event: any) => void>();
+    const fake = {
+      sent: [] as any[],
+      terminated: false,
+      tell: (data: any) => listeners.get('message')!({ data }),
+    };
+    opened.push(fake);
+    return {
+      addEventListener: (name: string, listener: (event: any) => void) =>
+        listeners.set(name, listener),
+      postMessage: (message: any) => fake.sent.push(message),
+      terminate: () => {
+        fake.terminated = true;
+      },
+    } as unknown as Worker;
+  };
+  const states: string[] = [];
+  const stopped: string[] = [];
+  let version = 1;
+  const client = createLanguageClient(
+    open,
+    build,
+    (asked) => asked === version,
+    (message) => stopped.push(message),
+    (state) => states.push(state.state),
+  );
+  client.files({ [imported]: 'a' });
+  client.update(entry, 'b', 1);
+  const old = client.request('analysis', entry, 1, {});
+  expect(opened.length).toBe(0);
+
+  client.start();
+  client.start();
+  expect(opened.length).toBe(1);
+  expect(opened[0]!.sent).toEqual([{ kind: 'compiler-start', build }]);
+
+  // A start that fails keeps what waited for the next worker.
+  opened[0]!.tell({ kind: 'compiler', state: 'failed', reason: 'offline' });
+  expect(opened[0]!.terminated).toBe(true);
+  client.start();
+  expect(opened.length).toBe(2);
+  version = 2;
+  client.update(entry, 'c', 2);
+  const current = client.request('analysis', entry, 2, {});
+  opened[1]!.tell({ kind: 'compiler', state: 'ready' });
+  expect(states).toEqual(['failed', 'ready']);
+  // The analysis of version 1 is dropped: nobody waits for it.
+  expect(await old).toBeUndefined();
+  expect(opened[1]!.sent.map((message) => message.version ?? message.kind)).toEqual([
+    'compiler-start',
+    'files',
+    1,
+    2,
+    2,
+  ]);
+  opened[1]!.tell({ id: 2, version: 2, ok: true, result: { diagnostics: [] } });
+  expect((await current) as unknown).toEqual({ diagnostics: [] });
+  expect(stopped).toEqual([]);
 });
 
 test('worker analysis surfaces imported errors and recovers after a dependency repair', async () => {
