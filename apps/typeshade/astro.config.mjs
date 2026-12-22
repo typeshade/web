@@ -191,16 +191,11 @@ export default defineConfig({
   // A worker script is one IIFE file. The Playground's host frame loads the runtime as such a
   // script (src/scripts/playground-host-run.ts), and the runtime loads its WebGL2 half with a
   // dynamic import, inlined here, since the frame cannot load a chunk split off the script.
-  // One TypeScript in the language worker: the compiler's and the one host.ts is checked with
-  // (src/scripts/playground-host-service.ts). A checkout with the compiler's own dependencies
-  // installed would otherwise bundle a second copy from vendor/shader-dsl/node_modules; CI
-  // installs none there, so this is the copy CI builds with.
   vite: {
     // The ocean demo (src/ocean-demo) imports `*.shade.ts` modules; the compiler's own plugin
     // turns each into its WGSL and layout at build time, so the page ships no compiler.
     plugins: [tailwindcss(), shadePlugin, playgroundHostTypes(root), oceanPublicPacer(root)],
     resolve: {
-      dedupe: ['typescript'],
       alias: [
         {
           find: /^typeshade\/runtime\/internal$/,
