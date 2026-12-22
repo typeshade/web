@@ -4,8 +4,8 @@
 // exists to do:
 //
 //   1. the canvas mounts on a backend, or the fallback note and the build-time still show
-//   2. the compiler is not in the page's initial JavaScript: every script the page fetches
-//      before the first edit is small, and the megabyte arrives on the first keystroke
+//   2. the compiler is not in the page: every script the page fetches before the first edit is
+//      small and no wasm build is among the requests, and the first keystroke fetches both once
 //   3. an edit recompiles: a broken edit draws diagnostics and keeps the last frame, and a
 //      good edit puts a new program on the canvas
 //   4. moving a control reaches the shader: with the clock pinned, the packed uniform bytes
@@ -72,6 +72,11 @@ async function checkRoute(browser, origin, { route, id, backend: expected }) {
    *  content-length, so the size is the body the browser actually received. */
   const scripts = [];
   const weighed = [];
+  /** Every request for the compiler's wasm build, the worker's own among them. */
+  const builds = [];
+  page.on('request', (request) => {
+    if (request.url().includes('.wasm')) builds.push(request.url().replace(origin, ''));
+  });
   page.on('pageerror', (error) => pageErrors.push(error.message));
   page.on('response', (response) => {
     const url = response.url();
@@ -232,6 +237,8 @@ async function checkRoute(browser, origin, { route, id, backend: expected }) {
         `the page fetched the compiler before any edit:\n    ${before.map((s) => `${s.url} (${s.length} bytes)`).join('\n    ')}`,
       );
     }
+    if (builds.length > 0)
+      problems.push(`the page fetched a wasm build before any edit: ${builds.join(', ')}`);
     const initial = scripts.reduce((sum, s) => sum + s.length, 0);
     const initialCount = scripts.length;
     if (initial > INITIAL_BUDGET) {
@@ -263,6 +270,11 @@ async function checkRoute(browser, origin, { route, id, backend: expected }) {
       `[data-live-id="${id}"]`,
     );
     if (messages.length === 0) problems.push('a broken edit drew no diagnostic');
+    const compiles = await page.evaluate(
+      (at) => document.querySelector(at)?.__liveShader?.compiles ?? 0,
+      `[data-live-id="${id}"]`,
+    );
+    if (compiles === 0) problems.push(`the compiler did not run: ${messages.join('; ')}`);
     if (mounted) {
       const stillDrawing = await canvas.getAttribute('data-backend');
       if (stillDrawing !== backend)
@@ -272,6 +284,8 @@ async function checkRoute(browser, origin, { route, id, backend: expected }) {
     // The compiler arrived, once, on that edit.
     const loaded = (await fetched()).filter((s) => s.length >= SMALL_SCRIPT);
     if (loaded.length === 0) problems.push('the edit did not fetch the compiler');
+    if (builds.length !== 1)
+      problems.push(`the edit fetched ${builds.length} wasm builds, and needs one`);
 
     // A good edit: back to a clean state, with a program of its own on the canvas.
     await page.evaluate(
@@ -359,7 +373,7 @@ async function checkRoute(browser, origin, { route, id, backend: expected }) {
       .reduce((sum, s) => sum + s.length, 0);
     console.log(`  backend: ${backend}`);
     console.log(`  initial JavaScript: ${initial} bytes over ${initialCount} script(s)`);
-    console.log(`  compiler chunk on first edit: ${compiler} bytes`);
+    console.log(`  compiler script on first edit: ${compiler} bytes`);
     if (mounted) console.log(`  frame: ${framePixels} bytes of PNG per canvas screenshot`);
   } catch (error) {
     // A step that timed out says so as this route's problem, with anything the page threw,

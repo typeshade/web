@@ -45,9 +45,9 @@ export async function checkRegressions(page, url) {
   writeFileSync('shots/benchmarks/unified-quick.json', JSON.stringify(quick, null, 2));
   assert.equal(quick.status, 'complete', JSON.stringify(quick.results.at(-1)));
   assert.equal(quick.results.length, 68);
-  // A row of a case that a build's compiler refused says so and measures nothing. At this pin
-  // both builds (68b57a03 and 42550b11) compile every case, so no row is refused. Name the
-  // cases here when a baseline refuses some again.
+  // A row of a case that a build's compiler refused says so and measures nothing. Both
+  // builds of the current catalog compile every case, so no row is refused. Name the cases here
+  // when a baseline refuses some again.
   const refusedIds = [];
   const refusedRow = (r) => r.build === 'baseline' && refusedIds.includes(r.id);
   assert.equal(quick.results.filter(refusedRow).length, refusedIds.length);

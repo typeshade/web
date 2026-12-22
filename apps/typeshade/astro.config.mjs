@@ -20,6 +20,7 @@ import { retiredReferenceRedirects } from './src/lib/retired-reference-pages.mjs
 import { verifyKoreanFonts } from './scripts/fonts.mjs';
 import { typeshade } from './vendor/shader-dsl/src/vite.ts';
 import { playgroundHostTypes } from './scripts/playground-host-types.mjs';
+import { compilerOnNode } from './scripts/compiler-on-node.mjs';
 import { compilerWasm } from './scripts/compiler-wasm.mjs';
 import { oceanPublicPacer } from './scripts/ocean-pacer-plugin.mjs';
 
@@ -199,6 +200,7 @@ export default defineConfig({
       tailwindcss(),
       shadePlugin,
       playgroundHostTypes(root),
+      compilerOnNode(),
       compilerWasm(root),
       oceanPublicPacer(root),
     ],
