@@ -134,17 +134,25 @@ export function inputProbe(id,xs,out) {
   return {validationMs,packingMs:performance.now()-start,inputBytes:input.byteLength};
 }
 `;
-  const entry = path.join(root, 'benchmark.ts');
-  writeFileSync(
-    entry,
-    `${face.code}\n${probe}\nimport './src/fuse.ts';\nimport {createDevice,createRuntime,configure} from './src/runtime.ts';
+  // How a build opens the page's device depends on what its runtime exports. Compiler change
+  // 0174 removed createRuntime(): a later build hands the device to createDevice() and keeps it
+  // in use, so kernel calls run on it.
+  const open = /\bcreateRuntime\b/.test(readFileSync(path.join(root, 'src/runtime.ts'), 'utf8'))
+    ? `import {createDevice,createRuntime,configure} from './src/runtime.ts';
 export async function open(device) {
   const rt = await createRuntime({device});
   configure({runtime:rt, prefer:['webgpu']});
   const owner = await createDevice({runtime:rt});
   return {owner, close: async () => {await owner.dispose(); rt.destroy();}};
-}\n`,
-  );
+}\n`
+    : `import {createDevice} from './src/runtime.ts';
+export async function open(device) {
+  const owner = await createDevice({device});
+  const use = owner.use();
+  return {owner, close: async () => {use.dispose(); await owner.dispose();}};
+}\n`;
+  const entry = path.join(root, 'benchmark.ts');
+  writeFileSync(entry, `${face.code}\n${probe}\nimport './src/fuse.ts';\n${open}`);
   const result = await Bun.build({
     entrypoints: [entry],
     target: 'browser',

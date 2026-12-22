@@ -81,7 +81,7 @@ export async function createWebGpuPass(
     targets: [format],
     constants: data.constants,
   };
-  const { runtime, pipeline } = await renderProgram(
+  const { owner, pipeline } = await renderProgram(
     device,
     data.manifest,
     renderState.vertex,
@@ -105,13 +105,13 @@ export async function createWebGpuPass(
     }
   } catch (error) {
     for (const o of owned) o.destroy();
-    runtime.destroy();
+    void owner.dispose();
     throw error;
   }
   const ctx = io.target ? null : canvas.getContext('webgpu');
   if (!io.target && !ctx) {
     for (const o of owned) o.destroy();
-    runtime.destroy();
+    void owner.dispose();
     throw new Error('no WebGPU canvas context');
   }
   ctx?.configure({ device, format, alphaMode: 'premultiplied' });
@@ -140,7 +140,7 @@ export async function createWebGpuPass(
     lastFrameMs: () => frameMs,
     draw() {
       if (disposed) return;
-      const frame = runtime.frame();
+      const frame = owner.frame();
       frame.pass({ color: [targetView()] }, (pass) =>
         pass.draw(pipeline, bindingsNow(data.manifest), geometry),
       );
@@ -178,7 +178,7 @@ export async function createWebGpuPass(
     dispose(release) {
       disposed = true;
       for (const o of owned) o.destroy();
-      runtime.destroy();
+      void owner.dispose();
       if (release) ctx?.unconfigure();
     },
     onLost(handler) {
