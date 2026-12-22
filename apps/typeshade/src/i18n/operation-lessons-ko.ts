@@ -258,7 +258,7 @@ export const operationLessons = {
     use: '64비트 최댓값을 유지할 때 사용합니다. 예를 들어 가장 큰 깊이를 상위 워드에, 그 삼각형의 식별자를 하위 워드에 둡니다.',
     try: '입력값과 저장값을 비교해 보십시오. 상위 워드가 결과를 정하고, 상위 워드가 같을 때만 하위 워드가 결과를 정합니다.',
     caution:
-      '위치는 `read_write` 스토리지 바인딩에 있어야 하며, `atomicStoreMax`와 `atomicStoreMin`만 이 타입을 받습니다. `atomic-vec2u-min-max` 기능이 있는 WebGPU 디바이스는 호출을 그대로 실행합니다. 이 기능이 없으면 런타임이 요청을 기록한 다음 두 번째 패스에서 처리합니다. 이때 프래그먼트 진입점에서는 호출을 사용할 수 없습니다.',
+      '위치는 `read_write` 스토리지 바인딩 안의 `atomic<vec2u>`여야 하며, `atomicStoreMax`와 `atomicStoreMin`만 이 타입을 받습니다. `atomic-vec2u-min-max` 기능이 있는 WebGPU 디바이스는 호출을 그대로 실행합니다. 이 기능이 없으면 런타임이 요청을 기록한 다음 두 번째 패스에서 처리합니다. 이때 프래그먼트 진입점에서는 호출을 사용할 수 없습니다.',
   },
   atomicStoreMin: {
     meaning:
@@ -266,7 +266,7 @@ export const operationLessons = {
     use: '64비트 최솟값을 유지할 때 사용합니다. 예를 들어 가장 짧은 거리를 상위 워드에, 그 요소의 식별자를 하위 워드에 둡니다.',
     try: '입력값과 저장값을 비교해 보십시오. 상위 워드가 결과를 정하고, 상위 워드가 같을 때만 하위 워드가 결과를 정합니다.',
     caution:
-      '위치는 `read_write` 스토리지 바인딩에 있어야 하며, `atomicStoreMax`와 `atomicStoreMin`만 이 타입을 받습니다. `atomic-vec2u-min-max` 기능이 있는 WebGPU 디바이스는 호출을 그대로 실행합니다. 이 기능이 없으면 런타임이 요청을 기록한 다음 두 번째 패스에서 처리합니다. 이때 프래그먼트 진입점에서는 호출을 사용할 수 없습니다.',
+      '위치는 `read_write` 스토리지 바인딩 안의 `atomic<vec2u>`여야 하며, `atomicStoreMax`와 `atomicStoreMin`만 이 타입을 받습니다. `atomic-vec2u-min-max` 기능이 있는 WebGPU 디바이스는 호출을 그대로 실행합니다. 이 기능이 없으면 런타임이 요청을 기록한 다음 두 번째 패스에서 처리합니다. 이때 프래그먼트 진입점에서는 호출을 사용할 수 없습니다.',
   },
   atomicStore: {
     meaning: '공유 정수 하나를 나눌 수 없는 연산으로 기록합니다. 반환값은 없습니다.',
