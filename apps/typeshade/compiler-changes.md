@@ -653,3 +653,7 @@ id first, then the pull request that did the work.
   concept page's Device copy and the Korean guide, the API pages of the removed names, and the
   site's own runtime code (`compute-runner.ts`, `render-runtime.ts`, the regression catalog),
   handled in this pin pull request.
+- 0194: `atomic<vec2u>` with `atomicStoreMax` and `atomicStoreMin`: the lessons and the worked
+  cases of the two functions in both locales, the `TS8050` line on the directive that the type turns
+  on by itself, and the Playground's buffer editor, which reads and writes such an element as two
+  words, handled in this pin pull request.

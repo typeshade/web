@@ -262,6 +262,22 @@ export const operationLessons = {
     caution:
       'The model uses an unsigned integer and one serialized operation. Real invocation order is unspecified. Atomicity does not synchronize unrelated memory; these calls require WebGPU in this compiler.',
   },
+  atomicStoreMax: {
+    meaning:
+      'Compares a 64-bit value with the one in an `atomic<vec2u>` and stores the larger of the two atomically. The `x` component holds the low word and `y` the high word. It returns no value.',
+    use: 'Use it to keep a 64-bit maximum, such as the largest depth in the high word and the identifier of its triangle in the low word.',
+    try: 'Compare the operand with the stored value. The high word decides, and the low word decides only when the high words are equal.',
+    caution:
+      'The location is in a `read_write` storage binding, and only `atomicStoreMax` and `atomicStoreMin` take it. A WebGPU device with the `atomic-vec2u-min-max` feature runs the call directly. Without the feature, the runtime records each request and resolves them in a second pass. A fragment entry does not support the call without the feature.',
+  },
+  atomicStoreMin: {
+    meaning:
+      'Compares a 64-bit value with the one in an `atomic<vec2u>` and stores the smaller of the two atomically. The `x` component holds the low word and `y` the high word. It returns no value.',
+    use: 'Use it to keep a 64-bit minimum, such as the shortest distance in the high word and the identifier of its element in the low word.',
+    try: 'Compare the operand with the stored value. The high word decides, and the low word decides only when the high words are equal.',
+    caution:
+      'The location is in a `read_write` storage binding, and only `atomicStoreMax` and `atomicStoreMin` take it. A WebGPU device with the `atomic-vec2u-min-max` feature runs the call directly. Without the feature, the runtime records each request and resolves them in a second pass. A fragment entry does not support the call without the feature.',
+  },
   atomicStore: {
     meaning:
       'An atomic store writes one shared integer as an indivisible operation. It returns no value.',
