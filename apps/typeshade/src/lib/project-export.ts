@@ -173,6 +173,7 @@ function indexHtml(name: string, page: Page): string {
         display: block;
         width: 100%;
         height: 100%;
+        object-fit: contain;
       }
       main {
         padding: 16px;
