@@ -93,7 +93,9 @@ pin is a step with checks, not a memory:
   uploads it. The checks that open `dist/` in Chromium run in jobs of their own that start from
   that artifact: `typeshade-site-browser` (`test:ui`, `check:null-values`, `check:live`),
   `typeshade-playground` (3 parts, held to the floors by `typeshade-playground-floors`) and
-  `typeshade-function-demos` (4 parts). `TypeShade browser gate` waits on all of them and on
+  `typeshade-function-demos` (4 parts) and `typeshade-projects` (every picker example
+  downloaded, built and run as a project, `scripts/check-projects.mjs`). `TypeShade browser
+  gate` waits on all of them and on
   `typeshade-browser`, so a failure in any turns it red.
   `apps/typeshade/.github/workflows/` is a retained reference and no workflow there runs; the
   root test `scripts/ci-wiring.test.mjs` fails when a check is wired only there.

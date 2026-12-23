@@ -5,10 +5,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { projectFiles, type ProjectFill } from '../src/lib/project-export.ts';
 
-const INIT = readFileSync(
-  new URL('../vendor/shader-dsl/src/cli/init.ts', import.meta.url),
-  'utf8',
-);
+const INIT = readFileSync(new URL('../vendor/shader-dsl/src/cli/init.ts', import.meta.url), 'utf8');
 const SYNC = /const SYNC = '([^']+)'/.exec(INIT)![1]!;
 const CHECK = /const CHECK = '([^']+)'/.exec(INIT)![1]!;
 

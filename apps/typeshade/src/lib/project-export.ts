@@ -18,13 +18,7 @@
 // The configuration is what `tshc init` writes for a Vite project (the compiler's
 // src/cli/init.ts), so `tshc init` in the project changes nothing (scripts/check-projects.mjs).
 // This file imports nothing of the page and touches no DOM.
-import {
-  data,
-  json,
-  type HostArgument,
-  type HostCall,
-  type ProjectFill,
-} from './project-model.ts';
+import { data, json, type HostArgument, type HostCall, type ProjectFill } from './project-model.ts';
 import { computeMainTs, runtimeMainTs } from './project-runtime-main.ts';
 
 export type * from './project-model.ts';
@@ -91,7 +85,6 @@ export function projectFiles(fill: ProjectFill): Record<string, string | Uint8Ar
   for (const [path, bytes] of Object.entries(fill.images ?? {})) files[`public/${path}`] = bytes;
   return files;
 }
-
 
 function packageJson(name: string, compiler: string): string {
   return json({
@@ -229,7 +222,7 @@ npm run build      # checks it again and writes the site to dist/
 \`\`\`
 
 - \`src/${fill.main}\` is the shader. Every other \`.shade.ts\` file under \`src/\` is one it imports or a
-  pass the program draws first.${fill.host !== undefined ? '\n- `src/host.ts` is the host file from the Playground\'s host.ts tab.' : ''}
+  pass the program draws first.${fill.host !== undefined ? "\n- `src/host.ts` is the host file from the Playground's host.ts tab." : ''}
 - \`src/main.ts\` ${summary}. Change the values there.
 - \`typeshade.json\` names the main file and the passes, for the TypeShade extension and for opening the
   program in the Playground again.

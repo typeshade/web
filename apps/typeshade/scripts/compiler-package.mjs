@@ -40,11 +40,17 @@ const run = (command, args) =>
 /** Packs the pin as the compiler's publish workflow does, and leaves its tracked files as they
  *  were: `publish-manifest.ts --write` rewrites package.json for the tarball. */
 function pack(into) {
-  const before = execFileSync('git', ['-C', VENDOR, 'status', '--porcelain', '--untracked-files=no'], {
-    encoding: 'utf8',
-  });
+  const before = execFileSync(
+    'git',
+    ['-C', VENDOR, 'status', '--porcelain', '--untracked-files=no'],
+    {
+      encoding: 'utf8',
+    },
+  );
   if (before.trim() !== '')
-    throw new Error(`compiler-package: vendor/shader-dsl has changes; pack a clean pin:\n${before}`);
+    throw new Error(
+      `compiler-package: vendor/shader-dsl has changes; pack a clean pin:\n${before}`,
+    );
   try {
     run('bun', ['install', '--frozen-lockfile']);
     run('bun', ['run', 'build']);

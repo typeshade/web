@@ -87,7 +87,11 @@ function argumentOf(value: unknown, canvas: object): HostArgument | undefined {
       ? items
       : undefined;
   }
-  if (typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype) {
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.getPrototypeOf(value) === Object.prototype
+  ) {
     const fields: Record<string, DataValue> = {};
     for (const [k, v] of Object.entries(value)) {
       const item = argumentOf(v, canvas);

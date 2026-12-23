@@ -107,8 +107,7 @@ export type HostArgument = DataValue | string | { readonly canvas: true };
  *  `animate(canvas)` when host.ts exports one, else `run` with the arguments the compiler's
  *  `RUN_CALLS` records for the example, or with the canvas when `run` takes a parameter. */
 export type HostCall =
-  | { readonly call: 'animate' }
-  | { readonly call: 'run'; readonly args: readonly HostArgument[] };
+  { readonly call: 'animate' } | { readonly call: 'run'; readonly args: readonly HostArgument[] };
 
 /** What a project is made from. */
 export interface ProjectFill {
@@ -143,7 +142,9 @@ export interface ProjectFill {
  *  which `String` already gives. */
 export const num = (n: number): string => (Object.is(n, -0) ? '0' : String(n));
 
-export const isLive = (v: FillValue): v is { readonly live: LiveValue; readonly components?: number } =>
+export const isLive = (
+  v: FillValue,
+): v is { readonly live: LiveValue; readonly components?: number } =>
   typeof v === 'object' && v !== null && !Array.isArray(v) && 'live' in v;
 
 /** An identifier for a property key, quoted where it is not one. */

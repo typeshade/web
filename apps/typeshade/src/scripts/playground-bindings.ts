@@ -1054,7 +1054,9 @@ export class BindingsModel {
       // buffer, which holds scalars only (the compiler's change 0138, Amendment A11, Q4).
       const writes = written.includes(b.binding.name);
       if (writes && !(typed && Array.isArray(value)))
-        return { why: `${b.binding.name}: a storage array of structs or vectors a dispatch writes` };
+        return {
+          why: `${b.binding.name}: a storage array of structs or vectors a dispatch writes`,
+        };
       values[b.binding.name] =
         typed && Array.isArray(value)
           ? { $typed: typed, values: value as number[] }
