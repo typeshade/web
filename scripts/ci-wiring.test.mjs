@@ -62,6 +62,7 @@ const REQUIRED_IN_GATED_JOB = {
   "typeshade-playground": "scripts/check-playground.mjs",
   "typeshade-function-demos": "scripts/check-function-demos.mjs",
   "typeshade-playground-floors": "check-playground.mjs --merge",
+  "typeshade-projects": "scripts/check-projects.mjs",
 };
 
 /** Checks the legacy apps/*\/.github workflows ran that no root workflow runs yet. Each entry is
@@ -163,6 +164,11 @@ test("the sharded jobs run every part, and the Playground parts are merged again
   );
   assert.ok(
     jobText(ci, "typeshade-playground-floors").includes("playground-report-*"),
+  );
+  const projects = jobText(ci, "typeshade-projects");
+  assert.ok(
+    projects.includes("shard: [1, 2, 3, 4]") &&
+      projects.includes("PROJECTS_SHARD: ${{ matrix.shard }}/4"),
   );
 });
 

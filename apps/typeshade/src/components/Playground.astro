@@ -13,6 +13,7 @@ import type { Locale } from '../i18n/index.ts';
 import { createPlaygroundModel } from '../lib/playground-model';
 import { exampleSourceHref } from '../lib/example-pages.ts';
 import { NO_STILL_REASONS } from '../../scripts/artifacts.mjs';
+import { compilerPackage } from '../../scripts/compiler-package.mjs';
 interface Props {
   locale: Locale;
   /** The example to open, for a page that already names one. The picker goes with it and
@@ -38,6 +39,7 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
   data-library={JSON.stringify(library)}
   data-default-example={opening}
   data-copy={JSON.stringify(runtimeCopy)}
+  data-compiler-package={compilerPackage().path}
   data-blank={seeded ? undefined : blank}
   data-view={seeded ? 'editor' : undefined}
 >
