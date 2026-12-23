@@ -24,6 +24,7 @@ export const typeshadeTheme = defineTheme({
   },
   tokens: {
     '--color-accent': ['#0958d9', '#1668dc'],
+    '--color-on-accent': ['#ffffff', '#ffffff'],
     '--color-text-accent': ['#0958d9', '#4d94f0'],
     '--color-icon-accent': ['#0958d9', '#4d94f0'],
     '--color-background-surface': ['#ffffff', '#141414'],
