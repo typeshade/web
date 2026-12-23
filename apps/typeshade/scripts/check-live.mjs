@@ -39,8 +39,10 @@ const ROUTES = [
 /** A script larger than this is the compiler; nothing else the site ships comes close. */
 const SMALL_SCRIPT = 200_000;
 /** What a page carrying a live example may fetch before the first edit, in total, so a
- *  compiler split into several smaller chunks cannot slip past the rule above. */
-const INITIAL_BUDGET = 120_000;
+ *  compiler split into several smaller chunks cannot slip past the rule above. The owner raised
+ *  it from 120,000 with the compiler pin 0c58a366b, where `createDevice()` is 156,076 bytes of
+ *  the page's 190,635 (typeshade/typeshade#2877). */
+const INITIAL_BUDGET = 200_000;
 const TIMEOUT = Number(process.env.LIVE_TIMEOUT ?? 30_000);
 const GPU_OPTIONAL = process.env.LIVE_GPU_OPTIONAL === '1';
 /** The clock the frames are compared at. Pinning it makes two frames of one program equal. */
