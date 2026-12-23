@@ -672,4 +672,4 @@ id first, then the pull request that did the work.
   handled in #96.
 - 0201: F12 on a built-in name opens the declaration file read-only in the Playground, and the
   reference reads the declarations' TSDoc: parameter and return descriptions, the specification's
-  remarks with the W3C notice, examples and see-also links, handled in #PR.
+  remarks with the W3C notice, examples and see-also links, handled in #102.
