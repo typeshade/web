@@ -92,7 +92,7 @@ pin is a step with checks, not a memory:
   runs them in the required job `site` (`site (typeshade)`): it builds and reads `dist/`, then
   uploads it. The checks that open `dist/` in Chromium run in jobs of their own that start from
   that artifact: `typeshade-site-browser` (`test:ui`, `check:null-values`, `check:live`),
-  `typeshade-playground` (3 parts, held to the floors by `typeshade-playground-floors`) and
+  `typeshade-playground` (3 parts, held to the floors by `typeshade-playground-floors`),
   `typeshade-function-demos` (4 parts) and `typeshade-projects` (every picker example
   downloaded, built and run as a project, `scripts/check-projects.mjs`). `TypeShade browser
   gate` waits on all of them and on
