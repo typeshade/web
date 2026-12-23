@@ -10,10 +10,16 @@ import { editorialSourceText } from './editorial-source.ts';
 export const GUIDE_FILE = 'vendor/shader-dsl/AUTHORING.md';
 
 const guideSource = editorialSourceText(
-  readFileSync(path.resolve(process.cwd(), GUIDE_FILE), 'utf8'),
-  '`worst` names the parameter, the point and the components where the two part.',
-  '`worst` names the parameter, the point and the components where the results differ.',
-  'AUTHORING.md gradCheck description',
+  editorialSourceText(
+    readFileSync(path.resolve(process.cwd(), GUIDE_FILE), 'utf8'),
+    '`worst` names the parameter, the point and the components where the two part.',
+    '`worst` names the parameter, the point and the components where the results differ.',
+    'AUTHORING.md gradCheck description',
+  ),
+  // A plain TypeScript file without the directive gives a shader its constants (change 0208).
+  'a file that does not begin\nwith the directive, a package',
+  'a file that does not begin\nwith the directive and has no constant of that name, a package',
+  'AUTHORING.md TS8072 description',
 );
 export const guideSections: readonly AuthoringSection[] = authoringSections(guideSource);
 

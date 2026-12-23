@@ -1,8 +1,8 @@
 ---
 id: your-first-shader
-source: f667cb55828e048ede25cc83e9d9142a5e7d9cb490188073680f5f0c619d531d
+source: cabe9d9178af8eb57bb221038038342f96e24605ee70145382ea376f86f0b527
 sourceLine: 161
-rules: 1.4 AyrFRt9RzpqisjmBeAhKhYBPY_8uzSPYr2SvQfsZH8k=, 1.8 Io5BUz5JgslI6pGDH427OFze9eXMfIdXYwpZ2InmNCQ=, 6.6 bo9jHVObZ2uyOmPn03J_zPUaIKhDExT2iqMsmmPeF2A=, 6.7 92tSuX3YpI-zlmRZZYLzMKJRTgTSE4dx1xo5hUO7RLo=, 6.8 ltbMVFW8zwHQK6afDC3OtvoG6rzrjNnFScIoDGRV7Pc=, 8.1 _YerayoKZnEJIOlQT16FvZEaELTQt3wZukXtaqo0I9I=, 8.5 Kq2hCdlup1NA0l4vhuwirKDHJRnVjrkr0ZK9UUZFYbQ=, 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 8.25 iPjqyVvlSRQuGe1c8oqFArArof6J2SIprv3EVR84r0Q=
+rules: 1.4 AyrFRt9RzpqisjmBeAhKhYBPY_8uzSPYr2SvQfsZH8k=, 1.8 Io5BUz5JgslI6pGDH427OFze9eXMfIdXYwpZ2InmNCQ=, 6.6 ZQIGxCMLCPML6lowOGlJIMR7P0wmicLuGCFgS3LFSnQ=, 6.7 7fQUyYSJmunEfXykf6lu8pZWsJk0bO1ouuIjljBgVZE=, 6.8 ltbMVFW8zwHQK6afDC3OtvoG6rzrjNnFScIoDGRV7Pc=, 8.1 _YerayoKZnEJIOlQT16FvZEaELTQt3wZukXtaqo0I9I=, 8.5 Kq2hCdlup1NA0l4vhuwirKDHJRnVjrkr0ZK9UUZFYbQ=, 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 8.25 6WYVyDJAEvRH8XnBpn4QHVDp6rRw4tqZuP-W5SzVquM=
 ---
 
 이 예제는 TypeScript로 작성한 진입점 두 개로 화면을 색상 그라데이션으로 채웁니다. 같은 모듈을 WebGPU용 WGSL과 WebGL2용 GLSL ES 3.00으로 생성하고, 각 호출이 반환하는 문자열을 설명합니다.
@@ -21,7 +21,7 @@ rules: 1.4 AyrFRt9RzpqisjmBeAhKhYBPY_8uzSPYr2SvQfsZH8k=, 1.8 Io5BUz5JgslI6pGDH42
 예제는 앞의 두 종류를 사용합니다. 최상위 함수 선언 앞에 스테이지 속성 `@vertex`, `@fragment`, `@compute([64])`
 중 하나를 쓰면 진입점이 됩니다: `@vertex export function vs(…) { … }`. 나머지 함수는 일반 헬퍼입니다. 변경
 0111의 스테이지 호출 `export const vs = vertex(function vs(…) { … });`는 거부됩니다(`TS8028`, 변경 0130,
-0140). `tshc migrate`가 이를 속성으로 바꿔 씁니다.
+0140). `typeshade migrate`가 이를 속성으로 바꿔 씁니다.
 
 버텍스 스테이지는 버텍스마다 한 번 실행됩니다. 클립 공간 위치와 프래그먼트 스테이지에 필요한 값을 IO 구조체에
 담아 전달합니다. IO 구조체는 인터페이스(또는 클래스나 `type`)입니다. `builtin<"position">`은 하드웨어가 직접

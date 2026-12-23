@@ -1,8 +1,8 @@
 ---
 id: functions-and-entry-points
-source: 3924bfe58f2d21905d5ad3ab67c32a12e18ac0fe8f00c0b9de701d6975791780
-sourceLine: 585
-rules: 1.4 AyrFRt9RzpqisjmBeAhKhYBPY_8uzSPYr2SvQfsZH8k=, 1.8 Io5BUz5JgslI6pGDH427OFze9eXMfIdXYwpZ2InmNCQ=, 6.6 bo9jHVObZ2uyOmPn03J_zPUaIKhDExT2iqMsmmPeF2A=, 6.7 92tSuX3YpI-zlmRZZYLzMKJRTgTSE4dx1xo5hUO7RLo=, 6.8 ltbMVFW8zwHQK6afDC3OtvoG6rzrjNnFScIoDGRV7Pc=, 8.1 _YerayoKZnEJIOlQT16FvZEaELTQt3wZukXtaqo0I9I=, 8.5 Kq2hCdlup1NA0l4vhuwirKDHJRnVjrkr0ZK9UUZFYbQ=, 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 8.25 iPjqyVvlSRQuGe1c8oqFArArof6J2SIprv3EVR84r0Q=
+source: 7319ab88acc7dd6be102cc380605a3348908521c87c77761a7c0cc64beb4a2c1
+sourceLine: 599
+rules: 1.4 AyrFRt9RzpqisjmBeAhKhYBPY_8uzSPYr2SvQfsZH8k=, 1.8 Io5BUz5JgslI6pGDH427OFze9eXMfIdXYwpZ2InmNCQ=, 6.6 ZQIGxCMLCPML6lowOGlJIMR7P0wmicLuGCFgS3LFSnQ=, 6.7 7fQUyYSJmunEfXykf6lu8pZWsJk0bO1ouuIjljBgVZE=, 6.8 ltbMVFW8zwHQK6afDC3OtvoG6rzrjNnFScIoDGRV7Pc=, 8.1 _YerayoKZnEJIOlQT16FvZEaELTQt3wZukXtaqo0I9I=, 8.5 Kq2hCdlup1NA0l4vhuwirKDHJRnVjrkr0ZK9UUZFYbQ=, 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 8.25 6WYVyDJAEvRH8XnBpn4QHVDp6rRw4tqZuP-W5SzVquM=
 ---
 
 헬퍼 함수는 다른 함수에서 호출하며, 진입점은 버텍스·프래그먼트·컴퓨트 스테이지에서 실행합니다. 이 페이지는 함수 선언, 호출, 진입점, 모듈 구성을 설명합니다.
@@ -74,7 +74,7 @@ WGSL에는 호출 스택이 없으므로 재귀는 거부됩니다.
 선언입니다. 진입점의 이름은 선언의 이름입니다. 컴퓨트 진입점은 워크그룹 크기를 속성의 인자로 `@compute([64])`나
 `@compute([8, 8])`처럼 적습니다. 인자 없이 쓴 `@compute`는 기본값 64를 씁니다. 변경 0111의 스테이지
 호출(`export const main = compute([64], function main(…) { … })`)은 `TS8028`로 거부되며, 진입점에 붙인
-`export default`도 마찬가지입니다(변경 0130, 0140). `tshc migrate`는 둘 다 속성 형태로 바꿔 씁니다.
+`export default`도 마찬가지입니다(변경 0130, 0140). `typeshade migrate`는 둘 다 속성 형태로 바꿔 씁니다.
 
 ```ts
 "use typeshade";

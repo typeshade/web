@@ -1,8 +1,8 @@
 ---
 id: values-and-mutation
-source: 524f63f6ba966be04b1e288cf8d56cb687a68140d98b2418a25277f6dc9fef83
-sourceLine: 347
-rules: 11.12 30yuoBdpwkfDlJLbGKIzbnlOXHnKqWPpqDe7V6UDujU=, 6.2 sfi3ikN8cRKUlDwfNRsxySZN9BMHuR2a8kDsz6MhYj8=, 6.10 W-kcc9XDVOTuTX4utVT0fGE9AMKF_uqGmDmiytJQgTU=, 8.13 jwOACMniNWDlgpbBr8-pL3d0X6o5V8ABWFFYWJSYoX0=, 8.14 mFWDVXoKjM6v8vuFQnUnjB5kJBUN65eiEnyYP2st5nc=, 8.17 iZ8s3D9vv4l9j3kZ7uUA_cRswrITLrfBUmX7AsNkmZA=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 4Wdd4TzaLlY1omuz_JclzLluDL0Iq3EnVpW4R_o14Ac=, 2.3 r7XKZw0j-Hb5AH5VaQM8ueWwC512ZArtkVGU0ccfsOE=, 4.8 ct7CkFvxWrDE3aO_l_sY5vJ-y0LI6exW-iDeL9Zmz5g=, 5.3 _sGrjS8V4x9pWFWMv8QkvazrYo1J_Xz7DmxA5vqjoUk=, 5.4 WqD69QRYWcR_9QMOeBQ0DfCQ1Z200AdXuK9jHOsQFys=, 6.3 4vQUjlQYA1RSE2J5aQgLbdfHxbI31wyhGS7_YbJybbA=, 7.1 7BO6djHGL8vCng8qOWVOc14-lUZP9aWRVk5UhhDnsfA=, 7.5 04IRQ_odrl79ay5pSC5N82v3R7IJA78XvvnVtlIqM8g=, 7.10 EVpc-OR7nwOabj-YINq2SVe5rAPChWxApyzLFrruj5Q=, 8.18 Ghx7dXTiSE-J-7GQRNmdQJg_5Ge0DnQ7RKbrIJi_VUU=, 8.19 7OOyGbspEirqV5WQP8X5rLeOnBqfLCO9EzNDoOZXRwk=, 12.6 kggvfIogBKNalh9NEI1GmrgtBSWPAkoSWTMJBwGhkuw=, 2.1 AeNYD5TVO5mkP_ZWhH7ZeA7Js0Ryjd4Anr2SC2iMU3g=, 4.1 nBREyZ8OMiZOapVAwVoV3KZvTGWXeAjHPhZPgZ0B9H8=, 7.8 NcSiJubXRFHg39eavt5joLBbrn9I3x9dJt8gUVYmZ4E=, 12.4 Ys-uHcven_ep611-Sn0fWqObOqF0X34MMLbNFPTjzAE=, 6.6 bo9jHVObZ2uyOmPn03J_zPUaIKhDExT2iqMsmmPeF2A=
+source: 2e2841689e35ebde4aa98ced55f9f215601b8a665480060ec484531c34fd8527
+sourceLine: 356
+rules: 11.12 8oNbd35QoEN_kWD3dN7xE7efGbGpzowACBnJVxT5Z3I=, 6.2 sfi3ikN8cRKUlDwfNRsxySZN9BMHuR2a8kDsz6MhYj8=, 6.10 TZE8kSGXhJ2P_iPek1prCHn4KlMi0buiHkNGqEMAva8=, 8.13 jwOACMniNWDlgpbBr8-pL3d0X6o5V8ABWFFYWJSYoX0=, 8.14 mFWDVXoKjM6v8vuFQnUnjB5kJBUN65eiEnyYP2st5nc=, 8.17 56IHcc58RlUB3K2MJw4fT6NDR_2Fbw2ctI0WpBX3JyY=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 9Xt1hG5bkOdi9Cr_y7YxbV1K5mwwFBEmFkXf2DXk-gA=, 2.3 r7XKZw0j-Hb5AH5VaQM8ueWwC512ZArtkVGU0ccfsOE=, 4.8 ct7CkFvxWrDE3aO_l_sY5vJ-y0LI6exW-iDeL9Zmz5g=, 5.3 R3u-UQIm1ITe2qr6__RWospaJ7nkYiuoMIn0eAZJj-w=, 5.4 WqD69QRYWcR_9QMOeBQ0DfCQ1Z200AdXuK9jHOsQFys=, 6.3 4vQUjlQYA1RSE2J5aQgLbdfHxbI31wyhGS7_YbJybbA=, 7.1 7BO6djHGL8vCng8qOWVOc14-lUZP9aWRVk5UhhDnsfA=, 7.5 bQCl2VSVww-C2ENb0XqHsayO8FCLSz3RfvCaspmqyK0=, 7.10 EVpc-OR7nwOabj-YINq2SVe5rAPChWxApyzLFrruj5Q=, 8.18 aqMHdaPzExikKSvqtjIuCdj3PwZWzsMSb8MOOaoyaLM=, 8.19 7OOyGbspEirqV5WQP8X5rLeOnBqfLCO9EzNDoOZXRwk=, 12.6 kggvfIogBKNalh9NEI1GmrgtBSWPAkoSWTMJBwGhkuw=, 2.1 AeNYD5TVO5mkP_ZWhH7ZeA7Js0Ryjd4Anr2SC2iMU3g=, 4.1 nBREyZ8OMiZOapVAwVoV3KZvTGWXeAjHPhZPgZ0B9H8=, 7.8 NcSiJubXRFHg39eavt5joLBbrn9I3x9dJt8gUVYmZ4E=, 12.4 Ys-uHcven_ep611-Sn0fWqObOqF0X34MMLbNFPTjzAE=, 6.6 ZQIGxCMLCPML6lowOGlJIMR7P0wmicLuGCFgS3LFSnQ=
 ---
 
 이 페이지는 중간값의 선언, 타입 표기, 값의 변경, 상수와 변수의 차이를 설명합니다.
@@ -34,7 +34,9 @@ export function scale(v: vec2, k: f32): vec2 {
 오라클도 같은 값을 계산합니다. 부동소수점 원본은 정수 타입으로 갈 때 포화되고, `i32`/`u32`는
 비트열을 바꾸지 않고 부호만 다르게 해석합니다. 모든 타깃에서 그렇습니다. GLSL ES 3.00은 범위를
 벗어난 원본의 결과를 정의하지 않습니다. 그래서 GLSL 생성기는 이 변환을 WGSL처럼 포화시키는
-`_f2i`와 `_f2u`로 적습니다(규칙 11.12).
+`_f2i`와 `_f2u`로 적습니다(규칙 11.12). 영이 될 수 있는 제수의 정수 나눗셈도 헬퍼를 씁니다. 자주 도는
+루프에서 연산자를 그대로 두려면 `const n = max(count, 1)`처럼 컴파일러가 읽을 수 있는 곳에서 제수를
+영보다 크게 유지합니다.
 
 ### 평범한 const 바인딩
 
@@ -164,7 +166,7 @@ vec2u(0, 1); // → u32 components
 없습니다. `u32`로 선언된 자리에 `i32` 값을 쓰면 오류이므로 캐스트를 직접 씁니다. 모든 자리의
 목록은 `docs/use-typeshade-surface.md` §13에 있습니다.
 
-예외가 있습니다. 열거형 멤버와, 타입을 적지 않고 비트 또는 시프트 연산자로 만든 `const`(`const MASK = (1 << 7) - 1`)는 `u32` 옆에서 그 값으로 읽히므로 `flags & MASK`는 `flags & 127u`입니다. 여기서 음수 값은 오류입니다.
+예외가 있습니다. 열거형 멤버와, 타입을 적지 않고 비트 또는 시프트 연산자로 만든 `const`(`const MASK = (1 << 7) - 1`)는 `u32` 옆에서 그 값으로 읽히므로 `flags & MASK`는 `flags & 127u`입니다. 여기서 음수 값은 오류입니다. 타입을 적지 않은 `for` 카운터도 예외입니다. 부동소수점 옆에서는 `f32(i)`로 읽힙니다.
 
 음수 리터럴도 같은 방식으로 타입이 정해집니다. `x * -6.`, `x + -0.25`, `vec3(-1., 0., 1.)`은 두
 타깃 모두에서 부호 있는 리터럴로 생성되므로, 부호는 숫자에 붙여 씁니다.

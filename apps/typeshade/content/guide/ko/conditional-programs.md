@@ -2,7 +2,7 @@
 id: conditional-programs
 source: a6a110024a03ddf416eddde314259a24bbd8a11f0aefe900cdd174c2ba1395f9
 sourceLine: 2206
-rules: 11.8 jX04TXB5uYjyhSHtFnf54cRxCPhUipI8WaQDJsXyPOA=
+rules: 11.8 FlYx0kpg3c2kPMVKTZbokx6iqpLYIzp3H5YDplgjOr0=
 ---
 
 이 페이지는 프로그램 구조가 다른 변형, 상수만 다른 변형, 호스트가 선택하는 변형을 구분하고, 변형별 캐시 키를 구성하는 방법을 설명합니다.

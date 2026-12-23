@@ -1,8 +1,8 @@
 ---
 id: the-cpu-oracle
-source: c7d5afaeb3f9d85b3ecc1fbbcf3cd57f79340f7d62879213a6e75e720b6fb425
-sourceLine: 1441
-rules: 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 7.2 U_DQCOkMqfC4hVMeydNae8lOsMhNvfL4MCeStWSVOUs=, 3.9 vEK9Q5jlz6i2g0MUiMxoZtVq71M-2f68i4fwvRGA7js=, 8.25 iPjqyVvlSRQuGe1c8oqFArArof6J2SIprv3EVR84r0Q=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 4Wdd4TzaLlY1omuz_JclzLluDL0Iq3EnVpW4R_o14Ac=, 11.7 F_LQQueS1RRIYetkEVqLIIRvBO2bvue4VnTUAydQ9_Q=, 11.8 jX04TXB5uYjyhSHtFnf54cRxCPhUipI8WaQDJsXyPOA=, 8.24 lnlE2YygnwvWDVx0_U11QoVHjdcZhT3nH_GtCj8D_oI=, 11.23 8q84m4oC2SE72KzUv6yBnCVi6AQgXP6_Jbg7qS34Zsg=, 8.23 -X--EK4hybw9piZv1jDn2kHvW_9M-shWWkXr5ke6nvU=, 6.7 92tSuX3YpI-zlmRZZYLzMKJRTgTSE4dx1xo5hUO7RLo=
+source: 317b6f0aa26621af877bd30f2e0f8418d4699c98c25b6766abea42ea9b4b7669
+sourceLine: 1538
+rules: 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 7.2 U_DQCOkMqfC4hVMeydNae8lOsMhNvfL4MCeStWSVOUs=, 3.9 j21A2OnK345SQdkYEnuvbQR_q5ije-5fCdfLHGDCdAA=, 8.25 6WYVyDJAEvRH8XnBpn4QHVDp6rRw4tqZuP-W5SzVquM=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 9Xt1hG5bkOdi9Cr_y7YxbV1K5mwwFBEmFkXf2DXk-gA=, 11.7 SWlbR_ZIhIOrS2W_lKCTDb6SaVRLrnHtC34J1nXCAZ0=, 11.8 FlYx0kpg3c2kPMVKTZbokx6iqpLYIzp3H5YDplgjOr0=, 8.24 5MN90DYuzFt49AkF2T49c0ebn5yvL4Y3Z_99B0wCgtk=, 11.23 8q84m4oC2SE72KzUv6yBnCVi6AQgXP6_Jbg7qS34Zsg=, 8.23 -X--EK4hybw9piZv1jDn2kHvW_9M-shWWkXr5ke6nvU=, 6.7 7fQUyYSJmunEfXykf6lu8pZWsJk0bO1ouuIjljBgVZE=
 ---
 
 이 페이지는 같은 모듈을 CPU에서 배정밀도로 실행하고 GPU 결과와 비교하는 방법을 설명합니다.
@@ -258,7 +258,7 @@ const h = height([0.5, 0.5], [1, 0.5, 2, 0.25]) // a number
 맞지 않는 인자가 있으면 매개변수 이름을 포함한 `TypeError`를 던집니다. 반환값은 새로 생성한
 값이며 호출은 동기적으로 완료됩니다.
 
-호스트가 호출할 수 있는 함수는 내보낸 헬퍼 중 진입점이나 제네릭이 아니고, 함수 인자를 받지 않으며, 바인딩이나 GPU 전용 내장 함수에 도달하지 않는 함수입니다. 나머지 내보내기는 이유와 함께 `never` 타입으로 표시되며 호출 위치에서 타입 오류가 발생합니다. 배포된 패키지나 빌드한 패키지를 쓰는 기존 Vite 프로젝트에서 `npx tshc init`을 실행하면 플러그인, 호스트 뷰, 동기화 스크립트가 설정됩니다(변경 0085). GitHub 소스 아카이브로 설치한 경우에는 `bun node_modules/typeshade/src/cli/bin.ts init`이 필요합니다. 이 설치에는 생성된 `typeshade/shade` 선언이 없고, CLI와 Vite 플러그인은 Node에서 실행할 수 없습니다. 초기화해도 이 제한은 없어지지 않습니다. [설치 안내](./README.md#getting-started)를 참고하십시오. 이 명령은 관련 없는 설정과 JSONC 주석을 보존하고, 충돌이 있으면 파일을 쓰기 전에 거부합니다. 초기화를 반복해도 파일은 바뀌지 않습니다. 수동 설정과 `tshc sync`도 계속 지원됩니다. 셰이더 검사는 공용 `tshc check` 진단을 사용합니다. 일반 `tsc`는 스테이지 속성마다, 그리고 TypeScript에 연산자 오버로딩이 없는 벡터 산술에도 TS1206을 보고합니다. 그러므로 셰이더 파일의 검사는 `tshc check`와 편집기입니다. 설정과 호스트 값은 `docs/use-typeshade-surface.md` §64에 있습니다.
+호스트가 호출할 수 있는 함수는 내보낸 헬퍼 중 진입점이나 제네릭이 아니고, 함수 인자를 받지 않으며, 바인딩이나 GPU 전용 내장 함수에 도달하지 않는 함수입니다. 나머지 내보내기는 이유와 함께 `never` 타입으로 표시되며 호출 위치에서 타입 오류가 발생합니다. 배포되었거나 빌드한 패키지 `typeshade`와 `@typeshade/cli`를 쓰는 기존 Vite 프로젝트에서 `npx typeshade init`을 실행하면 플러그인, 호스트 뷰, 동기화 스크립트가 설정됩니다(변경 0085). 처음 설정할 때는 `AGENTS.md`에 코딩 에이전트를 위한 절도 씁니다. `--no-agents`는 이 절을 빼고, `--agents`는 이미 설정한 프로젝트에 이 절을 더합니다(변경 0205). GitHub 소스 아카이브로 설치한 경우에는 `bun node_modules/typeshade/src/cli/bin.ts init`이 필요합니다. 이 설치에는 생성된 `typeshade/shade` 선언이 없고, CLI와 Vite 플러그인은 Node에서 실행할 수 없습니다. 초기화해도 이 제한은 없어지지 않습니다. [설치 안내](./README.md#getting-started)를 참고하십시오. 이 안내에는 `@typeshade/cli`가 npm에 올라가기 전까지 할 일도 있습니다. 이 명령은 관련 없는 설정과 JSONC 주석을 보존하고, 충돌이 있으면 파일을 쓰기 전에 거부합니다. 초기화를 반복해도 파일은 바뀌지 않습니다. 수동 설정과 `typeshade sync`도 계속 지원됩니다. 셰이더 검사는 공용 `typeshade check` 진단을 사용합니다. 일반 `tsc`는 스테이지 속성마다, 그리고 TypeScript에 연산자 오버로딩이 없는 벡터 산술에도 TS1206을 보고합니다. 그러므로 셰이더 파일의 검사는 `typeshade check`와 편집기입니다. 설정과 호스트 값은 `docs/use-typeshade-surface.md` §64에 있습니다.
 
 ### 배열을 도는 루프
 
@@ -404,7 +404,7 @@ export * from "./new/k.shade.ts";
 
 `compile()`은 소스가 가져오는 파일을 직접 넘겨준 `readDocument`로 읽습니다. 이 함수는 경로를 받아
 파일의 텍스트를 돌려주고, 그런 파일이 없으면 `undefined`를 반환합니다. Vite 플러그인과
-`tshc check`, `tshc sync`, 편집기는 파일을 스스로 읽습니다.
+`typeshade check`, `typeshade sync`, 편집기는 파일을 스스로 읽습니다.
 
 ```ts
 import { existsSync, readFileSync } from 'node:fs'
@@ -441,14 +441,14 @@ const { wgsl, diagnostics } = compile(read('src/clouds.shade.ts')!, {
 생성됩니다.
 
 가져온 파일에 있는 실수는 그 파일의 줄과 열에서 보고됩니다. 컴파일러가 따라갈 수 없는 가져오기는
-그 가져오기 자리에서 `TS8072`가 됩니다. 파일을 가리키지 않는 경로, 지시문으로 시작하지 않는 파일,
+그 가져오기 자리에서 `TS8072`가 됩니다. 파일을 가리키지 않는 경로, 지시문으로 시작하지 않고 그 이름의 상수도 없는 파일,
 어느 `node_modules`에도 없는 패키지, 패키지의 `exports`에 없는 하위 경로, 그 파일이 내보내지 않는
 이름, 기본 가져오기가 여기에 해당합니다. 가져오기의 모든 형태와 모듈이 생성하는 이름,
 거부하는 경우는 `docs/use-typeshade-surface.md` §68에 모두 있습니다.
 
 ### 함수가 쓰는 객체와 함수가 돌려주는 값
 
-객체는 구조체, 클래스의 인스턴스, 또는 배열이며 JavaScript 객체와 같은 동일성을 가집니다. 함수가 매개변수의 필드나 요소에 쓰면 호출한 쪽이 넘긴 객체가 바뀌고, 작성자는 어느 쪽에도 표시를 달지 않습니다. 숫자, `bool`, 벡터, 행렬은 JavaScript의 원시 값처럼 값이므로, 이를 바꾸는 함수는 값을 돌려주며, `[a, b] = f(a, b)`는 둘 이상에 대입합니다. `@inout`과 `@out`은 제거되었고(`TS8073`), `tshc migrate`가 객체 매개변수에서 이를 지웁니다.
+객체는 구조체, 클래스의 인스턴스, 또는 배열이며 JavaScript 객체와 같은 동일성을 가집니다. 함수가 매개변수의 필드나 요소에 쓰면 호출한 쪽이 넘긴 객체가 바뀌고, 작성자는 어느 쪽에도 표시를 달지 않습니다. 숫자, `bool`, 벡터, 행렬은 JavaScript의 원시 값처럼 값이므로, 이를 바꾸는 함수는 값을 돌려주며, `[a, b] = f(a, b)`는 둘 이상에 대입합니다. `@inout`과 `@out`은 제거되었고(`TS8073`), `typeshade migrate`가 객체 매개변수에서 이를 지웁니다.
 
 ```ts
 "use typeshade";
