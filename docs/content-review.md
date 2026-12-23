@@ -461,7 +461,8 @@ pages that name it were not read again.
 
 ## Declarations of the built-in names in the Playground and the reference (compiler change 0201)
 
-The pin stays at `0c58a366b`. The main agent made every change; no subagent reviewed the text.
+The pin stays at `0c58a366b`. A subagent made the changes, and the main
+agent read the site code and the screenshots.
 
 New site copy, in English and Korean: the declaration tab's title and close label, the label of
 the description disclosure, the label of the W3C notice and the Playground's "Third-party
