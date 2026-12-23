@@ -251,6 +251,19 @@ export function createWorkspaceController({
       pair.append(button, close);
       fileTabs.append(pair);
     }
+    revealActiveTab();
+  };
+
+  /** Scrolls the row of tabs to the file that is up, its close button with it. The row has no
+   *  scrollbar, so a tab past its edge would look as if it had no button. It moves the row
+   *  alone: `scrollIntoView` would also move the page. */
+  const revealActiveTab = (): void => {
+    const active = fileTabs?.querySelector('[aria-current="true"]');
+    if (!fileTabs || !active) return;
+    const row = fileTabs.getBoundingClientRect();
+    const tab = (active.closest('.file-pair') ?? active).getBoundingClientRect();
+    if (tab.right > row.right) fileTabs.scrollLeft += Math.ceil(tab.right - row.right);
+    else if (tab.left < row.left) fileTabs.scrollLeft -= Math.ceil(row.left - tab.left);
   };
 
   /** A diagnostic of a file with no prelude, as a marker on its model: its lines are the ones
