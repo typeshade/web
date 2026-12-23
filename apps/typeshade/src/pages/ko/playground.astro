@@ -42,11 +42,11 @@ const t = copyFor(locale);
      and the 14px its toolbar is padded by, so the heading, the sentence and the links line up
      with the file name in the toolbar under them. */
   .playground-intro { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 14px; padding-inline: 15px; }
-  h1 { margin: 0; font-size: 1.5rem; line-height: 1.25; }
+  h1 { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.25; }
   .playground-intro p { margin: 0; color: var(--color-text-2); font-size: .875rem; line-height: 1.5; }
   /* The links wrap to a second row where a phone has no room for them in one. */
   .playground-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: auto; }
-  .playground-links a { color: var(--color-accent); text-decoration: none; white-space: nowrap; }
+  .playground-links a { display: inline-flex; align-items: center; min-block-size: 24px; color: var(--color-accent); text-decoration: none; white-space: nowrap; }
   .playground-links a:hover { text-decoration: underline; }
   @media (min-width: 64rem) { .playground-page { padding-block-start: 40px; } }
 </style>

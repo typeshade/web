@@ -111,7 +111,11 @@ for (const file of pages) {
   ];
   const branded = fontCredits.reduce(
     (text, credit) => text.replaceAll(credit, ''),
-    html.replace(/XGIS_SHADER_DSL_TRACE/g, ''),
+    html
+      .replace(/XGIS_SHADER_DSL_TRACE/g, '')
+      // A base64 payload (the Starry Night grey bytes of the image-blur example) holds any
+      // four letters by chance, so a run that long is data and no text.
+      .replace(/[A-Za-z0-9+/]{120,}={0,2}/g, ''),
   );
   if (/x-?gis/i.test(branded)) fail('names the former host');
   if (!/property="og:image" content="https:/.test(html)) fail('no absolute og:image');

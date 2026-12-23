@@ -40,7 +40,7 @@ export interface HostBuild {
    *  zero-based), so a stack frame can be read back as a line the reader wrote. */
   readonly host: { readonly code: string; readonly lines: readonly number[] };
   /** Each shader module host.ts imports, by the specifier it is imported with: the generated
-   *  module, as CommonJS. */
+   *  module, as CommonJS. A plain TypeScript file beside host.ts is here too, transpiled. */
   readonly modules: Readonly<Record<string, string>>;
   /** A module host.ts imports that does not compile, as `file: message`. */
   readonly problems: readonly string[];
@@ -110,6 +110,31 @@ function shaderImports(
   return out;
 }
 
+/** The plain TypeScript files host.ts imports from beside it (`./painting.ts`): no shader file,
+ *  so no host view, only the text the page carried. */
+function helperImports(
+  text: string,
+  read: (uri: string) => string | undefined,
+): { specifier: string; path: string; text: string }[] {
+  const out: { specifier: string; path: string; text: string }[] = [];
+  const file = ts.createSourceFile(HOST_PATH, text, ts.ScriptTarget.ES2022, true);
+  for (const statement of file.statements) {
+    const specifier =
+      (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) &&
+      statement.moduleSpecifier &&
+      ts.isStringLiteral(statement.moduleSpecifier)
+        ? statement.moduleSpecifier.text
+        : undefined;
+    if (!specifier || !/^\.\.?\//.test(specifier) || !/\.ts$/.test(specifier)) continue;
+    if (/\.shade\.ts$/.test(specifier)) continue;
+    const uri = new URL(specifier, HOST_URI).toString();
+    const body = read(uri);
+    if (body === undefined) continue;
+    out.push({ specifier, path: decodeURI(new URL(uri).pathname), text: body });
+  }
+  return out;
+}
+
 // ── The type checker ───────────────────────────────────────────────────────────────────────
 
 const OPTIONS: ts.CompilerOptions = {
@@ -172,6 +197,7 @@ function languageService(types: HostTypes): ts.LanguageService {
  *  those modules does not compile, on the import that names it. */
 function prepare(text: string, read: (uri: string) => string | undefined): TypeshadeDiagnostic[] {
   setScript(HOST_PATH, text);
+  for (const helper of helperImports(text, read)) setScript(helper.path, helper.text);
   const problems: TypeshadeDiagnostic[] = [];
   for (const found of shaderImports(text, read)) {
     const face = faceOf(found.uri, read);
@@ -397,6 +423,11 @@ export function hostBuild(text: string, read: (uri: string) => string | undefine
       fileName: `${found.path.slice(1)}.js`,
     }).outputText;
   }
+  for (const helper of helperImports(text, read))
+    modules[helper.specifier] = ts.transpileModule(helper.text, {
+      compilerOptions: COMMONJS,
+      fileName: helper.path.slice(1),
+    }).outputText;
   const out = ts.transpileModule(text, {
     compilerOptions: { ...COMMONJS, sourceMap: true },
     fileName: 'host.ts',

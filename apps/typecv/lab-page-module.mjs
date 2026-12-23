@@ -11,13 +11,14 @@
 // export. So the test bundles the module with one added export line and evaluates it in a `vm`
 // realm. The product code is not changed. Phase 7 replaces the query helpers with `run-options`.
 // Then this file imports that module instead, and the tests that use it keep their fixtures.
+import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import vm from 'node:vm';
 import { build } from 'esbuild';
 import { buildMultiRunRecord, buildRunRecord } from './src/lib/run-record/page.ts';
 
-const PAGE = new URL('./src/components/SfmLab.tsx', import.meta.url).pathname;
+const PAGE = fileURLToPath(new URL('./src/components/SfmLab.tsx', import.meta.url));
 
 /** The names the bundle adds to the module's exports. */
 export const PAGE_FUNCTIONS = [

@@ -37,18 +37,22 @@ const TILE_COPY: Readonly<Record<string, { readonly source: string; readonly tex
   },
   'double-array': {
     source: 'Step 12 of the learning path.',
-    text: 'The first compute kernel: a `@compute` entry doubles each number of a storage array.',
+    text: 'The first GPU function: a function with a `for` loop over an array, which the compiler runs on the GPU, one invocation for each number.',
   },
   'image-blur': {
     source: 'Step 13 of the learning path.',
-    text: 'A 2D `@compute([8, 8])` entry averages each pixel of an image with its eight neighbours.',
+    text: 'A kernel function that loops over the pixels of an image and averages each pixel with its eight neighbours.',
+  },
+  'sum-array': {
+    source: 'Step 14 of the learning path.',
+    text: 'A function that takes an array and returns a number is a kernel function: its `for` loop runs on the GPU and the host awaits the sum.',
   },
   'parallel-sum': {
-    source: 'Step 14 of the learning path.',
-    text: 'One workgroup adds up an array, halving its partial sums in `workgroup` memory with `workgroupBarrier()`.',
+    source: 'Step 15 of the learning path.',
+    text: 'The first `@compute` step: one workgroup adds up an array, halving its partial sums in `workgroup` memory with `workgroupBarrier()`, which shows what a kernel function does underneath.',
   },
   histogram: {
-    source: 'Step 15 of the learning path.',
+    source: 'Step 16 of the learning path.',
     text: 'Many invocations count into shared bins with `atomicAdd`, so no count is lost.',
   },
   'ray-tracer': {
@@ -79,7 +83,7 @@ const TILE_COPY: Readonly<Record<string, { readonly source: string; readonly tex
     text: '`ring.advance(dt)` calls `step` on its `Mover` field and passes the changed object by reference.',
   },
   'compute-sync': {
-    source: 'The three synchronisation builtins WGSL has and this surface lacked.',
+    source: 'Three ways for many invocations to wait for each other or to agree on one value.',
     text: 'Three workgroup synchronization operations: compare-exchange, uniform load and texture barrier.',
   },
   'fp64-lane-stripes': {

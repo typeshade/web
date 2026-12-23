@@ -169,8 +169,8 @@ async function words(): Promise<void> {
   const { shortBlurb } = await import('../src/lib/blurb.ts');
   const { exampleMeta } = await import('../src/lib/example-meta.ts');
   const { twinBlurbs } = await import('../src/lib/examples.ts');
-  const { SHADE_STILL_EXAMPLES } = await import('./artifacts.mjs');
-  const stills = new Set<string>(SHADE_STILL_EXAMPLES);
+  const { PLAYGROUND_STILL_EXAMPLES, SHADE_STILL_EXAMPLES } = await import('./artifacts.mjs');
+  const stills = new Set<string>([...SHADE_STILL_EXAMPLES, ...PLAYGROUND_STILL_EXAMPLES]);
   // A source twin's English line is the one its original's registry entry writes, the way
   // the dictionaries give it (src/lib/examples.ts).
   const twinLines = twinBlurbs();

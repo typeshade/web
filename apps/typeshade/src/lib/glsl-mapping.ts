@@ -278,7 +278,7 @@ function build(): GlslMapping {
     uniforms: [
       row(
         'block',
-        pickBlock(ubo, 'layout(std140) uniform Block {', '} u;', 'uniform snippet'),
+        pickBlock(ubo, 'layout(std140) uniform u_block_ {', '};', 'uniform snippet'),
         'declare const u: uniform<Block>',
       ),
       row('loose', looseBlock, 'declare const scale: uniform<f32>'),

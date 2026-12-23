@@ -18,8 +18,8 @@ const headings = [{ depth: 2, slug: 'run', text: c.runH }, { depth: 2, slug: 're
     <h2 id="run">{c.runH}</h2>
     <p>{c.comparisonScope}</p>
     <p>{c.runInfo}</p>
-    <fieldset class="border border-line-1 rounded-md p-4" data-controls>
-      <legend>{c.profile}</legend>
+    <fieldset class="border border-line-1 rounded-md p-4 mt-4" data-controls>
+      <legend class="visually-hidden">{c.profile}</legend>
       <label class="flex flex-wrap items-center gap-3">{c.profile}
         <select data-profile class="bg-surface-1 border border-line-1 rounded-md p-2">
           {Object.entries(PROFILES).map(([key, value]) => <option value={key}>{c.profiles[key as keyof typeof PROFILES]}: {value.sizes.join(', ')} / {value.samples}</option>)}

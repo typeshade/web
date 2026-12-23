@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { launchChromium } from './playwright.mjs';
-import { checkRegressions } from './check-regressions.mjs';
+import { checkRegressions, siteAnalytics } from './check-regressions.mjs';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'typeshade-benchmarks-'));
 const port = 40000 + Math.floor(Math.random() * 2000);
@@ -60,10 +60,11 @@ try {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  let posts = 0;
+  const posts = [];
   let workerLoads = 0;
   page.on('request', (r) => {
-    if (r.method() !== 'GET' && r.method() !== 'HEAD') posts++;
+    if (r.method() !== 'GET' && r.method() !== 'HEAD' && !siteAnalytics.test(r.url()))
+      posts.push(`${r.method()} ${r.url()}`);
     if (/regression\.worker-.*\.js/.test(r.url())) workerLoads++;
   });
   const root = page.locator('[data-benchmarks]');
@@ -86,27 +87,18 @@ try {
   assert(await root.locator('[data-download]').isDisabled());
   assert.equal(await root.locator('input[type="checkbox"]').count(), 0);
   assert.equal(await root.locator('[data-run]').textContent(), 'Run');
-  assert.equal(posts, 0);
+  assert.deepEqual(posts, [], 'requests that are not GET or HEAD:');
   assert.equal(workerLoads, 0);
   const first = await run();
   assert.equal(first.status, 'complete', JSON.stringify(first.results.at(-1)));
   assert.equal(first.revision, 'applications-5');
   assert.equal(first.instrument, 'unified-4');
   assert.equal(first.results.length, 68);
-  // The baseline build predates compiler change 0117 and refuses the three cases that call
-  // the subgroup built-in functions: their rows say so and measure nothing.
-  const refused = (r) =>
-    r.build === 'baseline' &&
-    ['reduction-subgroup', 'reduction-subgroup-levels', 'atomics-bins-1-subgroup'].includes(r.id);
-  assert.equal(first.results.filter(refused).length, 3);
+  // Both builds now compile the subgroup built-in functions (compiler change 0117), so no row
+  // is refused: every row passed, detected a planted corruption and took three samples.
   assert(
-    first.results.every((r) =>
-      refused(r)
-        ? r.status === 'failed' &&
-          r.reason === 'refused' &&
-          !r.corruptionDetected &&
-          r.wallMs.length === 0
-        : r.status === 'passed' && r.corruptionDetected && r.wallMs.length === 3,
+    first.results.every(
+      (r) => r.status === 'passed' && r.corruptionDetected && r.wallMs.length === 3,
     ),
   );
   assert.equal(new Set(first.results.map((r) => `${r.id}:${r.n}:${r.build}`)).size, 68);
@@ -148,7 +140,7 @@ try {
     assert.equal(await root.locator('[data-case]').count(), 34);
     if (metric === 'readback') assert.equal(await root.locator('[data-bars]:visible').count(), 1);
   }
-  assert.equal(posts, 0);
+  assert.deepEqual(posts, [], 'requests that are not GET or HEAD:');
   const downloadPromise = page.waitForEvent('download');
   await root.locator('[data-download]').click();
   const download = await downloadPromise;
@@ -167,7 +159,7 @@ try {
   assert.equal(stopped.status, 'cancelled');
   assert.equal(await root.locator('[data-bars]:visible').count(), 0);
   assert(!(await root.locator('[data-download]').isDisabled()));
-  assert.equal(posts, 0);
+  assert.deepEqual(posts, [], 'requests that are not GET or HEAD:');
   // Both locales and themes render the same four charts at mobile and desktop widths.
   const measurements = [];
   for (const locale of ['', '/ko']) {
@@ -255,7 +247,7 @@ try {
       }
   }
   assert(measurements.every((r) => r.document <= r.width));
-  assert.equal(posts, 0);
+  assert.deepEqual(posts, [], 'requests that are not GET or HEAD:');
   assert.deepEqual(errors, []);
   writeFileSync('shots/benchmarks/measurements.json', JSON.stringify(measurements, null, 2));
   writeFileSync('shots/benchmarks/instrument-record.json', JSON.stringify(first, null, 2));

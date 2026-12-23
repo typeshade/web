@@ -571,16 +571,6 @@ export function createFakeRuntime(spec = {}, log = () => {}, elapse = async () =
         });
         options.onProgress?.({ stage, viewId, done: k + 1, total });
         if (s.denseViewMs) await elapse(s.denseViewMs);
-        if (stage === 'geometric' && s.depthDiagnostics && options.onDepthDiagnostic)
-          await options.onDepthDiagnostic({
-            viewId,
-            stage: 'geometric-filtered',
-            width: 4,
-            height: 3,
-            depthScaleToModel: 1,
-            depth: Float32Array.from({ length: 12 }, (_, i) => 2 + i / 4),
-            confidence: Float32Array.from({ length: 12 }, (_, i) => i / 12),
-          });
       }
       if (s.denseHold === stage) await new Promise((resolve) => (control.release = resolve));
     }

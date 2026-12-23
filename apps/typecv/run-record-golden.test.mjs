@@ -151,7 +151,7 @@ test('single-video record: guided matching, KLT and the focal search of an uploa
 });
 
 test('dense record: the dense block of a sample run with its reference comparison', async () => {
-  const spec = { depthDiagnostics: true, shift: { 0: [0, 0], 1: [8, 0], 2: [16, 0] } };
+  const spec = { shift: { 0: [0, 0], 1: [8, 0], 2: [16, 0] } };
   const h = await single(
     spec,
     { dense: true, denseClean: true, denseMesh: true, denseQuality: { boundaryAware: true } },

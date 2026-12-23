@@ -394,7 +394,7 @@ async function command(data: any) {
     row.gpuSubmissions = submissions;
     compiled?.destroy();
     compiled = undefined;
-    resident?.destroy();
+    resident?.dispose();
     resident = undefined;
     return { row };
   }

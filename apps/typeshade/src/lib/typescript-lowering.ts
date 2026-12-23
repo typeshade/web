@@ -502,8 +502,8 @@ const SPECS: Record<LoweringSectionKey, readonly RowSpec[]> = {
     },
     {
       id: 'recursion',
-      ts: 'export function fall(x: f32): f32 {\n  return fall(x * 0.5)\n}',
-      refused: true,
+      ts: 'export function sumTo(n: u32): u32 {\n  if (n == 0) {\n    return 0\n  }\n  return n + sumTo(n - 1)\n}',
+      pick: ['sumTo', '_rs_run'],
     },
     {
       id: 'callStatement',
@@ -742,12 +742,12 @@ const SPECS: Record<LoweringSectionKey, readonly RowSpec[]> = {
     {
       id: 'numberType',
       ts: 'export function twice(x: number): number {\n  return x * 2\n}',
-      refused: true,
+      pick: ['twice'],
     },
     {
       id: 'booleanType',
       ts: 'export function on(x: boolean): f32 {\n  return x ? 1. : 0.\n}',
-      refused: true,
+      pick: ['on'],
     },
     {
       id: 'integerLiteral',

@@ -103,8 +103,8 @@
 //      reaches the Console tab with the line of host.ts it was written on, beside what `run()`
 //      returned; Stop removes the frame; and the link, which carries host.ts, opens with no
 //      frame until Run is clicked. Run from the Result tab on loop-fuse, whose run() draws
-//      nothing, brings the Console tab and its value to the front; on host-helper, which
-//      draws, the Result tab stays and the value is on a line under the frame
+//      nothing and returns arrays, keeps the Result tab with the arrays plotted on the frame
+//      and the value on a line under it, as on host-helper, which draws
 //  50. the workspace: a bare link opens on the gallery, a tile opens that example in the
 //      editor with a tab for each file it imports, an edit to the imported file changes the
 //      emitted WGSL, a new file is a tab the main file can import, the link carries the
@@ -1405,8 +1405,8 @@ async function checkPixelConsole(page, problems) {
   await pickExample(page, 'hello');
   const source = (await sourceOf(page))
     .replace(
-      'export function fs(): Color {',
-      'export function fs(p: builtin<"position">): Color {\n  console.log("at", p.x, p.y);',
+      'export function fs(): vec4 {',
+      'export function fs(p: builtin<"position">): vec4 {\n  console.log("at", p.x, p.y);',
     )
     .replace('let x = -0.8;', 'console.log("vertex", i);\n  let x = -0.8;');
   await typeSource(page, source);
@@ -1738,21 +1738,24 @@ async function checkBindings(page, problems) {
   }
   await page.selectOption('[data-engine]', 'auto');
 
-  // The same example by its own name is "pending" in the compiler's example.json (`0145 M4.7`),
-  // so no generated host.ts stands in for the one it waits for: the site's runner dispatches it,
-  // the host.ts tab holds a note, and no frame runs (compiler change 0145, decision D-a).
-  await pickExample(page, 'array-length');
+  // An example the compiler records as "pending" for `0145 M4.7` with a compute entry and no
+  // host.ts keeps no generated host.ts: the site's runner dispatches it, the host.ts tab holds
+  // a note, and no frame runs (compiler change 0145, decision D-a). `array-length` was this
+  // example until the compiler gave it a host.ts of its own; `subgroup-reduce` stands in.
+  await pickExample(page, 'subgroup-reduce');
   const waiting = await hostReport(page);
-  if (waiting.hosted) problems.push('array-length is run by a generated host.ts');
+  if (waiting.hosted) problems.push('subgroup-reduce is run by a generated host.ts');
   if (!(await page.isVisible('[data-engine]')))
-    problems.push('array-length shows no engine control, so no site runner draws it');
+    problems.push('subgroup-reduce shows no engine control, so no site runner draws it');
   const waitingRows = await page.evaluate(
-    () => document.querySelector('[data-result="dst"]')?.textContent ?? '',
+    () => document.querySelector('[data-result="seen"]')?.textContent ?? '',
   );
-  if (!/\[0\]/.test(waitingRows) || !/\[1\]/.test(waitingRows))
-    problems.push(`the site showed no rows for dst of array-length: "${waitingRows.slice(0, 80)}"`);
+  if (!/\[0\]/.test(waitingRows))
+    problems.push(
+      `the site showed no rows for seen of subgroup-reduce: "${waitingRows.slice(0, 80)}"`,
+    );
   console.log(
-    `  compute: array-length (pending) run by the site, dst ${waitingRows.split('\n')[0]}`,
+    `  compute: subgroup-reduce (pending) run by the site, seen ${waitingRows.split('\n')[0]}`,
   );
   await openTab(page, 'result');
 
@@ -3391,9 +3394,9 @@ async function checkWorkspace(browser, origin) {
             'import { fbm } from "./noise.shade.ts";',
             'import { fbm } from "./noise.shade.ts";\nimport { wave } from "./lib/extra.shade.ts";',
           )
-          .replace('cover), 1)', 'cover) * wave(vo.uv.x, U.time), 1)');
+          .replace('cover), 1)', 'cover) * wave(uv.x, U.time), 1)');
         model.setValue(text);
-        return text.includes('wave(vo.uv.x, U.time)');
+        return text.includes('wave(uv.x, U.time)');
       });
       if (!usesNewFile)
         problems.push('the check found no colour to scale by the new file in imported-noise');
@@ -4041,10 +4044,11 @@ async function checkHostTs(browser, origin) {
         .catch(() => false);
       if (!ran) problems.push('Run on a linked host.ts printed nothing');
 
-      // A run that draws nothing shows its value: the run of the Result tab puts it in the
-      // Console tab and on the line under the frame once run() returns. loop-fuse is the owner's report (2026-10-13):
-      // its run() resolves to the three scopes' values, and the Result tab showed an empty
-      // frame. A run that draws keeps the Result tab, where its picture is.
+      // A run shows its value: the Console tab and the line under the frame hold it once run()
+      // returns. loop-fuse is the owner's report (2026-10-13): its run() resolves to the three
+      // scopes' values, and the Result tab showed an empty frame. A run that draws keeps the
+      // Result tab, where its picture is, and a run that draws nothing and returns numbers has
+      // the frame plot them (src/lib/return-plot.ts), so the tab keeps its picture too.
       const shownAfterRun = async (id, pattern) => {
         await pickExample(page, id);
         await page.click('[data-target="result"]');
@@ -4071,14 +4075,33 @@ async function checkHostTs(browser, origin) {
             return line && line.getClientRects().length > 0 ? (line.textContent ?? '') : '';
           })(),
         }));
+        const frame = await (await page.$('iframe[data-host-frame]'))?.contentFrame();
+        const colours = await frame
+          ?.$eval('canvas', (canvas) => {
+            const { width, height } = canvas;
+            const context = canvas.getContext('2d');
+            if (!context) return 0;
+            const data = context.getImageData(0, 0, width, height).data;
+            const seen = new Set();
+            for (let i = 0; i < data.length; i += 4 * 97)
+              seen.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+            return seen.size;
+          })
+          .catch(() => 0);
         await page.click('[data-run-host]');
-        return { row, ...state };
+        return { row, ...state, colours: colours ?? 0 };
       };
       const fused = await shownAfterRun('loop-fuse', /run\(\).*reduce: \{ sum: /);
       if (!fused.row) problems.push("loop-fuse's run() returned nothing to the Console tab");
       if (!(fused.tab === 'console' && fused.visible) && !/^run\(\)/.test(fused.under))
         problems.push(
           `loop-fuse's run() value is not on screen after the run: the ${fused.tab} tab is shown and the line under the frame reads "${fused.under}"`,
+        );
+      // loop-fuse draws nothing and returns arrays, so the frame plots them: more than one
+      // colour on its canvas, and the Result tab stays.
+      if (fused.tab !== 'result' || fused.colours < 2)
+        problems.push(
+          `loop-fuse returns arrays and its frame did not plot them: the ${fused.tab} tab is shown, ${fused.colours} colour(s) on the canvas`,
         );
       // host-set-unique (compiler change 0080): two kernel functions collect into the host's
       // own Set and Map, and the Console tab shows their entries in insertion order.
@@ -4165,7 +4188,7 @@ async function checkHostTs(browser, origin) {
       };
       for (const [id, pattern] of [
         ['hello', /waits for compiler work \(0138 milestone 5\)/],
-        ['array-length', /waits for compiler work \(0145 M4\.7\)/],
+        ['subgroup-reduce', /waits for compiler work \(0145 M4\.7\)/],
         ['hello-camera', /has no host\.ts.*no entry point/],
       ]) {
         const shown = await noteOf(id);
@@ -4176,13 +4199,15 @@ async function checkHostTs(browser, origin) {
             `'${id}' has a note and also a host.ts: editor ${shown.editorShown}, text ${shown.text.length} characters, Run ${shown.runShown}, ${shown.frames} frame(s)`,
           );
       }
-      const ownHost = await noteOf('host-compute');
-      if (
-        ownHost.note !== '' ||
-        !ownHost.editorShown ||
-        !ownHost.text.includes('export async function run')
-      )
-        problems.push('the host.ts tab of host-compute does not hold its own host.ts');
+      for (const id of ['array-length', 'host-compute']) {
+        const ownHost = await noteOf(id);
+        if (
+          ownHost.note !== '' ||
+          !ownHost.editorShown ||
+          !ownHost.text.includes('export async function run')
+        )
+          problems.push(`the host.ts tab of ${id} does not hold its own host.ts`);
+      }
       await page.click('[data-run-host]');
       console.log(
         `  host.ts tab: ${tabs.slice(0, 2).join(', ')}; type error marked: ${errors[0] ?? 'none'}; frame sandbox: ${sandbox.join(', ')}; console: ${printed.join(' | ').slice(0, 200)}; linked frames before Run: ${before.length}; loop-fuse after Run: ${fused.tab} tab, ${fused.row.slice(0, 60)}; host-set-unique: ${collected.row.slice(0, 90)}; host-helper after Run: ${drawn.tab} tab, "${drawn.under}" under the frame`,

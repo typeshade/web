@@ -455,7 +455,7 @@ export const en = {
       numberP:
         'A `number` in a parameter or a return position is the scalar slot. The ambient file declares a GPU scalar as a branded number whose brand is optional, so a literal and any branded scalar both fill it.',
       widthP:
-        "A declaration you write still needs a width, and a bare `number` on a field or a parameter is refused; [the TypeScript constructs page](languageFromTypescript) carries that row with the compiler's own message.",
+        "A `number` you write as a type is inferred from its uses, and `f32`, `i32` and `u32` fix a width; [the TypeScript constructs page](languageFromTypescript) carries that row with the compiler's emit.",
       positionsP:
         'A parameter named by position (`a0`, `a1`) carries a name the ambient file generates. A call passes its arguments in order and names none of them.',
       helpersP:
@@ -653,7 +653,7 @@ export const en = {
       coreP:
         'The `SDxxxx` codes, from the `CODES` catalogue in `typeshade/dev`. The core IR layer raises them under the [`fn()`](apiFn) builder and under a `"use typeshade"` file alike, and the front end refuses many of the same mistakes first under a code of its own.',
       numberingH: 'Numbering',
-      numberingP: "The front end's registry explains its numbers in its own header:",
+      numberingP: "The front end's registry records each gap in its numbering, with the reason:",
       exampleTag: 'Example',
       groups: {
         file: 'The file',
@@ -747,13 +747,14 @@ export const en = {
         index: 'Error codes',
         builderPage: 'The `fn()` builder',
       },
-      // The line a front-end code leads with where its constant has no JSDoc. When the
-      // registry documents one of these, the build stops and asks for its line to go.
+      // The line a front-end code leads with. The compiler's registry keeps no comments on
+      // its constants, so each live code has its line here. When the registry documents one of
+      // these again, the build stops and asks for its line to go.
       lines: {
         MISSING_DIRECTIVE:
           'A file compiled as TypeShade that has no `"use typeshade"` directive at all.',
         TYPE_MISMATCH:
-          'Two types that do not fit where they meet (an operator, a condition, a declaration, a return or an argument), a read of an optional value (`T | undefined`, `T | null` or `T | null | undefined`) that no test narrowed (Rule 7.10), or a constant the compiler folds that WGSL refuses: a shift amount past 31, a divisor of 0, clamp bounds that cross, an f32 past its range or a builtin call outside its domain, such as `Math.pow(-2., 2.)`.',
+          'Two types that do not fit where they meet (an operator, a condition, a declaration, a return or an argument), a read of an optional value (`T | undefined`, `T | null` or `T | null | undefined`) that no test narrowed (Rule 7.10), or an f32 literal past its range. A shift amount past 31, a divisor of 0, clamp bounds that cross and a builtin call outside its domain compile where they are written in a function and take the value the run-time form takes (Rule 7.4). At module scope the same forms compile too: a module constant that holds one is computed in each function that reads it, and a module variable that holds one is set at the start of each entry (Rule 6.3 and Rule 6.5). A scalar `f64` constant divided by a proven zero is not supported yet.',
         UNKNOWN_FN:
           'A call to a function the file neither declares nor imports, or to a builtin the language removed because ECMAScript spells it, such as `arrayLength(xs)`, whose message names `xs.length` (Rule 9.9).',
         CONST_ASSIGN:
@@ -770,6 +771,86 @@ export const en = {
         BACKEND:
           "A backend that refused to emit a module the front end accepted. The message is the backend's own.",
         INDEX_OOB: 'A constant index outside the length of what it indexes.',
+        UNKNOWN_TYPE:
+          'A type name that nothing declares, in a parameter, a type argument, an alias, an `implements` clause or a base class, or a type that this surface does not take where the mapper reads one (Rule 2.1). A base that the file declares and does not collect as a struct is `STRUCT_FIELD`.',
+        STRUCT_FIELD:
+          'An invalid struct field or declaration shape. A class with no fields is accepted; this code covers an invalid field declaration, an empty struct that is not a class, an `@align` on a field, which is not applied, and a user-defined value whose uses give it two locations, and two user-defined inputs of a fragment entry that carry one name at two locations, which GLSL ES 3.00 cannot link by name (Rule 6.6).',
+        HOST_STMT:
+          'Host control flow and JavaScript runtime forms that no shader has: `await`, `yield`, an `async` or generator function, `try`/`catch`/`throw`, `for…in`, `var`, a spread outside an object literal and a template string. A `new` is a class rule, `CLASS_MEMBER`.',
+        SWITCH_CASE:
+          'An invalid `switch` case: a label that is not an integer constant, does not fit the selector or repeats another; an empty clause with no body below it to share; a body whose end is reachable above a clause with a body, which TypeScript runs on into and WGSL does not (Rule 7.3); or a `continue` in a switch that no loop encloses.',
+        ASSIGN_TARGET:
+          'An assignment or `++`/`--` target that is not a writable place, such as a temporary. An unknown name is `UNKNOWN_NAME`, and a write to a known immutable binding is `CONST_ASSIGN`.',
+        ARITY_MISMATCH:
+          'A wrong number of arguments, elements or fields at a call or a constructor.',
+        FUNCTION_SHAPE:
+          'A function declaration or parameter shape that TypeShade does not support, such as a missing name or body, a rest parameter or a destructured parameter.',
+        RETURN_SHAPE:
+          'A `return` of the wrong shape: a bare `return` where a value is required, a function that returns `undefined` and no value, or a compute entry with no return type annotation that returns a value.',
+        UNKNOWN_NAME:
+          "A reference to a name that TypeShade cannot resolve and that is not a function call (`UNKNOWN_FN`) or a type name (`UNKNOWN_TYPE`). A name that the library declares for TypeScript's own use (`Object`, `Math`, `Symbol`), or that the file declares as an enum, a namespace, a class or a type, and that is read as a value, says what it is.",
+        DUPLICATE_SYMBOL:
+          'The same function, binding, module constant or struct name declared twice in one scope. A struct counts whichever spelling each declaration uses: a class, an interface and a type alias of one name are one struct, so a second declaration is a duplicate.',
+        BUILTIN_NAME:
+          'A `@builtin("...")` with a malformed name argument, or with an id outside WGSL\'s builtin vocabulary.',
+        BUILTIN_STAGE:
+          'A `@builtin(...)` id used as the input or output of the wrong stage, for example `frag_depth` on a vertex return or `front_facing` on a vertex parameter.',
+        WORKGROUP_SHAPE:
+          "A warning: `@compute([x, y, z])` exceeds one of WebGPU's default compute limits (256 for `x` and `y`, 64 for `z`, 256 invocations in all), so a device requested without a raised limit refuses the pipeline.",
+        MAT_UNSUPPORTED:
+          'A non-square `matCxR<f64>`: the fp64 pass carries one double-float body for each dimension, so only a square matrix of doubles lowers. Every `matCxR<f32>` is a type.',
+        ATTRIBUTE_NAME:
+          'A decorator or an entry form that this surface does not read: an identifier outside the attribute vocabulary (`@vertex`, `@fragment`, `@compute`, `@builtin`, `@location`), such as a misspelled `@vertx`; a WGSL attribute that the surface writes another way or does not borrow, such as a written `@diagnostic(…)`; a stage written as a call, such as `vertex(f)`; an entry that is written in a form that Rule 8.1 refuses, such as `export default`; or a decorator on a declaration or in a place that takes none (Rule 6.7). It also covers an options object that the compiler cannot read: an option that is not `interpolate`, `invariant` or `blend_src`, an option written twice, a union of option types, a type that is no object type, a value of `invariant` that resolves to `boolean`, and options written where no entry input or output stands (Rule 6.6). Without this code the decorated function or field would silently stop being an entry point or an I/O field.',
+        STRUCT_FIELD_MISSING_ATTR:
+          'A user-defined input of a compute entry: a parameter, or a field of its struct, that carries no `builtin<…>`. A compute entry has no user-defined input in WGSL, so the front end refuses it. On a vertex or fragment entry a value with no attribute is user-defined, and the compiler gives it its location (Rule 6.6).',
+        SYNTAX:
+          'A TypeScript parse error in a `"use typeshade"` file, such as an unclosed parenthesis, a missing brace or an unexpected token. The file is not lowered or emitted. The language service shows TypeScript\'s own syntactic diagnostic in its place.',
+        RECURSION:
+          'A call cycle through a function that writes no result type. A function that reaches itself, directly or through other functions, compiles when it writes its result type (Rule 8.4). Without the type, the compiler cannot infer it from a cycle and refuses.',
+        UNSIZED_ARRAY_LENGTH:
+          '`.length` on an `array<T>` with no size that is not in storage: a `uniform<array<T>>`, a local or a parameter. A runtime-sized storage array reads its length from the buffer. Any other array needs an explicit size.',
+        MODULE_VAR:
+          'A module variable declared or used where its address space forbids it: a `const` with an address-space wrapper, a `workgroup` variable with an initializer, a type that the space cannot hold (a texture, a runtime-sized array, an atomic in a per-invocation variable), an initializer that is not a constant, or a `workgroup` variable reached from a vertex or fragment entry. Also the retired `perInvocation<T>` wrapper, which a plain top-level `let` replaced.',
+        BARRIER_PLACEMENT:
+          '`workgroupBarrier()` or `storageBarrier()` where a barrier cannot stand: in a vertex or fragment entry, which has no workgroup, or as a value, since a barrier is a statement. A barrier under control flow that the invocations do not share is `UNIFORMITY`.',
+        CLASS_MEMBER:
+          'A class member shape that the surface does not take, a use of a member that the class rules refuse, or a `new` that builds no class (Rule 8.13). Getters and setters, static fields and methods, overload signatures, abstract members, `#` private names and methods that change their object all compile. The message names the member or the target and the edit.',
+        MATH_ARGUMENT:
+          'A math builtin called with arguments that its signature does not take: two shapes that had to agree (`dot(vec3, vec2)`), an element kind that the builtin has no form for (`sin` on an integer vector), a scalar where a vector is due (`normalize(s)`), or a factor, exponent, offset or count of the wrong type. The message names the offending argument and, where one is short, the fix: splat the scalar, cast one side, or give the vectors one size.',
+        WORKGROUP_ARG:
+          '`@compute(...)` with an argument that is not an array literal of one to three whole numbers: an object, a bare number, an identifier, or an empty or four-wide array. The check of the default limits is `WORKGROUP_SHAPE`.',
+        F64_ENTRY_IO:
+          "An emulated double (`f64` or a `vec64`) on an entry's IO boundary: a `@location` parameter, a `@location` field of an IO struct or an entry's return. A double is a pair of `f32` words after lowering, and a varying interpolates each word on its own. Narrow with `f32(x)`, or read the double in the stage that needs it, since a uniform or a storage binding carries an `f64`.",
+        TEXTURE_ARGUMENT:
+          "A plain argument of a texture read that the target has no overload for: a coordinate or gradient of the wrong width for the texture's dimension or of an element kind that the read does not take, a layer, mip level or sample index that is not a whole number of 0 or more, or a `level`, `bias` or `depth_ref` that is not an `f32`. A texture that is wrong for the call, such as a sampled texture handed to `textureStore`, is `TYPE_MISMATCH`.",
+        ENABLE_NAME:
+          'A file-level `"enable <extension>";` directive that names an extension outside the vocabulary of the WGSL backend\'s capability profile. A misspelled name would otherwise be an ordinary string statement and silently enable nothing.',
+        LAYOUT:
+          "A buffer binding's store type that breaks one of WGSL's host-shareable rules: a `bool`, alone or in a vector, in a `uniform` or `storage` binding; a runtime-sized `array<T>` that is not the last member of its struct; a runtime-sized array in a uniform; or a two-row matrix (`mat2x2`, `mat3x2`, `mat4x2`) in a uniform, which WGSL and std140 lay out at different offsets (Rule 4.8).",
+        UNIFORMITY:
+          "A barrier, a `workgroupUniformLoad`, or a derivative or implicit-LOD sample that the compiler's rewrite cannot reach, reached under a condition on a non-uniform value, or after a `return`, `break` or `continue` taken under one (Rule 8.5). The message names the value as the author wrote it and the statement.",
+        RESERVED_NAME:
+          "`eval` or `arguments` bound by a variable, a parameter or a function, which ECMAScript's strict mode, and TypeScript with it, lets no declaration do (Rule 2.1).",
+        MISPLACED_DIRECTIVE:
+          'A `"use typeshade"` directive after another top-level statement (Rule 3.1). In ECMAScript a directive is only a leading string statement, so TypeScript reads a late one as an ordinary string. The fix is to move the directive, not to add one; a file with no directive at all is `MISSING_DIRECTIVE`.',
+        KERNEL_LOOP_ON_CPU:
+          'A warning on a loop of a kernel function (Rule 8.22) that the independence proof refused: the loop runs on the CPU. The message names the line and the names that stop it, and the remedy. The program is correct either way.',
+        CONSOLE_NOT_RECORDED:
+          "A warning under `compile(src, { console: 'gpu' })`: a `console` call that the WGSL does not record. The message gives the reason: a vertex entry reaches the call, an argument has no fixed size or is not a value, or the stage has no room for another storage buffer. The call still reaches the sink on the CPU (Rule 11.9).",
+        IMPORT:
+          "An import that the compiler does not follow (Rule 3.9): a path that names no file or one that this compile cannot read, a file that is not a shader module, a package that no `node_modules` holds, a subpath that a package's `exports` does not name, a name that the module does not export, or a form that a shader module has no use for (a default import or export, an import that names nothing, `import(...)`, `require`).",
+        REFERENCE:
+          "A reference form that is not supported yet (Rule 8.8, change 0142): `@inout` or `@out`, which are removed because an object parameter is the caller's object with no mark, and a call that may give back an object that has a name. The message names the edit.",
+        REFERENCE_ALIAS:
+          'Two names for one object in one call, where a write reaches one of them: `f(a, a)` where `f` writes one of the two, or a module variable passed to a function that also uses its name. The message says that the form is not supported yet (change 0142).',
+        UNASSIGNED_READ:
+          "A read of a local before it is assigned on every path (Rule 7.6), by TypeScript's rule for its TS2454. An argument is a read, and no call assigns the caller's local. The editor shows this code where TypeScript reports TS2454.",
+        KERNEL_WORKGROUP_REDUCES:
+          'A kernel function with `@workgroup_size` that has a loop which reduces (Rule 8.22). A reduction always runs in the tree of 256, so an attribute that asks for another size cannot be honored. The message names the function and the remedy.',
+        HOST_RESERVED_FIELD:
+          "A field of the class of an exported binding that is named like a member of its host accessor (Rule 6.1): `set` on the class of an exported `uniform<T>` or of the element of an exported storage array, and `needsUpdate` or `dispose` on the class of an exported `uniform<T>`. The host sets a field through its accessor (`camera.pos.set(…)`), so a field of the accessor's own name cannot be reached.",
+        UNSUPPORTED:
+          'The catch-all for a diagnostic whose site does not yet deserve its own code. It stays parked at TS8099, past the sequential range.',
       },
     },
     // The design rules at /reference/rules/: one page per rule of the compiler's design
@@ -1174,12 +1255,7 @@ export const en = {
       // What a tile with nothing to draw says instead, keyed by the reason in NO_STILL_REASONS
       // (scripts/artifacts.mjs). The tile names what the example is, not what is missing.
       stillKinds: {
-        'no-glsl': 'WGSL only',
-        control: 'Host controls',
-        texture: 'Needs textures',
-        uniform: 'Host data',
-        'vertex-buffer': 'Vertex buffer',
-        host: 'Runs from host.ts',
+        'no-entry': 'No entry point',
       },
       files: 'Files',
       newFile: 'New file',
@@ -1235,6 +1311,12 @@ export const en = {
         'host.ts is running in a sandboxed frame over the canvas. Its console lines are in the Console tab.',
       hostConsole:
         'The lines host.ts printed, the newest last. It runs in a sandboxed frame over the canvas until you stop it.',
+      resultIndex: 'Index',
+      resultValue: 'Value',
+      resultBin: 'Bin',
+      resultCount: 'Count',
+      resultShowMore: 'Show more',
+      resultRange: 'Showing {shown} of {length}',
       hostNone: 'host.ts exports neither animate nor run, so only its top level ran.',
       hostUnloaded: 'The frame could not load the runtime, so host.ts did not run.',
       hostStopped: 'host.ts stopped, and its frame is gone.',
@@ -1248,7 +1330,7 @@ export const en = {
         'The host.ts of this example is not written yet. It waits for compiler work ({waitsFor}). The module and its emit work now, and the site draws the picture in the Result tab.',
       hostNoFile:
         'This example has no host.ts. The compiler records this reason: {reason}. The module and its emit are in the other tabs.',
-      // A host example's tile in the gallery: two files, and no still.
+      // The mark on the tile of an example that a host.ts runs: two files, with the still above it.
       hostTile: 'Module and host.ts',
     },
   },
@@ -1622,6 +1704,74 @@ export const en = {
       'Try an [example](examples) in the [Playground](playground), or follow the [quick start](quickStart) to set up a project.',
   },
 
+  oceanDemo: {
+    title: 'Ocean tech demo: a WebGPU sea written in TypeShade',
+    description:
+      'A live WebGPU ocean with simulated waves, foam, sky and shallow-water refraction, with every shader written in TypeShade. A research renderer, not a release.',
+    h1: 'Ocean tech demo',
+    intro:
+      'This page draws a simulated sea on your GPU with WebGPU. The waves, the sky, the water and the beach are all TypeShade shaders. Drag the picture to move over the water and scroll to zoom toward the pointer. You can also choose one of four camera presets, or change the wind and the height of the sun.',
+    tag: 'Scratch research renderer',
+    scratch:
+      "The renderer comes from the ocean experiment in the TypeShade repository (scratch/ocean). It is research code, not a released feature or a supported library, and the shaders and numbers on this page may change or disappear. It is a rendering and makes no claim to photographic accuracy.",
+    stageLabel:
+      'Live view of a simulated sea. Drag to move over the water. Scroll or pinch to zoom. Right-drag, Shift-drag or twist two fingers to rotate. With the keyboard, W, A, S, D or the arrow keys move, Q and E rotate, R and F or Page Up and Page Down change the height, T and G tilt, and plus and minus zoom.',
+    presetsLabel: 'Camera presets',
+    presets: { A: 'Shallow water', B: 'Open sea', C: 'Strong wind', D: 'Low sun' },
+    wind: 'Wind speed',
+    sun: 'Sun height',
+    pause: 'Pause',
+    play: 'Play',
+    hint: 'Drag to move, scroll or pinch to zoom, right-drag or twist two fingers to rotate',
+    fallbackH: 'WebGPU is not available here',
+    fallbackText:
+      'The live view needs a browser with WebGPU turned on. The picture below is a frame from the same renderer, captured on an NVIDIA GeForce RTX 2080 (camera S1 of the research report). See [WebGPU and WebGL2](conceptsWebgpu) for what the browsers support.',
+    fallbackReason: 'Reason:',
+    fallbackAlt:
+      'A still frame of the ocean demo: white foam streaks across turquoise shallow water along a beach.',
+    messages: {
+      starting: 'Starting the GPU',
+      terrain: 'Loading the sea floor',
+      warming: 'Preparing the waves and the shore, step {done} of {total}',
+      compiling: 'Compiling the shaders',
+      noGpu: 'This browser does not provide WebGPU.',
+      noAdapter: 'WebGPU is available, but the browser found no usable graphics adapter.',
+      noDevice: 'The browser could not create a WebGPU device: {reason}',
+      lost: 'The GPU connection was lost: {reason}. Reload the page to start again.',
+      error: 'The demo stopped: {reason}',
+      readout: 'Median frame time {ms} ms at {w}×{h} on {gpu}',
+      noAdapterName: 'unnamed adapter',
+    },
+    drawsH: 'What the demo draws',
+    draws1:
+      'The sea surface comes from a Fourier-domain wave simulation. A wind-driven spectrum evolves every frame, and an inverse FFT on the GPU turns it into displacement and slope maps in three cascades of 256 × 256 samples that cover different wavelengths. A foam map follows the places where the surface folds over itself, and a generated coastline with a beach makes the waves shoal and break near the shore.',
+    draws2:
+      "The water shader adds the reflected sky and the sun's glitter, light scattered inside the water and through wave crests, refraction of the sea floor in shallow water, and a weaker reflection in wave troughs, where the surface hides part of the sky. A temporal anti-aliasing pass resolves each frame.",
+    writtenH: 'Written in TypeShade',
+    written1:
+      "The wave simulation, the sky, the shore, the water and the resolve pass are TypeShade modules (`sim.shade.ts`, `sky.shade.ts`, `shore.shade.ts`, `water.shade.ts` and `post.shade.ts`, with `scene.shade.ts` for the terrain). TypeShade's Vite plugin compiles them to WGSL when the demo is built, and the TypeShade runtime runs them on WebGPU in your browser. The code that creates textures and submits each frame is plain TypeScript, and loading a module and creating a draw pipeline looks like this:",
+    codeLabel: 'Creating a draw pipeline from a TypeShade module',
+    timesH: 'Frame times',
+    times1:
+      "The project's research report measured the renderer on an NVIDIA GeForce RTX 2080 at 1920 × 1080 in Chrome 158 on Windows 11. Each camera ran 600 frames with temporal anti-aliasing and two GPU submissions per frame. Medians were 8.0 to 11.0 ms, and 95 % of frames finished within 10.0 to 13.0 ms, depending on the camera. The longest frame took 15.0 ms, so no frame went over 16.6 ms, the budget for 60 frames per second.",
+    times2:
+      'These are host time plus submit time for drawing the frame. They leave out the wave simulation step, and the harness pauses between frames to keep the GPU at 70 % duty. The figures come from section 24.4 of the research report, measured at commit 1f2ddadc7. This page runs the renderer at commit a0a0606e, which differs from the measured commit only in documents and measurement logs. No other GPU was measured. The readout under the picture shows the median for your own GPU at the size this page draws. Add `?w=1920&h=1080` to the address to draw at the measured size.',
+    tableCaption: 'Frame time in milliseconds, 1920 × 1080, REPORT.md section 24.4',
+    tableCamera: 'Camera',
+    tableMedian: 'Median',
+    tableP95: 'Percentile 95',
+    tableMax: 'Maximum',
+    limitsH: 'Limits',
+    limits: [
+      'The demo needs WebGPU and has no WebGL2 path.',
+      'The page draws 1280 × 720, or 960 × 540 on phones and touch screens, and scales the picture to fit. Phones and integrated GPUs were not measured and may run well below 60 frames per second.',
+      'The sea was tuned for winds of 8 to 18 m/s. Between the three tuned winds and beyond them, the amount of foam is interpolated and was not checked against a simulation.',
+      'In the Shallow water preset, the wet sand and the surf foam on the beach update every 0.25 s of wave time. The other presets keep the shore state from the start-up warm-up.',
+      'The sea floor is a 2 MB file produced by the project\'s own terrain generator. The page uses no other image or model data.',
+    ],
+    next: 'To write shaders like these yourself, try an example in the [Playground](playground) or follow the [quick start](quickStart).',
+  },
+
   benchmarks: {
     metricH: 'Measurement',
     metrics: {
@@ -1921,9 +2071,9 @@ export const en = {
         "What follows: `new` builds a value and not an object with identity, the order of a class's fields is the layout of the bytes the host writes, and resources use explicit bindings, including `declare` declarations. [Types](languageTypes) states the struct surface and [Resources](languageResources) states the declarations.",
       callsH: 'Calls',
       callsP:
-        'WGSL and GLSL ES disallow recursive call graphs. A compiler may inline helpers or emit supported calls. Hardware stack details do not define this language restriction.',
+        'WGSL and GLSL ES disallow recursive call graphs. TypeShade accepts a recursive function anyway: the compiler inlines a cycle whose depth it can prove, and runs any other cycle as a loop over a stack of its own.',
       callsRule:
-        'What follows: recursion is rejected, and a helper is an ordinary function the compiler can follow to its leaves. [Functions](languageFunctions) states what a call may be.',
+        'What follows: a recursive function writes its result type, and a call that needs more stack than the compiler gives it sets the run-time error flag. [Functions](languageFunctions) states what a call may be.',
       loopsH: 'Loops',
       loopsP:
         'Invocations can follow different paths and iteration counts. Divergence may affect throughput. A loop does not synchronize an entire stage; communication needs the synchronization rules of its execution and memory scope.',
@@ -1951,7 +2101,7 @@ export const en = {
         ],
         [
           'Disallows recursive call graphs in WGSL and GLSL ES',
-          'A nonrecursive call graph',
+          'A recursive function that writes its result type; the compiler removes the cycle',
           '[Functions](languageFunctions)',
         ],
         [
@@ -2138,17 +2288,17 @@ export const en = {
       loadP:
         "A host that draws its own frames, an engine or a renderer, loads each compiled program into the program runtime, `typeshade/runtime`, and runs it there. A program travels as its manifest, one object that holds the shader code, the bindings and the entry points. `packModule(compile(source).module)` returns it, a module's host import gives it as its default export, and it is plain JSON a build can write to disk.",
       loadOwnsP:
-        "The runtime then does most of what the table above gives the application. It uses the application's `GPUDevice` when `createRuntime({ device })` names one, and never destroys it, or requests a device with the features and limits the programs need and the limits `createRuntime({ limits })` names. It builds every pipeline and bind group from the layouts in the manifest, packs each binding from the value a draw or a dispatch passes by name, and makes the buffers, textures and samplers. The application writes what the compiler cannot know: each pipeline's targets, depth and topology, and when a frame is drawn. A `GPUBuffer`, `GPUTexture` or `GPUSampler` of its own binds as it is, and the frame's `encoder` and a pass's `raw` encoder take its own commands.",
+        "The runtime then does most of what the table above gives the application. It uses the application's `GPUDevice` when `createDevice({ device })` names one, and never destroys it, or requests a device with the features and limits the programs need and the limits `createDevice({ limits })` names. It builds every pipeline and bind group from the layouts in the manifest, packs each binding from the value a draw or a dispatch passes by name, and makes the buffers, textures and samplers. The application writes what the compiler cannot know: each pipeline's targets, depth and topology, and when a frame is drawn. A `GPUBuffer`, `GPUTexture` or `GPUSampler` of its own binds as it is, and the frame's `encoder` and a pass's `raw` encoder take its own commands. When a draw or a dispatch records into a pass that the host began itself, the host also names the encoder that began it, as `pipeline.draw(pass, bindings, geometry, { encoder })` or `pipeline.dispatch(pass, bindings, workgroups, { encoder })`, so the runtime keeps the call's buffers with that encoder until `submit(encoder)` (change 0173).",
       loadOptionsP:
         "Set a program's overrides by name through `RenderState.constants` for a draw or the `constants` option of `Program.compute()` for a dispatch. The compute pipeline resolves `workgroupShape` from the entry's defaults and selected values; read it before calculating dispatch counts. The runtime checks the selected shape against the active WebGPU device's limits. `Frame.submit()` returns the console's line and dropped-call counts for each recorded entry. A host with a console sink reads those counts to report calls that did not fit in the recording buffer.",
       loadEmitP:
-        'A host that enables console recording after the build can pass `repack` from `typeshade/emit` as `createRuntime({ emit: repack })`. Build the manifest with `packModule(module, { ir: true })` so it carries the portable IR. The load-time emitter uses the emit options stored in the manifest and carries no TypeScript front end. The fuse scope, `fuse` from `typeshade/fuse`, stands beside it (Rule 11.11). `device.fuse()` records calls without a registration import and loads the planner when needed. The body runs synchronously once; queued calls and reads retain their order. Explicit imports remain supported.',
+        'A host that enables console recording after the build can pass `repack` from `typeshade/emit` as `createDevice({ emit: repack })`. Build the manifest with `packModule(module, { ir: true })` so it carries the portable IR. The load-time emitter uses the emit options stored in the manifest and carries no TypeScript front end. The fuse scope, `fuse` from `typeshade/fuse`, stands beside it (Rule 11.11). `device.fuse()` records calls without a registration import and loads the planner when needed. The body runs synchronously once; queued calls and reads retain their order. Explicit imports remain supported.',
       loadNote:
         'The program runtime accepts WebGPU and WebGL2. The WebGL2 tier draws fragments and runs a compute entry as the GLSL ES 3.00 pass program the manifest carries. It refuses with a `TypeError` what it does not support yet, such as a multisampled, layered or 3D texture or a storage texture in a draw, and what only WebGPU has, such as a `GPUCommandEncoder`. A fallback for the first group is later work.',
       reflectionH: 'Reflection',
       reflectionP: `\`reflect()\` reads a compiled module and returns its bindings: the group and index the shader declared, the address space, the access the shader needs, and for a uniform struct the fields with their offsets and sizes under the ${facts.layoutStandards.join(' and ')} layouts. A host builds its bind group layout entries out of that list and packs its uniform buffer from those offsets. The numbers the shader was compiled with are the numbers the host writes, so the two sides stay in step.`,
       reflectionNote:
-        'A field renamed in the shader changes the reflection at the next build, and the host code that reads the reflection follows it.',
+        "A field renamed in the shader changes the reflection at the next build, and the host code that reads the reflection follows it. A host that builds its resources from the reflection alone can also declare each sampled texture's format and each sampler's state in the `resources` option of `compile()`. The matching `BindEntry` then carries `textureFormat` or `samplerState`, and a binding with no declaration carries neither (change 0181).",
       runtimeH: 'Runtime',
       runtimeP: `A module the host compiles needs nothing of TypeShade in the browser. The compiler runs where the shader text is produced: in a build, in a test, or in an editor through the [language service](languageService), and what reaches the browser is the emitted shader source and the host code the application already had. A module the host imports carries \`typeshade/runtime\` into the bundle, the code its calls run on, and no compiler, because the Vite plugin compiles the module when the bundle is built. A call runs on the first tier the browser has, WebGPU, then WebGL2, then the CPU; \`createDevice({ prefer })\` opens a device on the first of those tiers that opens, and the tiers after it stay a call’s fallback. A \`Buffer\` of scalars, which \`array()\` or \`device.array()\` makes, keeps an array on the GPU between calls. A host that loads programs into the program runtime ships the same \`typeshade/runtime\` and the manifests, and no compiler either. TypeShade installs ${facts.runtimeDeps} runtime dependency, TypeScript, which \`compile()\` and the language service read source with.`,
       runtimeOwnerP:
@@ -2319,7 +2469,7 @@ export const en = {
       "A document can import another shader file by a relative path, or a package's by the package's name, found in `node_modules` the way Node finds one (Rule 3.9). The service resolves the import against the document's `uri` by the rule `compile()` follows, or through the `resolveImport` you pass it, and reads a file it has not opened through `readDocument`, which returns the file's text or `undefined` and is asked for each package's `package.json` too. `compile()` takes the same two options, so the editor and the compiler read one program, and an import the two cannot follow is `TS8072` in both. To let go to definition open a built-in name such as `u32`, `vec3` or `mix`, write the declarations the service holds to a file and pass its uri as the optional `ambientLibUri`; a definition found in the ambient declarations is then reported in that file, and without the option the service drops such locations.",
     packagingH: 'Packaging',
     packagingP:
-      'The service runs on `typescript`, which the package lists as a required peer dependency. The main entry needs it too, because `compile()` reads a `"use typeshade"` file with the TypeScript parser, so a program that imports only the compiler installs it as well, and `typeshade/language-service` uses that same copy.',
+      'The service runs on `typescript`, which the package lists as a required peer dependency. The main entry needs it too, because `compile()` reads a `"use typeshade"` file with the TypeScript parser, so a program that imports only the compiler installs it as well, and `typeshade/language-service` uses that same copy. A Node build script that calls `compile()` and `reflect()` imports them from `typeshade/compiler`, an entry whose imports need no DOM lib. The main entry, `typeshade`, also exports the browser-side calls and so needs the DOM lib in a TypeScript program that type-checks the source. Either entry reads the source with the compiler options of the repository, `tsconfig.base.json`. A stricter consumer type-checks the built declarations with `skipLibCheck` (change 0179).',
     exampleH: 'Example',
     exampleP:
       'A host opens one document, asks for its diagnostics and for the hover at a position, and compiles it for an output pane.',
@@ -2556,16 +2706,8 @@ export const en = {
       /** What the page says where it draws no picture, one line per reason in
        *  NO_STILL_REASONS (scripts/artifacts.mjs). */
       noPicture: {
-        'no-glsl': `This example has no ${glsl} form, and the canvas runs one program on both backends, so the page shows no picture.`,
-        control:
-          'This example is steered by a control the page has no value for, so the page shows no picture.',
-        texture:
-          'This example reads a texture the page has no data for, so the page shows no picture.',
-        uniform:
-          'This example declares a uniform field the page has no value for, so the page shows no picture.',
-        'vertex-buffer':
-          'This example reads its vertex attributes from a buffer the page does not bind, so the page shows no picture.',
-        host: 'This example is run by its own `host.ts`, which the Playground runs as written, so the page shows no picture. Open it in the Playground to see it draw.',
+        'no-entry':
+          'This example has no entry point and no host.ts that calls its functions, so nothing runs here and the page shows no picture.',
       },
     },
     glsl: {
@@ -2656,7 +2798,7 @@ export const en = {
         ['`declare`', 'Names a GPU resource supplied by the host.'],
         ['function parameter', 'Holds a GPU value or a stage builtin input.'],
         ['class', 'Defines a GPU struct and its field metadata.'],
-        ['number', 'Use GPU numeric types such as `f32`, `i32` and `u32`.'],
+        ['number', 'Inferred from its uses. Write `f32`, `i32` or `u32` to fix a width.'],
       ],
       tsNote:
         'TypeShade keeps TypeScript syntax and gives it GPU semantics. JavaScript runtime behavior does not carry over automatically.',
@@ -2721,7 +2863,7 @@ export const en = {
         boundaryItems: [
           'An entry point is a top-level function, not a method.',
           'A class with no instance fields can be constructed and can have methods, accessors and static members. Its host value is `{}`, and a result is an instance of the class when the module exports it (Rule 8.21). Reflection includes the internal GPU storage footprint: 4 bytes in std430 and 16 bytes in std140, with no authored field added.',
-          'A derived value can be used where its base class is declared when the compiler proves that the base view is read-only and preserves dispatch. Overrides, receiver writes and observable alias mutation require a concrete type or remain unsupported.',
+          'A derived value can be used where its base class is declared. Where the compiler cannot prove the class of the value, the value carries a tag and a method call is a branch on it. A base-typed value in a binding or in the signature of a stage or a kernel function is refused, since the tag and the subclass fields have no host layout (Rule 8.9).',
           'A getter and a setter each lower to a function of their own, and a class has one constructor, as in TypeScript.',
           '`new` builds a value inside a function body, and a module constant takes an object literal.',
           'Prefer a type alias or an interface when no field needs an initializer.',
@@ -2945,7 +3087,7 @@ export const en = {
           'TypeShade uses TypeScript syntax but does not inherit every JavaScript runtime value type as a shader value. This page focuses on the values that are actually represented and computed on the GPU.',
         mapping: '1. TypeScript types and GPU types',
         mappingP:
-          'Instead of treating a broad runtime type such as `number` as a shader value, TypeShade uses explicit GPU representations such as `f32`, `i32` and `u32`. `vec*` and `mat*` are GPU arithmetic values, not JavaScript objects.',
+          'A `number` written as a type is inferred from its uses, so the compiler picks the GPU representation. `f32`, `i32` and `u32` fix a width when you want to choose it. `vec*` and `mat*` are GPU arithmetic values, not JavaScript objects.',
         scalar: '2. Scalars',
         scalarP:
           'Single numeric values are represented as GPU scalar types and can be used in resource and struct field declarations.',
@@ -3243,11 +3385,11 @@ export const en = {
           },
           functions: {
             h: 'Functions',
-            p: 'Every function is a function of the module. There are no function values, no environment to close over and no call stack.',
+            p: 'Every function is a function of the module. A function may be held, returned and chosen as a value: the compiler gives it a tag and lowers a call of it to a switch on the tag (Rule 8.17). A function may call itself, and the compiler removes the cycle (Rule 8.4).',
           },
           classes: {
             h: 'Classes',
-            p: 'A class is a struct with functions around it. Dispatch is static, so inheritance, a mixin and a generic are settled while the file is compiled.',
+            p: 'A class is a struct with functions around it. A method call is resolved while the file is compiled where the class of the value is known, and is a branch on a tag where it is not. A mixin and a generic are settled while the file is compiled.',
           },
           controlFlow: {
             h: 'Control flow',
@@ -3357,7 +3499,7 @@ export const en = {
           },
           recursion: {
             name: 'Recursive call',
-            p: 'WGSL has no call stack, and the check reads the call graph.',
+            p: 'WGSL has no call stack, so the compiler runs the cycle as a loop over a stack of its own. The function writes its result type.',
           },
           callStatement: {
             name: 'Call as a statement',
@@ -3397,7 +3539,7 @@ export const en = {
           },
           baseValue: {
             name: 'Derived value in a base position',
-            p: 'The compiler builds the base representation once when it proves read-only access and equivalent method dispatch. Overrides, receiver writes and observable alias mutation remain outside that proof.',
+            p: 'Where the class of the value is not proved, the value holds the fields of the base, the fields of each subclass of the program and a tag. A method call on it is a branch on the tag, and `instanceof` reads the tag (Rule 8.9).',
           },
           abstractRow: {
             name: '`abstract` class',
@@ -3509,8 +3651,11 @@ export const en = {
             name: 'String value',
             p: 'A string literal is accepted where a [key type](languageStringKeys) is expected. Open `string` stays refused.',
           },
-          numberType: { name: '`number`', p: 'A number on the GPU has a width.' },
-          booleanType: { name: '`boolean`', p: 'The shader spelling is `bool`.' },
+          numberType: {
+            name: '`number`',
+            p: 'A `number` written as a type is inferred from its uses, and is an `f32` where no use decides. Write `f32`, `i32` or `u32` to fix a width.',
+          },
+          booleanType: { name: '`boolean`', p: 'A `boolean` written as a type is a `bool`.' },
           integerLiteral: {
             name: 'Integer literal',
             p: 'A number written as an integer takes the type that the places reading it ask for. An unannotated `let` initialized by one, as `let n = -1` is, takes its type from every place it reaches: an operand beside a typed peer, an argument of a declared function, constructor or method, an index, a `return` in a function with a declared result, or an assignment from a typed value. Module variables, static fields that code writes and class fields initialized by integer-written numbers are read the same way. Where no use decides, the value is an `f32`. Uses that ask for `i32` and for `u32`, or an integer use beside a float use, produce `TS8003`; an annotation settles the type. A `/` whose operands are integers only by inference is refused too (`TS8003`), so that the meaning of a division does not depend on another line. Float-written initializers stay `f32`, a `const` of written numbers takes the type of each place that reads it, and the counter of a counted `for` keeps the type of Rule 7.5.',

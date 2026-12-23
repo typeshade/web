@@ -56,7 +56,10 @@ const ENTRY_POINTS: readonly {
   { file: 'src/runtime.ts', specifier: `${PACKAGE_NAME}/runtime` },
   { file: 'src/emit.ts', specifier: `${PACKAGE_NAME}/emit` },
   { file: 'src/core/ir/index.ts', specifier: `${PACKAGE_NAME}/core/ir` },
+  // A Node build script imports compile() and reflect() from here: its import graph needs no
+  // DOM lib (compiler change 0179). Every name is also a name of the barrel.
   { file: 'src/fuse.ts', specifier: `${PACKAGE_NAME}/fuse` },
+  { file: 'src/compiler.ts', specifier: `${PACKAGE_NAME}/compiler` },
   // The editor's language service has its own types, some under the barrel's names, so the
   // reference reads only the four names change 0062 made public here.
   {
@@ -204,6 +207,7 @@ const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
   'src/core/ir/nodes/struct-decl.ts': 'ir',
   'src/core/ir/nodes/host-interface-decls.ts': 'ir',
   'src/core/ir/nodes/operators.ts': 'ir',
+  'src/core/ir/nodes/module-var-decl.ts': 'ir',
   'src/core/ir/types/predicates.ts': 'types',
   'src/core/ir/types/key-of.ts': 'types',
   'src/core/ir/types/storage-texture.ts': 'types',
@@ -235,12 +239,21 @@ const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
   // The device owner of a host's calls (compiler change 0071) and the report of a plan, which
   // typeshade/runtime re-exports without the planner (change 0071, Amendment 2).
   'src/runtime/device.ts': 'runtime-api',
+  'src/core/reflect/structs.ts': 'reflection-api',
+  'src/core/reflect/field-shape.ts': 'reflection-api',
+  'src/core/reflect/sampler-pairs.ts': 'reflection-api',
+  'src/core/reflect/interpolation.ts': 'reflection-api',
+  'src/core/barrier-error.ts': 'cpu-oracle',
+  'src/core/sampler-declaration.ts': 'authoring',
+  'src/runtime/device/types.ts': 'runtime-api',
   'src/core/build-info.ts': 'runtime-api',
   'src/core/device-info.ts': 'runtime-api',
   'src/core/fuse-report.ts': 'runtime-api',
   'src/core/host-entry.ts': 'runtime-api',
   'src/runtime/chunk.ts': 'runtime-api',
   'src/core/passes/determinism.ts': 'tooling',
+  'src/core/passes/determinism/types.ts': 'tooling',
+  'src/core/passes/determinism/accuracy.ts': 'tooling',
   'src/core/ir/builder.ts': 'authoring',
   'src/core/ir/types.ts': 'types',
   'src/core/ir/nodes.ts': 'ir',
@@ -251,6 +264,9 @@ const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
   'src/core/sot.ts': 'layout',
   'src/core/backends/wgsl.ts': 'emit',
   'src/core/backends/glsl.ts': 'emit',
+  'src/core/backends/glsl/options.ts': 'emit',
+  'src/core/backends/glsl/compute-lowering.ts': 'emit',
+  'src/core/backends/glsl/backend.ts': 'emit',
   'src/core/backends/wgsl/spelling.ts': 'emit',
   'src/core/emit.ts': 'emit',
   'src/emit.ts': 'emit',

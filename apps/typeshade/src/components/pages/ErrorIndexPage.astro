@@ -39,8 +39,7 @@ const headings: Heading[] = [
   ]),
   { depth: 2, slug: 'numbering', text: x.numberingH },
 ];
-// The header's first paragraph names the file's phase and nothing about the numbers.
-const numbering = tsRegistryHeader().slice(1);
+const numbering = tsRegistryHeader();
 const first = errorPageOrder()[0];
 const next = first ? { label: first.code, href: page(first) } : undefined;
 ---
@@ -101,7 +100,7 @@ const next = first ? { label: first.code, href: page(first) } : undefined;
 </Docs>
 
 <style>
-  /* The registry's header, quoted under the Numbering heading: set off from the page's own
+  /* The registry's gap reasons, quoted under the Numbering heading: set off from the page's own
      sentences by a rule on its leading edge, the way a quotation is. The margin outranks
      `.doc p`, which is unlayered. */
   .error-quote {

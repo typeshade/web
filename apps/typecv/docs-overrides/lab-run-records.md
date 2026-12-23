@@ -1045,13 +1045,14 @@ undistorted pinhole grids, while these input images retain their original distor
 Extract all tar.gz parts into one directory. Each stage's `map.json` gives the array segment
 paths and byte offsets; concatenate in offset order. The manifest lists all parts, stages and
 missing maps. `complete=false`, `error` and `outcome` explicitly distinguish a partial capture,
-a cancelled/failed reconstruction and a completed capture. Existing records without these
-files cannot recover their intermediate maps: rerun to capture them.
+a cancelled/failed reconstruction and a completed capture. Records without these files cannot
+recover their intermediate maps.
 
-Capture stages raw data in approximately 32 MiB batches and compresses it in the worker.
-Compression and extra diagnostic readback add wall time; GPU algorithm options and
-reconstruction values are unchanged. The worker still captures the archives during a dense run,
-but since 2026-12-01 the page discards them instead of keeping them to send.
+The worker staged the raw data in batches of approximately 32 MiB and compressed it. The
+compression and the extra diagnostic readback added wall time; GPU algorithm options and
+reconstruction values were unchanged. Since 2026-12-01 the lab no longer captures diagnostic
+depth archives. A dense run does not request the diagnostic maps from the MVS, so it does not
+read them back from the GPU or compress them.
 
 A sent record declared its files in `files`: `name`, `bytes`, `sha256`, and `skipped` with the
 reason for a file that the page did not upload. A file over 50 MiB was split into ordered parts,

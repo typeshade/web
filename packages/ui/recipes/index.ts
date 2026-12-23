@@ -83,16 +83,16 @@ export const panelStyles = `ui-panel min-w-0 p-ui-6 border border-solid border-u
 export const emptyStateStyles = `ui-empty-state grid content-center gap-ui-3 min-h-32 p-ui-6 text-ui-text-muted text-center ${hidden}`;
 export const alertVariants = cva(
   [
-    "ui-alert px-ui-4 py-ui-3 border border-solid border-ui-border border-s-[3px] rounded-ui-control bg-ui-surface-muted text-ui-text wrap-anywhere",
+    "ui-alert px-ui-4 py-ui-3 border border-solid border-ui-border rounded-ui-control bg-ui-surface-muted text-ui-text wrap-anywhere",
     "[&>:first-child]:mt-0 [&>:last-child]:mb-0",
     hidden,
   ],
   {
     variants: {
       tone: {
-        info: "border-s-ui-focus",
-        danger: "border-s-ui-danger",
-        success: "border-s-ui-success",
+        info: "border-ui-focus",
+        danger: "border-ui-danger",
+        success: "border-ui-success",
       },
     },
     defaultVariants: { tone: "info" },

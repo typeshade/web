@@ -8,6 +8,9 @@
   color: var(--color-text-3);
 }
 .api-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
   color: var(--color-text-2);
   text-decoration: none;
 }
@@ -60,6 +63,7 @@
   color: var(--color-text-3);
 }
 .api-type a {
+  padding-block: 3px;
   color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--color-line-2);

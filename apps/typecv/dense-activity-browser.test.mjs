@@ -391,18 +391,6 @@ test('the lab visualizes real fusion events, replaces temporary points and clear
       await activity.screenshot({
         path: path.join(process.env.TYPECV_DENSE_SCREENSHOT_DIR, 'dense-clean-mobile.png'),
       });
-    await page.evaluate(() => {
-      window.__denseWorker.send({
-        type: 'denseArtifact',
-        name: 'typecv-depths-c000-0000.tar.gz',
-        data: Uint8Array.of(31, 139, 8, 0),
-      });
-      window.__denseWorker.send({
-        type: 'denseArtifact',
-        name: 'typecv-depths-c000.json',
-        data: '{"format":"typecv-depth-archive-v1","complete":true}',
-      });
-    });
     await page.evaluate(() =>
       window.__denseWorker.send({
         type: 'denseResult',

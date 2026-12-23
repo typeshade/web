@@ -2,6 +2,7 @@ import { type ConsoleEvent } from '../../../vendor/shader-dsl/src/core/console.t
 import type { ModuleDecl } from '../../../vendor/shader-dsl/src/core/ir/nodes.ts';
 import { compileModule } from '../../../vendor/shader-dsl/src/core/oracle.ts';
 import { hasConsoleCall } from '../../../vendor/shader-dsl/src/core/passes/console-buffer.ts';
+import { drawPlot } from '../../lib/buffer-plot.ts';
 import { runComputeOnGpu } from '../../lib/compute-runner.ts';
 import { isReserved } from '../../lib/live-shader-compile-contract.ts';
 import { isPlotLayout, reservedValue } from '../../lib/live-shader-contract.ts';
@@ -277,71 +278,13 @@ export function createResultController({
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     node.width = Math.max(1, Math.round((box.width || 320) * dpr));
     node.height = Math.max(1, Math.round((box.height || 240) * dpr));
-    const context = node.getContext('2d');
-    if (!context) return;
-    context.fillStyle =
-      getComputedStyle(root).getPropertyValue('--color-ground').trim() || '#ffffff';
-    context.fillRect(0, 0, node.width, node.height);
-    if (image) {
-      const { width, height, format, bytes } = image;
-      const rgba = new Uint8ClampedArray(width * height * 4);
-      const floats =
-        format === 'r32float'
-          ? new Float32Array(bytes.buffer, bytes.byteOffset, width * height)
-          : undefined;
-      let top = 0;
-      if (floats) for (const v of floats) if (Number.isFinite(v)) top = Math.max(top, Math.abs(v));
-      for (let i = 0; i < width * height; i++) {
-        if (floats) {
-          const g = top > 0 ? Math.round((Math.abs(floats[i]!) / top) * 255) : 0;
-          rgba.set([g, g, g, 255], i * 4);
-        } else {
-          rgba.set([bytes[i * 4]!, bytes[i * 4 + 1]!, bytes[i * 4 + 2]!, 255], i * 4);
-        }
-      }
-      const scratch = document.createElement('canvas');
-      scratch.width = width;
-      scratch.height = height;
-      scratch.getContext('2d')?.putImageData(new ImageData(rgba, width, height), 0, 0);
-      const side = Math.min(node.width, node.height);
-      context.imageSmoothingEnabled = false;
-      context.drawImage(scratch, (node.width - side) / 2, (node.height - side) / 2, side, side);
-    } else if (values && values.length > 0) {
-      // A buffer longer than what the entry wrote ends in the zeros it started from, so the
-      // plot stops a little past the last element that is not zero.
-      let last = values.length - 1;
-      while (last > 0 && values[last] === 0) last -= 1;
-      const series = values.slice(
-        0,
-        Math.min(values.length, Math.max(8, last + 1 + Math.ceil((last + 1) / 8))),
-      );
-      const shown =
-        series.length > 256
-          ? Array.from({ length: 256 }, (_, i) => series[Math.floor((i * series.length) / 256)]!)
-          : [...series];
-      const finite = shown.filter(Number.isFinite);
-      const low = Math.min(0, ...finite);
-      const high = Math.max(0, ...finite);
-      const span = high - low || 1;
-      const pad = 12 * dpr;
-      const h = node.height - pad * 2;
-      const zero = pad + h * (high / span);
-      const w = (node.width - pad * 2) / shown.length;
-      context.fillStyle = accent();
-      shown.forEach((v, i) => {
-        if (!Number.isFinite(v)) return;
-        const y = pad + h * ((high - v) / span);
-        context.fillRect(
-          pad + i * w,
-          Math.min(y, zero),
-          Math.max(1, w - (w > 3 ? 1 : 0)),
-          Math.max(1, Math.abs(zero - y)),
-        );
-      });
-      context.fillStyle =
-        getComputedStyle(root).getPropertyValue('--color-text-3').trim() || '#999';
-      context.fillRect(pad, zero, node.width - pad * 2, Math.max(1, dpr));
-    }
+    const style = getComputedStyle(root);
+    const colors = {
+      ground: style.getPropertyValue('--color-ground').trim() || '#ffffff',
+      accent: accent(),
+      muted: style.getPropertyValue('--color-text-3').trim() || '#999',
+    };
+    if (!drawPlot(node, [{ values, image }], colors, dpr)) return;
     node.dataset.backend = backend;
     node.dataset.plotted = '1';
     retireStill();
