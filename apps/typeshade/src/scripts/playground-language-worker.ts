@@ -18,10 +18,16 @@
 // edit to an imported file reaches both.
 import { compile } from '../../vendor/shader-dsl/src/compiler/ts/compile.ts';
 import {
+  AMBIENT_LIB_FILE_TEXT,
   createTypeshadeLanguageService,
   type TypeshadeLanguageService,
 } from '../../vendor/shader-dsl/src/language-service/index.ts';
-import type { Analysis, LanguageReply, LanguageRequest } from './playground-language.ts';
+import {
+  DECLARATION_URI,
+  type Analysis,
+  type LanguageReply,
+  type LanguageRequest,
+} from './playground-language.ts';
 import { isCompilerStart, startCompiler, type CompilerStart } from './compiler-start.ts';
 import { mergeCompileDiagnostics } from './playground-diagnostics.ts';
 import {
@@ -97,7 +103,13 @@ self.addEventListener('message', (event: MessageEvent<LanguageRequest | Compiler
       return;
     }
 
-    service ??= createTypeshadeLanguageService({ readDocument });
+    // The library the service checks against is the file the page shows on go to definition,
+    // so a location in it lands on the line the reader sees (compiler change 0201).
+    service ??= createTypeshadeLanguageService({
+      readDocument,
+      ambientLib: AMBIENT_LIB_FILE_TEXT,
+      ambientLibUri: DECLARATION_URI,
+    });
 
     if (request.kind === 'close') {
       if (texts.delete(request.uri)) service.closeDocument(request.uri);
@@ -190,6 +202,9 @@ self.addEventListener('message', (event: MessageEvent<LanguageRequest | Compiler
         return;
       case 'semanticTokens':
         reply({ id, version, ok: true, result: service.getSemanticTokens(uri) });
+        return;
+      case 'declarationFile':
+        reply({ id, version, ok: true, result: AMBIENT_LIB_FILE_TEXT });
         return;
     }
   } catch (error) {

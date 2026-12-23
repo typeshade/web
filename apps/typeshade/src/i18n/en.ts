@@ -1236,6 +1236,8 @@ export const en = {
     preludeNote:
       'This file declares no `@vertex` entry, so it is compiled behind a fullscreen triangle that hands the fragment stage a `uv` running 0 to 1. The tabs and the canvas show that program.',
     // The emit options the compiler takes, as controls over what the code tabs show.
+    // The link to the notices of the third-party material the Playground's scripts carry.
+    notices: 'Third-party notices',
     emit: {
       title: 'Emit options',
       optimization: 'WGSL optimization',
@@ -1296,6 +1298,10 @@ export const en = {
       confirmDelete: 'Delete {file}? A file that imports it stops compiling.',
       play: 'Play',
       pause: 'Pause',
+      // Go to definition on a built-in name opens the declaration file: the tooltip of its tab,
+      // what the editor says to a keystroke in it, and the button that closes the tab.
+      declaration: 'Declarations of the built-in names. This file is read-only.',
+      closeFile: 'Close {file}',
       restart: 'Restart',
       fullscreen: 'Full screen',
       exitFullscreen: 'Exit full screen',

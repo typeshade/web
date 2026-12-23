@@ -1207,6 +1207,7 @@ export const ko: Copy = {
     share: '링크 복사',
     shared: '링크 복사됨',
     galleryLink: '갤러리',
+    notices: '서드파티 고지',
     preludeNote:
       '이 파일에는 `@vertex` 진입점이 없어서, 화면 전체를 덮는 삼각형 뒤에 놓고 컴파일합니다. 그 삼각형이 프래그먼트 단계에 0에서 1까지 도는 `uv`를 넘깁니다. 탭과 캔버스에는 그렇게 만든 프로그램이 나옵니다.',
     emit: {
@@ -1252,6 +1253,8 @@ export const ko: Copy = {
       importsRenamed:
         '{old}의 이름을 {new}(으)로 바꿨습니다. {files}에서 이 파일을 가져오는 import도 새 이름으로 고쳤습니다.',
       deleteFile: '{file} 삭제',
+      declaration: '내장 이름의 선언입니다. 읽기 전용 파일입니다.',
+      closeFile: '{file} 닫기',
       confirmDelete: '{file} 파일을 삭제할까요? 이 파일을 가져오는 파일은 컴파일되지 않습니다.',
       play: '재생',
       pause: '일시정지',

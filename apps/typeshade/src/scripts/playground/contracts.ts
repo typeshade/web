@@ -171,6 +171,8 @@ export interface PlaygroundCopy {
     readonly mainNameSlash: string;
     readonly importsRenamed: string;
     readonly deleteFile: string;
+    readonly declaration: string;
+    readonly closeFile: string;
     readonly confirmDelete: string;
     readonly play: string;
     readonly pause: string;

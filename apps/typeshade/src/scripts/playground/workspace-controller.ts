@@ -2,7 +2,7 @@ import type { ModuleDecl } from '../../../vendor/shader-dsl/src/core/ir/nodes.ts
 import type { TypeshadeDiagnostic } from '../../../vendor/shader-dsl/src/language-service/index.ts';
 import type { BindingsModel } from '../playground-bindings.ts';
 import { diagnosticsForDocument } from '../playground-diagnostics.ts';
-import type { LanguageClient } from '../playground-language.ts';
+import { DECLARATION_FILE, type LanguageClient } from '../playground-language.ts';
 import type { PlaygroundCopy, PlaygroundExample } from './contracts.ts';
 import type { createHostController } from './host-controller.ts';
 import { markerSeverity } from './monaco.ts';
@@ -75,8 +75,15 @@ export function createWorkspaceController({
    *  in the order they were opened. */
   const extras = new Map<string, WorkspaceFile>();
 
-  /** The file the editor shows: '' for the one the canvas runs, else a key of `extras`. */
+  /** The file the editor shows: '' for the one the canvas runs, host.ts, DECLARATION_FILE,
+   *  else a key of `extras`. */
   let activeFile = '';
+
+  /** The declaration file while its tab is open (go to definition on a built-in name). It is no
+   *  file of the workspace: it is not in `extras`, so no link, download or compile takes it. */
+  let declaration: any;
+  /** Where the reader was when it opened, so that going back lands on the same place. */
+  let cameFrom: { path: string; view: unknown } | undefined;
 
   /** The files drawn as passes before the main file each frame (compiler change 0026), in
    *  draw order: each file's path and the name its output is read by. */
@@ -221,6 +228,25 @@ export function createWorkspaceController({
       });
       const pair = el('span', 'file-pair');
       pair.append(button, toggle, close);
+      fileTabs.append(pair);
+    }
+    if (declaration) {
+      // Read-only, so it has a close button and no rename.
+      const button = el('button', 'file-tab', DECLARATION_FILE) as HTMLButtonElement;
+      button.type = 'button';
+      button.dataset.fileTab = DECLARATION_FILE;
+      button.title = w.declaration;
+      if (activeFile === DECLARATION_FILE) button.setAttribute('aria-current', 'true');
+      button.addEventListener('click', () => {
+        if (activeFile !== DECLARATION_FILE) showFile(DECLARATION_FILE);
+      });
+      const close = el('button', 'file-close', '×') as HTMLButtonElement;
+      close.type = 'button';
+      close.setAttribute('aria-label', w.closeFile.replace('{file}', DECLARATION_FILE));
+      close.title = w.closeFile.replace('{file}', DECLARATION_FILE);
+      close.addEventListener('click', closeDeclaration);
+      const pair = el('span', 'file-pair');
+      pair.append(button, close);
       fileTabs.append(pair);
     }
   };
@@ -374,6 +400,7 @@ export function createWorkspaceController({
   function startRename(path: string): void {
     if (!(fileTabs instanceof HTMLElement) || !context.editor || path === context.host.HOST_TAB)
       return;
+    if (path === DECLARATION_FILE) return;
     if (fileTabs.querySelector('input')) return;
     const current = path === '' ? context.fileName : path;
     const button = [...fileTabs.querySelectorAll('[data-file-tab]')].find(
@@ -478,13 +505,51 @@ export function createWorkspaceController({
     passModules = new Map();
     syncPasses();
     activeFile = '';
+    // The declaration file was opened from the program being replaced.
+    declaration = undefined;
+    cameFrom = undefined;
     if (context.editor && context.model) context.editor.setModel(context.model);
     sayFileError('');
     paintTabs();
   };
 
+  /** Opens the declaration file in a tab of its own, or brings that tab up. */
+  function openDeclaration(model: any): void {
+    if (!context.editor || !model) return;
+    declaration = model;
+    if (activeFile !== DECLARATION_FILE)
+      cameFrom = { path: activeFile, view: context.editor.saveViewState() };
+    activeFile = DECLARATION_FILE;
+    context.editor.setModel(model);
+    paintTabs();
+    paintOutput();
+  }
+
+  function closeDeclaration(): void {
+    declaration = undefined;
+    if (activeFile !== DECLARATION_FILE) {
+      paintTabs();
+      return;
+    }
+    // The file it was opened from may have been renamed or deleted since.
+    const back = cameFrom?.path ?? '';
+    const known = back === '' || back === context.host.HOST_TAB || extras.has(back);
+    showFile(known ? back : '');
+    context.editor?.focus();
+  }
+
   function showFile(path: string): void {
     if (!context.editor || !context.model) return;
+    if (path === DECLARATION_FILE) {
+      openDeclaration(declaration);
+      return;
+    }
+    const returning = activeFile === DECLARATION_FILE && cameFrom?.path === path;
+    showWorkspaceFile(path);
+    if (returning && activeFile === path) context.editor.restoreViewState(cameFrom?.view);
+  }
+
+  function showWorkspaceFile(path: string): void {
     if (path === context.host.HOST_TAB) {
       if (!context.host.hostModel) return;
       activeFile = context.host.HOST_TAB;
@@ -587,6 +652,7 @@ export function wave(x: f32, t: f32): f32 {
     renameMain,
     setFiles,
     showFile,
+    openDeclaration,
     get extras() {
       return extras;
     },
