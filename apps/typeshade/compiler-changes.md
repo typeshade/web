@@ -670,3 +670,6 @@ id first, then the pull request that did the work.
 - 0208: a shader file imports the constants of a plain TypeScript file: the `TS8072` line, the
   language page's sentence on a shader file and the guide's `TS8072` sentence (en and ko),
   handled in #96.
+- 0201: F12 on a built-in name opens the declaration file read-only in the Playground, and the
+  reference reads the declarations' TSDoc: parameter and return descriptions, the specification's
+  remarks with the W3C notice, examples and see-also links, handled in #PR.
