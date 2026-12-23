@@ -24,6 +24,20 @@ function glow(at: vec2): vec3 {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+// Smooth noise, 0 to 1.
+function grain(p: vec2): f32 {
+  const i = floor(p);
+  const f = fract(p);
+  const u = f * f * (3.0 - 2.0 * f);
+  const top = mix(speck(i), speck(i + vec2(1.0, 0.0)), u.x);
+  const low = mix(speck(i + vec2(0.0, 1.0)), speck(i + vec2(1.0, 1.0)), u.x);
+  return mix(top, low, u.y);
+}
+
+function speck(p: vec2): f32 {
+  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.545);
+}
+
 @vertex
 export function vs(vi: builtin<"vertex_index">): vec4 {
   return vec4(f32(vi / 2) * 4.0 - 1.0, f32(vi % 2) * 4.0 - 1.0, 0.0, 1.0);
@@ -35,7 +49,10 @@ export function fs(at: builtin<"position">): vec4 {
   const halo = glow(at.xy) * mix(0.74, 0.28, look.light);
   const sum = textureLoad(trail, vec2i(at.xy), 0).rgb + halo;
   const bright = max(sum.x, max(sum.y, sum.z));
-  const cover = 1.0 - exp(-bright * 1.6);
+  // Paint settles in the hollows of the paper, most where it is thin.
+  const tooth = (grain(at.xy * 0.45) + grain(at.xy * 0.19)) * 0.5 - 0.5;
+  const thin = exp(-bright * 1.6);
+  const cover = (1.0 - thin) * (1.0 + tooth * thin * look.light * 0.5);
   const hue = sum / max(bright, 0.0001);
   const ink = mix(hue, hue * hue * 0.7, look.light);
   return vec4(ink * cover, cover);

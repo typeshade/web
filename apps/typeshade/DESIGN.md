@@ -683,16 +683,18 @@ why lives on its own page.
 
 - `/`: a full-bleed stage under a transparent header. `Attractors` draws a particle storm on a
   transparent canvas on the page's own ground, with `HomeIntro`'s headline and actions over it
-  and no frame between them; on a light page the particles are ink, on a dark one light. Four
-  attractors pull and spin the storm, warm at the upper left and cool at the lower right, so
-  the eye completes a taegeuk (closure, in Gestalt terms). Nothing draws or forces that shape:
-  a genetic algorithm and then the maintainer's choice set the attractors, and the colours pass
+  and no frame between them; on a light page the particles are ink, on a dark one light. Six
+  attractors pull and spin the storm in pairs that lie opposite each other through the middle, so
+  a red and a blue stream wind into each other and the eye completes a taegeuk (closure, in Gestalt
+  terms). Nothing draws or forces that shape. The maintainer chose the arrangement. What lies behind
+  is paler and a few particles drift far out, so the storm has a body and no edge. The colours pass
   through violet and rose without a border. Speed warms a particle to gold. On a dark page the
   same particles draw a mugunghwa instead: they run from a crimson heart along the veins of five
-  petals, and at a change of theme the particles of one picture fly into the
+  petals over thin sheets of watercolour, and at a change of theme the particles of one picture fly into the
   other. On a phone the picture lies behind the words, faint under them. Trails, perspective
   and a quarter-size bloom show path and depth. The pointer pulls too. The simulation chunk
-  loads after the page's `load` event and fades in. A drag turns the flower, and the
+  loads after the page's `load` event and fades in. A drag turns the flower
+  freely and the storm within limits, and the storm springs back to the front. The
   words on the stage explain nothing about it. Without WebGPU the ground stays plain. The
   maintainer reopened the home's design on 2026-12-23. `HomeSection` gives each later topic the
   same columns and separators: source beside generated code, three

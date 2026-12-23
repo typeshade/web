@@ -28,10 +28,17 @@ const GATHER = 0.35;
 const BLOOM = 2.8;
 /** As long as the canvas takes to fade, which Attractors.astro sets. */
 const FADE_MS = 1400;
+/** ALONG times ACROSS in attractors.shade.ts. */
+const PETAL_CELLS = 28 * 20;
 
-/** Where the attractors sit on the stage, in NDC, and how large one unit is. */
-const placing = (width: number) =>
-  width < 1024 ? { x: 0.1, y: -0.26, scale: 0.27 } : { x: 0.4, y: 0, scale: 0.34 };
+/**
+ * Where the picture sits on the stage, in NDC, and how large one unit is. `storm` goes from 0 to 1:
+ * the storm is wider than the flower, so it is drawn smaller.
+ */
+const placing = (width: number, storm: number) =>
+  width < 1024
+    ? { x: 0.1, y: -0.26, scale: 0.27 - 0.05 * storm }
+    : { x: 0.4, y: 0, scale: 0.34 - 0.04 * storm };
 
 const onDarkGround = () => {
   const chosen = document.documentElement.dataset.theme;
@@ -58,20 +65,28 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
   const particles = array(count * 8, 'f32');
   const loaded = device.load(program);
   const blendTo = (color: object) => [{ format: 'rgba16float', blend: { color, alpha: color } }];
+  const over = { srcFactor: 'one' as const, dstFactor: 'one-minus-src-alpha' as const };
   const small = { targets: [{ format: 'rgba16float' as const }] };
-  const [seed, step, fade, draw, down, blur, show] = await Promise.all([
+  const [seed, step, fade, draw, petals, down, blur, show] = await Promise.all([
     loaded.compute('seed'),
     loaded.compute('step'),
     device.load(fadeProgram).render({
       targets: blendTo({ srcFactor: 'zero', dstFactor: 'one-minus-src-alpha' }),
     }),
     loaded.render({
+      vertex: 'particleVs',
+      fragment: 'particleFs',
       primitive: { topology: 'triangle-strip' },
       targets: blendTo({ srcFactor: 'one', dstFactor: 'one' }),
     }),
+    loaded.render({
+      vertex: 'petalVs',
+      fragment: 'petalFs',
+      targets: [{ format, blend: { color: over, alpha: over } }],
+    }),
     device.load(downProgram).render(small),
     device.load(blurProgram).render(small),
-    device.load(showProgram).render({ targets: [format] }),
+    device.load(showProgram).render({ targets: [{ format, blend: { color: over, alpha: over } }] }),
   ]);
 
   let reseed = true;
@@ -122,7 +137,7 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
     if (e.pointerType !== 'mouse') return;
     const box = canvas.getBoundingClientRect();
     const aspect = box.width / box.height;
-    const at = placing(box.width);
+    const at = placing(box.width, light);
     const nx = ((e.clientX - box.left) / box.width) * 2 - 1;
     const ny = 1 - ((e.clientY - box.top) / box.height) * 2;
     pointer.x = ((nx - at.x) / at.scale) * aspect;
@@ -149,7 +164,11 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
   let turnedAt = -9;
   // Where the camera was in the last frame.
   let faced = 0;
+  // How much the storm's strokes stand in for its trails: 1 while a hand turns it.
+  let swift = 0;
   let from = onDarkGround() ? 0 : 1;
+  // 1 on the light ground of the storm, 0 on the dark one of the flower.
+  let light = from;
   const yaw = () =>
     (flower ? spin.yaw : within(spin.yaw, STORM_YAW)) +
     (still.matches ? 0 : 0.3 * Math.sin(clock * 0.2));
@@ -163,8 +182,8 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
   const world = (dt: number) => ({
     pointer: [...inScene(pointer.x, pointer.y), pointer.on ? POINTER_PULL : 0],
     view: [size[0] / size[1], 2.4 / size[1]],
-    center: [placing(canvas.clientWidth).x, placing(canvas.clientWidth).y],
-    scale: placing(canvas.clientWidth).scale,
+    center: [placing(canvas.clientWidth, light).x, placing(canvas.clientWidth, light).y],
+    scale: placing(canvas.clientWidth, light).scale,
     dt,
     yaw: yaw(),
     tilt: tilt(),
@@ -173,6 +192,7 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
     bloom: still.matches ? 1 : 0.08 + 0.92 * easeInOut((clock - born - GATHER) / BLOOM),
     since: still.matches ? 9 : clock - turnedAt,
     real: dt / (flower ? FLOWER_PACE : PACE),
+    swift,
   });
 
   let visible = true;
@@ -230,7 +250,7 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
     // The ink turns into light as the ground turns: fast at first, so the click is answered.
     const ground = flower ? 0 : 1;
     const eased = still.matches ? 1 : easeOut((clock - turnedAt) / GROUND);
-    const light = from + (ground - from) * eased;
+    light = from + (ground - from) * eased;
     if (reseed) {
       age = 0;
       f.dispatch(seed, { world: world(0.01), particles }, groups);
@@ -244,8 +264,12 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
     // A turn of the camera leaves the trails behind, so they are shorter while it turns.
     const facing = spin.yaw + spin.tip;
     const steady = 1 / (1 + (0.35 * Math.abs(facing - faced)) / elapsed);
+    // Between two events of the pointer the turn seems to rest, so this falls slowly.
+    const rate = Math.abs(facing - faced) / elapsed;
+    swift = flower ? 0 : Math.max(Math.min(0.98, rate / 0.4), swift * Math.exp(-5 * elapsed));
     faced = facing;
-    const keep = 0.6 + ((flower ? 0.876 : 0.903) - 0.6) * settled * steady;
+    const kept = 0.6 + ((flower ? 0.876 : 0.903) - 0.6) * settled * (flower ? steady : 1);
+    const keep = kept ** (1 / (1 - swift));
     f.dispatch(step, { world: world(dt), particles }, groups);
     f.pass({ color: [{ target: trail, load: fresh ? 'clear' : 'load' }] }, (pass) => {
       pass.draw(fade, { loss: { amount: 1 - keep ** (elapsed * 30) } }, { count: 3 });
@@ -254,6 +278,9 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
     f.pass({ color: [half] }, (pass) => pass.draw(down, { source: trail }, { count: 3 }));
     f.pass({ color: [bloom] }, (pass) => pass.draw(blur, { source: half }, { count: 3 }));
     f.pass({ color: [context] }, (pass) => {
+      // The sheets of the petals lie under the strokes: PETAL_CELLS cells of two triangles each.
+      if (flower || clock - turnedAt < 0.2)
+        pass.draw(petals, { world: world(dt) }, { count: PETAL_CELLS * 6, instances: 5 });
       pass.draw(show, { trail, bloom, look: { light } }, { count: 3 });
     });
     await f.submit();
