@@ -523,14 +523,14 @@ export const ko: Copy = {
         '셰이더를 쓰는 사람을 위한 참조입니다. 호스트 애플리케이션과 [`fn()`](apiFn) 빌더가 부르는 쪽은 [컴파일러 API 참조](api)에 있습니다.',
       reference: '참조',
       breadcrumbs: '현재 위치',
-      note: `시그니처와 이름 아래 문장, 컴파일러 메시지는 커밋 ${facts.pinnedCommit}의 컴파일러가 쓴 영어 원문입니다.`,
+      note: `시그니처와 설명, 예제, 컴파일러 메시지는 커밋 ${facts.pinnedCommit}의 컴파일러가 쓴 영어 원문입니다.`,
       readingH: '항목 읽는 법',
       numberP:
         '매개변수나 반환 위치에 쓰인 `number`는 스칼라가 들어갈 자리입니다. 앰비언트 파일은 GPU 스칼라를 브랜드가 붙은 number로 선언하고 그 브랜드는 선택이라서, 리터럴도 브랜드가 붙은 스칼라도 이 자리에 들어갑니다.',
       widthP:
         '타입으로 쓴 `number`는 쓰이는 곳을 보고 추론하며, `f32`, `i32`, `u32`는 너비를 고정합니다. 그 행과 컴파일러가 낸 결과는 [TypeScript에서](languageFromTypescript) 페이지에 있습니다.',
-      positionsP:
-        '`a0`, `a1`처럼 자리로만 붙은 매개변수 이름은 앰비언트 파일이 만들어 낸 것입니다. 호출은 인자를 순서대로 넘기고 이름은 쓰지 않습니다.',
+      formsSummary: (n: number) => `호출 형태별 설명 ${n}개`,
+      specNotice: '명세 인용문의 W3C 고지',
       helpersP:
         '시그니처에는 앰비언트 파일이 스스로 쓰려고 선언한 타입이 나올 수 있습니다. 아래가 그 선언입니다.',
       swizzlesP: (n: number) =>
@@ -1207,6 +1207,7 @@ export const ko: Copy = {
     share: '링크 복사',
     shared: '링크 복사됨',
     galleryLink: '갤러리',
+    notices: '서드파티 고지',
     preludeNote:
       '이 파일에는 `@vertex` 진입점이 없어서, 화면 전체를 덮는 삼각형 뒤에 놓고 컴파일합니다. 그 삼각형이 프래그먼트 단계에 0에서 1까지 도는 `uv`를 넘깁니다. 탭과 캔버스에는 그렇게 만든 프로그램이 나옵니다.',
     emit: {
@@ -1252,6 +1253,8 @@ export const ko: Copy = {
       importsRenamed:
         '{old}의 이름을 {new}(으)로 바꿨습니다. {files}에서 이 파일을 가져오는 import도 새 이름으로 고쳤습니다.',
       deleteFile: '{file} 삭제',
+      declaration: '내장 이름의 선언입니다. 읽기 전용 파일입니다.',
+      closeFile: '{file} 닫기',
       confirmDelete: '{file} 파일을 삭제할까요? 이 파일을 가져오는 파일은 컴파일되지 않습니다.',
       play: '재생',
       pause: '일시정지',

@@ -28,6 +28,14 @@ import type { CompilerBuild, CompilerState } from './compiler-start.ts';
  *  main file, so `./<main>.shade.ts` in it names the main file. */
 export const HOST_URI = 'file:///host.ts';
 
+/** The declarations of the built-in names, as a file the editor opens read-only on go to
+ *  definition (compiler change 0201). The service is given this uri with the text, so a location
+ *  in that file names it. The scheme keeps it apart from every file of the workspace. */
+export const DECLARATION_URI = 'typeshade-ambient:/lib.typeshade.d.ts';
+/** The name the tab over that file shows. It is no `.shade.ts` name, so no workspace file
+ *  can take it. */
+export const DECLARATION_FILE = 'lib.typeshade.d.ts';
+
 // ── Requests ───────────────────────────────────────────────────────────────────────────────
 // `update` carries the text and gets no reply: the service stores it and analyses nothing
 // until asked, so it is sent on every keystroke and the editor and the worker never disagree
@@ -84,6 +92,9 @@ export type QueryRequest =
       readonly newName: string;
     })
   | (Asked & { readonly kind: 'semanticTokens' })
+  // The text of DECLARATION_URI. The worker holds it with the compiler, so the page asks for it
+  // the first time it has to show it and its own chunk never carries it.
+  | (Asked & { readonly kind: 'declarationFile' })
   // host.ts (playground-host-service.ts), which is plain TypeScript and no document of the
   // service: each request carries its text, and `types` is the URL of the declarations it is
   // checked against. `hostStarter` asks for the host.ts a module opens with when its example
@@ -133,6 +144,7 @@ export interface ResultByKind {
     { readonly range: TypeshadeRange; readonly placeholder: string } | undefined;
   readonly rename: Readonly<Record<string, readonly TypeshadeTextEdit[]>>;
   readonly semanticTokens: readonly TypeshadeSemanticToken[];
+  readonly declarationFile: string;
   readonly hostDiagnostics: readonly TypeshadeDiagnostic[];
   readonly hostHover: TypeshadeHover | undefined;
   readonly hostCompletions: readonly TypeshadeCompletionItem[];

@@ -16,6 +16,8 @@ import { getEntry } from 'astro:content';
 import { Code } from 'astro-expressive-code/components';
 import Docs, { type Heading } from '../../layouts/Docs.astro';
 import LanguageType from '../LanguageType.astro';
+import DeclarationText from '../DeclarationText.astro';
+import SpecRemarks from '../SpecRemarks.astro';
 import LinkColumns from '../LinkColumns.astro';
 import ReferenceNotes from '../ReferenceNotes.astro';
 import FunctionDemo from '../FunctionDemo.astro';
@@ -124,12 +126,19 @@ const apiSlug = irBuilderSlugByName().get(entry.name);
 // same call four columns wide, the same call under its other name, and the compiler's own
 // page for it.
 // A label marked `rich` is copy with inline code, rendered through <Rich>.
-const seeAlso: { href: string; label: string; code: boolean; rich?: true }[] = [
+const seeAlso: { href: string; label: string; code: boolean; rich?: true; english?: true }[] = [
   { href: localePath(locale, `/reference/${section.slug}/`), label: named.name, code: false },
 ];
 if (entry.spelling) seeAlso.push({ href: `${localePath(locale, links.languageBuiltins.href)}#${entry.spelling.family}`, label: r.inTable, code: false });
 if (entry.alias) seeAlso.push({ href: localePath(locale, languageEntryPath(entry.alias.kind, entry.alias.name)), label: entry.alias.title, code: true });
 if (apiSlug) seeAlso.push({ href: localePath(locale, `/api/${apiSlug}/`), label: r.irBuilderLink(entry.name), code: false, rich: true });
+// The declaration's own `@see`: another page of this site in the reader's locale, and the
+// specification or MDN page as written, under the compiler's English label.
+for (const link of entry.see) {
+  const local = /^https:\/\/typeshade\.dev(\/.*)$/.exec(link.url)?.[1];
+  const href = local ? localePath(locale, local) : link.url;
+  if (!seeAlso.some((s) => s.href === href)) seeAlso.push({ href, label: link.text, code: false, english: true });
+}
 
 // The two target cells, the way the builtin table's own rows read them: the copy for an id a
 // pre-emit pass consumes, the registry's own message where it named a reason, and the plain
@@ -194,9 +203,9 @@ const sections = [
   // The lead under the name is the compiler's first sentence, so Description carries what
   // the sentence goes on to say, the stage the front end holds a builtin id to, and what the
   // CPU oracle does with the name. An entry with none of the three has no Description.
-  { id: 'description', label: e.descriptionHeading, show: entry.rest.length > 0 || entry.oracle !== null },
+  { id: 'description', label: e.descriptionHeading, show: entry.rest.length > 0 || entry.oracle !== null || entry.remarks.length > 0 },
   { id: 'targets', label: e.targets, show: entry.spelling !== null },
-  { id: 'examples', label: e.examples, show: examples.length > 0 },
+  { id: 'examples', label: e.examples, show: examples.length > 0 || entry.examples.length > 0 },
   { id: 'see-also', label: e.seeAlso, show: true },
 ].filter((s) => s.show);
 const headings: Heading[] = sections.map((s) => ({ depth: 2, slug: s.id, text: s.label }));
@@ -316,7 +325,6 @@ const meta = `title:${searchNames} (${kindWord})`;
   {shows('parameters') && (
     <section>
       <h2 id="parameters" lang={locale}>{e.parameters}</h2>
-      {entry.positional && <p class="guide-note" lang={locale}><Rich text={r.positionsP} locale={locale} /></p>}
       {entry.parameters.length > 0 && (
         <ul class="ref-params">
           {entry.parameters.map((p) => (
@@ -324,6 +332,7 @@ const meta = `title:${searchNames} (${kindWord})`;
               <code class="font-semibold text-text-1">{p.rest ? `...${p.name}` : p.name}</code>
               {p.optional && <span class="api-optional" lang={locale}>{e.optional}</span>}
               {p.types.map((t) => <LanguageType locale={locale} text={t} self={entry.name} />)}
+              {p.docs.length > 0 && <div class="basis-full" data-param-docs={p.name}><DeclarationText locale={locale} texts={p.docs} summary={r.formsSummary(p.docs.length)} /></div>}
             </li>
           ))}
         </ul>
@@ -339,6 +348,7 @@ const meta = `title:${searchNames} (${kindWord})`;
     <section>
       <h2 id="return-value" lang={locale}>{e.returnValue}</h2>
       <p class="ref-types flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">{entry.returns.map((t) => <LanguageType locale={locale} text={t} self={entry.name} />)}</p>
+      <DeclarationText locale={locale} texts={entry.returnDocs} summary={r.formsSummary(entry.returnDocs.length)} />
     </section>
   )}
 
@@ -351,6 +361,7 @@ const meta = `title:${searchNames} (${kindWord})`;
         <Rich text={entry.oracle === 'evaluates' ? e.oracleEvaluates : e.oracleStub} locale={locale} />
       </p>
     )}
+    {entry.remarks.length > 0 && <SpecRemarks remarks={entry.remarks} noticeLabel={r.specNotice} />}
   </section>
   )}
 
@@ -383,16 +394,19 @@ const meta = `title:${searchNames} (${kindWord})`;
   {shows('examples') && (
     <section>
       <h2 id="examples" lang={locale}>{e.examples}</h2>
-      <LinkColumns>
-        {examples.map((x) => <li><a href={localePath(locale, x.href)}><code>{x.file}</code></a></li>)}
-      </LinkColumns>
+      {entry.examples.map((code) => <Code code={code} lang="ts" locale={locale} wrap />)}
+      {examples.length > 0 && (
+        <LinkColumns>
+          {examples.map((x) => <li><a href={localePath(locale, x.href)}><code>{x.file}</code></a></li>)}
+        </LinkColumns>
+      )}
     </section>
   )}
 
   <section>
     <h2 id="see-also" lang={locale}>{e.seeAlso}</h2>
     <LinkColumns>
-      {seeAlso.map((s) => <li><a href={s.href} lang={s.code ? 'en' : locale}>{s.rich ? <Rich text={s.label} locale={locale} inert /> : s.code ? <code>{s.label}</code> : s.label}</a></li>)}
+      {seeAlso.map((s) => <li><a href={s.href} lang={s.code || s.english ? 'en' : locale}>{s.rich ? <Rich text={s.label} locale={locale} inert /> : s.code ? <code>{s.label}</code> : s.label}</a></li>)}
     </LinkColumns>
   </section>
 </Docs>

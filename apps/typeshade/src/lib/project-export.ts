@@ -102,7 +102,7 @@ function packageJson(name: string, compiler: string, cli: string): string {
     devDependencies: {
       '@typeshade/cli': cli,
       '@webgpu/types': '^0.1.74',
-      typescript: '^5.6.3',
+      typescript: '7.1.2',
       vite: '^7.3.7',
     },
   });
@@ -122,6 +122,9 @@ export default defineConfig({
 // shader read the view \`typeshade sync\` writes beside it, which \`npm install\` runs. The shaders are
 // left to tsconfig.shade.json, \`typeshade check\` and the editor's TypeShade plugin, which know the
 // language.
+// `skipLibCheck` is for WebGPU's types. TypeScript 7.1 declares WebGPU in its DOM library and
+// `@webgpu/types` declares it again, which only this option accepts; an editor or a project on
+// TypeScript 5 or 6 has no such types without the package.
 const TSCONFIG = json({
   compilerOptions: {
     target: 'ES2022',
@@ -133,6 +136,7 @@ const TSCONFIG = json({
     noEmit: true,
     allowImportingTsExtensions: true,
     moduleSuffixes: ['.typeshade', ''],
+    skipLibCheck: true,
   },
   include: ['src/**/*.ts'],
   exclude: ['node_modules', 'bower_components', 'jspm_packages', '**/*.shade.ts'],

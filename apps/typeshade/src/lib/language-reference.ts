@@ -48,6 +48,7 @@ import { typeKey } from '../../vendor/shader-dsl/src/index.ts';
 import { WGSL_BUILTIN_TYPES } from '../../vendor/shader-dsl/src/core/ir/index.ts';
 import { builtinGroups, type BuiltinFamily, type BuiltinRow } from './builtin-table.ts';
 import { RETIRED_REFERENCE_FUNCTIONS } from './retired-reference-pages.mjs';
+import { checkReferenceLinks, declarationDocs, type DeclarationLink } from './declaration-docs.ts';
 
 const ROOT = 'vendor/shader-dsl';
 
@@ -194,6 +195,8 @@ export interface LanguageParameter {
   readonly rest: boolean;
   /** The declared type, collapsed to one line. Empty when the declaration writes none. */
   readonly type: string;
+  /** Its `@param`, or its `@typeParam` on a type. Empty when the TSDoc says nothing. */
+  readonly doc: string;
 }
 
 /** One overload of a declaration: what it takes and what it gives back. A type alias has one
@@ -203,15 +206,16 @@ export interface LanguageOverload {
   readonly returns: string | null;
 }
 
-/** One row of the Parameters section: the same slot across every overload. The declarations
- *  disagree about a slot's name (a generated `a0` in one overload, `uv` in another) and about
- *  its type (`texture_2d<f32>` and `texture_cube<f32>`), so a row carries every type the
- *  overloads write for it and is marked optional where an overload leaves it out. */
+/** One row of the Parameters section: the same name across every overload. The declarations
+ *  disagree about its type (`texture_2d<f32>` and `texture_cube<f32>`) and about what they say
+ *  of it, so a row carries every type and every description the overloads write for it, and is
+ *  marked optional where an overload leaves it out. */
 export interface LanguageParameterRow {
   readonly name: string;
   readonly optional: boolean;
   readonly rest: boolean;
   readonly types: readonly string[];
+  readonly docs: readonly string[];
 }
 
 /** Another entry of the reference, named from this one: the `Math` spelling of a function,
@@ -251,8 +255,15 @@ export interface LanguageEntry {
   readonly parameters: readonly LanguageParameterRow[];
   /** Every type the overloads return, in the order they appear. */
   readonly returns: readonly string[];
-  /** A parameter row above carries a name the ambient file generated from its position. */
-  readonly positional: boolean;
+  /** What the overloads' TSDoc says of the value they return, each text once. */
+  readonly returnDocs: readonly string[];
+  /** The `@remarks` of the declaration, each once: the WGSL specification's text, so a page
+   *  that shows one carries the W3C notice. */
+  readonly remarks: readonly string[];
+  /** The code of each `@example`. */
+  readonly examples: readonly string[];
+  /** The `@see` links, less the one to the entry's own page. */
+  readonly see: readonly DeclarationLink[];
   /** A decorator an author writes on its own, with no argument list. `@vertex` has only
    *  that form; `@compute` has it beside the form that takes a workgroup size. */
   readonly bareForm: boolean;
@@ -313,6 +324,7 @@ interface Declarations {
    *  completes `v.xy` and types it. */
   readonly interfaces: ReadonlyMap<string, readonly ts.InterfaceDeclaration[]>;
   readonly values: ReadonlyMap<string, string>;
+  readonly valueNodes: ReadonlyMap<string, ts.VariableStatement>;
   readonly mathMembers: ReadonlyMap<string, ts.TypeElement>;
   /** Every type alias again, each one collapsed to a single line. */
   readonly oneLiners: ReadonlyMap<string, string>;
@@ -321,7 +333,10 @@ interface Declarations {
   readonly source: ts.SourceFile;
 }
 
+let parsed: Declarations | undefined;
+
 function declarations(): Declarations {
+  if (parsed) return parsed;
   const source = ts.createSourceFile('shade.d.ts', SHADE_DTS, ts.ScriptTarget.ES2022, true);
   // A declaration set as one wrapped line: the ambient file breaks a long union and a
   // conditional type over many lines for its own readability, and a leading `|` after the
@@ -335,6 +350,7 @@ function declarations(): Declarations {
   const types = new Map<string, ts.TypeAliasDeclaration>();
   const interfaces = new Map<string, ts.InterfaceDeclaration[]>();
   const values = new Map<string, string>();
+  const valueNodes = new Map<string, ts.VariableStatement>();
   const oneLiners = new Map<string, string>();
   const brandTags = new Set<string>();
   const mathMembers = new Map<string, ts.TypeElement>();
@@ -350,6 +366,7 @@ function declarations(): Declarations {
       for (const d of statement.declarationList.declarations) {
         if (!ts.isIdentifier(d.name)) continue;
         values.set(d.name.text, statement.getText(source));
+        valueNodes.set(d.name.text, statement);
         // `declare const vecTag: unique symbol`, the brand behind an opaque handle type.
         if (
           d.type &&
@@ -376,14 +393,21 @@ function declarations(): Declarations {
     throw new Error('[language-reference] SHADE_DTS no longer declares a MathObject interface');
   if (brandTags.size === 0)
     throw new Error('[language-reference] SHADE_DTS declares no unique symbol brands any more');
-  return { functions, types, interfaces, values, mathMembers, oneLiners, brandTags, source };
+  parsed = {
+    functions,
+    types,
+    interfaces,
+    values,
+    valueNodes,
+    mathMembers,
+    oneLiners,
+    brandTags,
+    source,
+  };
+  return parsed;
 }
 
 // ── the parameters and the return type, off the same parse ────────────────────────────────
-
-/** A parameter name the ambient file generated from its position. A call never writes one,
- *  so a page that shows such a row says where the name came from. */
-const GENERATED = /^a\d+$/;
 
 /** A type as a row shows it: one line, whatever the ambient file's own line breaks were. */
 const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
@@ -394,6 +418,7 @@ function overloadOf(
   node: ts.SignatureDeclarationBase | ts.TypeAliasDeclaration | ts.InterfaceDeclaration,
   source: ts.SourceFile,
 ): LanguageOverload {
+  const docs = declarationDocs(node, source);
   if (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) {
     return {
       parameters: (node.typeParameters ?? []).map((p) => ({
@@ -401,6 +426,7 @@ function overloadOf(
         optional: p.default !== undefined,
         rest: false,
         type: p.constraint ? flat(p.constraint.getText(source)) : '',
+        doc: docs.typeParams.get(p.name.text) ?? '',
       })),
       returns: null,
     };
@@ -411,26 +437,17 @@ function overloadOf(
       optional: p.questionToken !== undefined || p.initializer !== undefined,
       rest: p.dotDotDotToken !== undefined,
       type: p.type ? flat(p.type.getText(source)) : '',
+      doc: docs.params.get(p.name.getText(source)) ?? '',
     })),
     returns: node.type ? flat(node.type.getText(source)) : null,
   };
 }
 
-/** The overloads' parameters as one list. The overloads that carry real names settle the
- *  rows: a slot sits at the earliest position any of them writes it at, and two slots that
- *  share a position (`uv` on a 2d texture, `dir` on a cube) keep the order the overloads
- *  introduced them in. An overload the ambient file named by position has no names to add,
- *  so its types are folded onto the rows by position instead, and where every overload is
- *  like that the longest of them names the rows. A slot an overload leaves out is one a
- *  call may leave out, so the row is marked optional. */
+/** The overloads' parameters as one list, a row for each name. A row sits at the earliest
+ *  position any overload writes it at, and two names that share a position (`uv` on a 2d
+ *  texture, `dir` on a cube) keep the order the overloads introduced them in. A name an
+ *  overload leaves out is one a call may leave out, so its row is marked optional. */
 function mergeParameters(overloads: readonly LanguageOverload[]): LanguageParameterRow[] {
-  const generated = (o: LanguageOverload): boolean =>
-    o.parameters.some((p) => GENERATED.test(p.name));
-  const named = overloads.filter((o) => !generated(o));
-  const naming =
-    named.length > 0
-      ? named
-      : [...overloads].sort((a, b) => b.parameters.length - a.parameters.length).slice(0, 1);
   interface Slot {
     name: string;
     at: number;
@@ -438,41 +455,37 @@ function mergeParameters(overloads: readonly LanguageOverload[]): LanguageParame
     optional: boolean;
     rest: boolean;
     types: string[];
+    docs: string[];
   }
   const slots = new Map<string, Slot>();
-  for (const o of naming) {
+  for (const o of overloads) {
     o.parameters.forEach((p, i) => {
-      const slot = slots.get(p.name);
-      if (slot) slot.at = Math.min(slot.at, i);
-      else
-        slots.set(p.name, {
+      let slot = slots.get(p.name);
+      if (!slot) {
+        slot = {
           name: p.name,
           at: i,
           seq: slots.size,
           optional: false,
           rest: false,
           types: [],
-        });
-    });
-  }
-  const rows = [...slots.values()].sort((a, b) => a.at - b.at || a.seq - b.seq);
-  for (const o of overloads) {
-    const byPosition = generated(o);
-    const filled = new Set<Slot>();
-    o.parameters.forEach((p, i) => {
-      let row = byPosition ? rows[i] : rows.find((r) => r.name === p.name);
-      if (!row) {
-        row = { name: p.name, at: i, seq: rows.length, optional: true, rest: false, types: [] };
-        rows.push(row);
+          docs: [],
+        };
+        slots.set(p.name, slot);
       }
-      filled.add(row);
-      if (p.optional) row.optional = true;
-      if (p.rest) row.rest = true;
-      if (p.type.length > 0 && !row.types.includes(p.type)) row.types.push(p.type);
+      slot.at = Math.min(slot.at, i);
+      if (p.optional) slot.optional = true;
+      if (p.rest) slot.rest = true;
+      if (p.type.length > 0 && !slot.types.includes(p.type)) slot.types.push(p.type);
+      if (p.doc.length > 0 && !slot.docs.includes(p.doc)) slot.docs.push(p.doc);
     });
-    for (const row of rows) if (!filled.has(row)) row.optional = true;
   }
-  return rows.map(({ name, optional, rest, types }) => ({ name, optional, rest, types }));
+  for (const o of overloads)
+    for (const slot of slots.values())
+      if (!o.parameters.some((p) => p.name === slot.name)) slot.optional = true;
+  return [...slots.values()]
+    .sort((a, b) => a.at - b.at || a.seq - b.seq)
+    .map(({ name, optional, rest, types, docs }) => ({ name, optional, rest, types, docs }));
 }
 
 // ── the CPU oracle's two tables ───────────────────────────────────────────────────────────
@@ -714,12 +727,15 @@ function build(): readonly LanguageSection[] {
       // The overloads the Syntax frame prints, parsed as they are lifted, so the Parameters
       // and Return value sections below read off the same nodes and cannot drift from it.
       let overloads: LanguageOverload[] = [];
+      // The declarations whose TSDoc the page reads.
+      let documentedBy: readonly ts.Node[] = [];
       switch (kind) {
         case 'type': {
           const alias = decl.types.get(name);
           if (alias) {
             signature = alias.getText(source);
             overloads = [overloadOf(alias, source)];
+            documentedBy = [alias];
             break;
           }
           // An interface: the vector types, whose members are the components and the
@@ -768,6 +784,7 @@ function build(): readonly LanguageSection[] {
             )
             .join('\n');
           overloads = [overloadOf(iface, source)];
+          documentedBy = [iface];
           break;
         }
         case 'attribute': {
@@ -793,6 +810,7 @@ function build(): readonly LanguageSection[] {
           // site receives, so an attribute has no Return value either.
           overloads = factories.map((n) => ({ ...overloadOf(n, source), returns: null }));
           bareForm = factories.length < nodes.length;
+          documentedBy = nodes;
           const runtimeArgs = (n: ts.FunctionDeclaration): boolean =>
             n.parameters.some((param) => param.name.getText(source) === 'target') ||
             (n.type !== undefined &&
@@ -821,6 +839,7 @@ function build(): readonly LanguageSection[] {
           const nodes = decl.functions.get(name) ?? missing(kind, name, 'declaration in SHADE_DTS');
           signature = nodes.map((n) => n.getText(source)).join('\n');
           overloads = nodes.map((n) => overloadOf(n, source));
+          documentedBy = nodes;
           const known = spellings.get(name);
           if (known) {
             family = known.family;
@@ -843,6 +862,7 @@ function build(): readonly LanguageSection[] {
         }
         case 'constant':
           signature = decl.values.get(name) ?? missing(kind, name, 'declaration in SHADE_DTS');
+          documentedBy = [decl.valueNodes.get(name)!];
           break;
         case 'math': {
           const member =
@@ -853,6 +873,7 @@ function build(): readonly LanguageSection[] {
           // makes redundant.
           signature = `Math.${member.getText(source).replace(/^readonly\s+/, '')}`;
           if (ts.isMethodSignature(member)) overloads = [overloadOf(member, source)];
+          documentedBy = [member];
           break;
         }
       }
@@ -880,6 +901,12 @@ function build(): readonly LanguageSection[] {
         kind === 'function' ? name : kind === 'math' ? (idOfMathName.get(name) ?? name) : null;
       const parameters = mergeParameters(overloads);
       const returns = [...new Set(overloads.flatMap((o) => (o.returns ? [o.returns] : [])))];
+      const docs = documentedBy.map((n) => declarationDocs(n, source));
+      const distinct = (texts: readonly string[]): string[] => [...new Set(texts.filter(Boolean))];
+      const own = `https://typeshade.dev${languageEntryPath(kind, name)}`;
+      const see = new Map(
+        docs.flatMap((d) => d.see).flatMap((l) => (l.url === own ? [] : [[l.url, l] as const])),
+      );
       return {
         kind,
         name,
@@ -892,7 +919,10 @@ function build(): readonly LanguageSection[] {
         overloads,
         parameters,
         returns,
-        positional: parameters.some((p) => GENERATED.test(p.name)),
+        returnDocs: returns.length > 0 ? distinct(docs.map((d) => d.returns)) : [],
+        remarks: distinct(docs.map((d) => d.remarks)),
+        examples: distinct(docs.flatMap((d) => d.examples)),
+        see: [...see.values()],
         bareForm,
         protocol,
         // An attribute type's `number` is a location index, an ordinary JavaScript number like
@@ -986,7 +1016,21 @@ export function scalarBrand(): string {
 }
 
 function sections(): readonly LanguageSection[] {
-  if (!cache) cache = build();
+  if (!cache) {
+    const built = build();
+    // Every page a declaration's TSDoc links is one of these.
+    checkReferenceLinks(
+      declarations().source,
+      new Set([
+        '/reference/',
+        ...built.flatMap((s) => [
+          `/reference/${s.slug}/`,
+          ...s.entries.map((e) => languageEntryPath(e.kind, e.name)),
+        ]),
+      ]),
+    );
+    cache = built;
+  }
   return cache;
 }
 

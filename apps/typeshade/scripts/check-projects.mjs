@@ -26,7 +26,17 @@
 // scripts/check-playground.mjs does, for a sandbox whose browser has no route out.
 
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -419,19 +429,68 @@ function npmEnvironment() {
  *  and `npm install` fetches the compiler package from that server. */
 const run = (cwd, command, args, timeout) =>
   new Promise((resolve, reject) => {
-    execFile(
+    let exited = false;
+    let timedOut;
+    const child = execFile(
       command,
       args,
-      { cwd, env: npmEnvironment(), encoding: 'utf8', timeout, maxBuffer: 64 * 1024 * 1024 },
+      { cwd, env: npmEnvironment(), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
       (error, stdout, stderr) => {
-        if (!error) return resolve(stdout);
-        reject(Object.assign(error, { stdout, stderr }));
+        clearTimeout(timer);
+        if (!error && !timedOut) return resolve(stdout);
+        reject(Object.assign(error ?? new Error('timed out'), { stdout, stderr, timedOut }));
       },
     );
+    child.on('exit', () => (exited = true));
+    // A timer of its own, where execFile has one: what is still alive is read before anything
+    // is killed. A step can have finished and still not end, when a process it started holds
+    // its output open.
+    const timer = setTimeout(() => {
+      const left = processesIn(cwd);
+      timedOut = { after: timeout, exited, left: left.map((p) => `${p.pid} ${p.command}`) };
+      for (const { pid } of left) kill(pid);
+      child.kill('SIGKILL');
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+    }, timeout);
   });
 
-/** The first lines of what a failed step printed, without npm's own `> script` lines. */
+/** The processes whose working directory is `dir` or under it. Linux only, where CI runs. */
+function processesIn(dir) {
+  if (!existsSync('/proc')) return [];
+  const root = realpathSync(dir);
+  return readdirSync('/proc')
+    .filter((name) => /^\d+$/.test(name))
+    .flatMap((pid) => {
+      try {
+        const at = readlinkSync(`/proc/${pid}/cwd`);
+        if (at !== root && !at.startsWith(root + path.sep)) return [];
+        const command = readFileSync(`/proc/${pid}/cmdline`, 'utf8').replaceAll('\0', ' ').trim();
+        return [{ pid: Number(pid), command }];
+      } catch {
+        // The process ended, or is another user's.
+        return [];
+      }
+    });
+}
+
+function kill(pid) {
+  try {
+    process.kill(pid, 'SIGKILL');
+  } catch {
+    // It ended on its own.
+  }
+}
+
+/** The first lines of what a failed step printed, without npm's own `> script` lines. A step
+ *  that ran out of time says so, with what was still alive: its output tells nothing. */
 function failureText(error) {
+  if (error.timedOut) {
+    const { after, exited, left } = error.timedOut;
+    const state = exited ? 'the command itself had ended' : 'the command was still running';
+    const alive = left.length > 0 ? left.join(' | ') : 'none found';
+    return `timed out after ${after / 60_000} min; ${state}; alive in the project: ${alive}`;
+  }
   const text = `${error.stdout ?? ''}\n${error.stderr ?? ''}`
     .split('\n')
     .map((line) => line.trim())
@@ -533,7 +592,8 @@ async function projectListing(browser, dir) {
 }
 
 /** Installs, checks and builds the project in `dir` with its own scripts; the first step that
- *  fails is the problem. */
+ *  fails is the problem. An install that runs out of time is printed and tried once more: one
+ *  did not end in CI after npm had installed everything, and the cause is not known. */
 async function buildProject(dir) {
   for (const [step, args, timeout] of [
     ['npm install', ['install', '--prefer-offline', '--loglevel', 'error'], INSTALL_TIMEOUT],
@@ -543,7 +603,15 @@ async function buildProject(dir) {
     try {
       await run(dir, 'npm', args, timeout);
     } catch (error) {
-      return `${step}: ${failureText(error)}`;
+      if (step !== 'npm install' || !error.timedOut) return `${step}: ${failureText(error)}`;
+      console.error(
+        `[projects] ${path.basename(dir)}: ${step}: ${failureText(error)}; trying once more`,
+      );
+      try {
+        await run(dir, 'npm', args, timeout);
+      } catch (again) {
+        return `${step}: ${failureText(again)}`;
+      }
     }
   }
   return undefined;

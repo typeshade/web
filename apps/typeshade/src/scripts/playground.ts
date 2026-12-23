@@ -13,6 +13,7 @@ import type {
   View,
 } from './playground/contracts.ts';
 import { createCpuProgram } from './playground/cpu-program.ts';
+import { createDeclarationFile } from './playground/declaration-file.ts';
 import { registerEditorProviders } from './playground/editor-providers.ts';
 import { emitGlsl, emitWgsl } from './playground/emission.ts';
 import { createGpuProgram } from './playground/gpu-program.ts';
@@ -1597,6 +1598,26 @@ function mount(root: HTMLElement): void {
         'semanticHighlighting.enabled': true,
       });
 
+      /** Puts the cursor where go to definition landed, in the file now shown. */
+      const revealIn = (selection: any): void => {
+        if (selection) {
+          if ('startLineNumber' in selection) {
+            editor.setSelection(selection);
+            editor.revealRangeInCenter(selection);
+          } else {
+            editor.setPosition(selection);
+            editor.revealPositionInCenter(selection);
+          }
+        }
+        editor.focus();
+      };
+      const declarationFile = createDeclarationFile(monaco, client, () => version);
+      // The declaration file is read and never written; every other file is edited.
+      editor.onDidChangeModel(() => {
+        const readOnly = editor.getModel() === declarationFile.model;
+        editor.updateOptions({ readOnly, readOnlyMessage: { value: copy.workspace.declaration } });
+      });
+
       registerEditorProviders(
         monaco,
         () => ({
@@ -1613,18 +1634,14 @@ function mount(root: HTMLElement): void {
           modelForPath: (path) => workspace.extras.get(path)?.model,
           openFile: (path, selection) => {
             workspace.showFile(path);
-            if (selection) {
-              if ('startLineNumber' in selection) {
-                editor.setSelection(selection);
-                editor.revealRangeInCenter(selection);
-              } else {
-                editor.setPosition(selection);
-                editor.revealPositionInCenter(selection);
-              }
-            }
-            editor.focus();
+            revealIn(selection);
+          },
+          openDeclaration: (selection) => {
+            workspace.openDeclaration(declarationFile.model);
+            revealIn(selection);
           },
         },
+        declarationFile,
       );
 
       // The files beside it first, then the document: the worker holds each from the moment
