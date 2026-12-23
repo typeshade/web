@@ -150,8 +150,7 @@ async function compare(sharp, one, other) {
 
 /** Installed before any script of a page runs: the page's clock reads `window.__clock`, ms, and
  *  every animation frame is handed it and counted in `window.__frames`. A program reads its
- *  start at 0; the check then sets `__clock` and waits for frames drawn at it. `__queue` is the
- *  GPU queue the program last submitted to, which says when those frames are finished. With
+ *  start at 0; the check then sets `__clock` and waits for frames drawn at it. With
  *  `srcdocOnly`, only host.ts's frame (an `about:srcdoc` document) gets it, and the Playground
  *  page around it keeps its own clock, which `__playground.freeze` holds. */
 function holdClock(srcdocOnly) {
@@ -168,6 +167,12 @@ function holdClock(srcdocOnly) {
       callback(window.__clock);
     });
   };
+}
+
+/** Installed before any script of a page runs: `window.__queue` is the GPU queue the page last
+ *  submitted to. A software GPU can be seconds behind the frame callbacks, so a photograph waits
+ *  for `drained` or it shows an earlier frame. */
+function keepQueue() {
   const queue = window.GPUQueue?.prototype;
   const submit = queue?.submit;
   if (submit)
@@ -176,6 +181,7 @@ function holdClock(srcdocOnly) {
       return submit.apply(this, args);
     };
 }
+const drained = (page) => page.evaluate(() => window.__queue?.onSubmittedWorkDone());
 
 /** Polls `read` every 100 ms until it returns something truthy, or `timeout` ms pass. Polled on
  *  a timer from here, never on requestAnimationFrame in the page, which Playwright's default
@@ -294,6 +300,7 @@ async function photographSite(page) {
       ),
     60_000,
   );
+  await drained(page);
   await page.waitForTimeout(200);
   await groundFrame(page, true);
   try {
@@ -457,6 +464,10 @@ async function openProject(browser, dir, viewport) {
   return { page, server, errors, shown, close };
 }
 
+/** Whether the project's own code draws again and again, as opposed to a `run` that draws once. */
+const asksForFrames = (dir) =>
+  readFileSync(path.join(dir, 'src', 'main.ts'), 'utf8').includes('requestAnimationFrame(draw)');
+
 /** A drawn project's frame, with the clock held at `SECONDS`: the page's clock reads 0 while
  *  the program starts, then `SECONDS`, and a few frames are drawn at it. A page that asks for
  *  no frame (a host.ts `run` that draws once) is photographed once it has had time to draw. */
@@ -465,22 +476,23 @@ async function projectFrame(browser, dir, size) {
   const project = await openProject(browser, dir, viewport);
   const { page, errors } = project;
   await page.addInitScript(holdClock, false);
+  await page.addInitScript(keepQueue);
   try {
     await page.goto(project.server.url);
     const animating = await poll(
       () => page.evaluate(() => window.__frames > 1 || document.querySelector('body > p') !== null),
-      RUN_DRAW_WAIT,
+      // A heavy shader can take more than ten seconds for two frames on a software GPU. One that
+      // was taken for a page that draws once was photographed at clock 0.
+      asksForFrames(dir) ? 60_000 : RUN_DRAW_WAIT,
     );
     errors.push(...(await project.shown()));
     if (errors.length > 0) return { errors };
     if (animating) {
       await page.evaluate((ms) => (window.__clock = ms), SECONDS * 1000);
       const at = await page.evaluate(() => window.__frames);
-      const drawn = await poll(() => page.evaluate((n) => window.__frames >= n + 3, at), 30_000);
-      if (!drawn) errors.push('drew no frame at the held clock within 30 s');
-      // A software GPU can be seconds behind the frame callbacks, and a photograph taken before
-      // it catches up shows the frame at 0.
-      await page.evaluate(() => window.__queue?.onSubmittedWorkDone());
+      const drawn = await poll(() => page.evaluate((n) => window.__frames >= n + 3, at), 60_000);
+      if (!drawn) errors.push('drew no frame at the held clock within 60 s');
+      await drained(page);
       await page.waitForTimeout(SETTLE_AFTER_HOLD);
     }
     errors.push(...(await project.shown()));
@@ -586,6 +598,7 @@ async function main() {
     // host.ts's frame keeps its clock where this script puts it; the page's own is held by
     // `__playground.freeze`.
     await page.addInitScript(holdClock, true);
+    await page.addInitScript(keepQueue);
     await page.goto(`${site.url}/playground/#example=hello`, { waitUntil: 'load' });
     try {
       await page.waitForSelector('.monaco-editor', { timeout: EDITOR_TIMEOUT });

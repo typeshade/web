@@ -16,6 +16,11 @@ const FLOWER_TILT = 0.025;
 /** How far the flower turns for each pixel of a drag, in radians, and how far it may tip. */
 const TURN = 0.008;
 const MOST_TIP = 1.2;
+/** The storm reads as a taegeuk from the front, so it turns this far at most and springs back. */
+const STORM_YAW = 0.6;
+const STORM_TIP = 0.42;
+/** A turn that meets more resistance the nearer it comes to its limit. */
+const within = (angle: number, most: number) => most * Math.tanh(angle / most);
 /** How long the ground takes to turn, in seconds. The page's own transition has the same time. */
 const GROUND = 0.3;
 /** The flower opens once the bud has gathered, and slowly, since it is the thing to watch. */
@@ -96,25 +101,25 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
   };
 
   // A drag turns the flower, and it coasts to a stop after the hand leaves.
-  const spin = { yaw: 0, tip: 0, speed: 0, x: 0, y: 0, held: false };
+  const spin = { yaw: 0, tip: 0, speed: 0, x: 0, y: 0, at: 0, held: false };
   const grab = (e: PointerEvent) => {
-    if (!flower || (e.target as Element).closest('a, button, [role=radiogroup]')) return;
-    Object.assign(spin, { x: e.clientX, y: e.clientY, speed: 0, held: true });
+    if ((e.target as Element).closest('a, button, [role=radiogroup]')) return;
+    Object.assign(spin, { x: e.clientX, y: e.clientY, at: e.timeStamp, speed: 0, held: true });
     stage.setPointerCapture(e.pointerId);
   };
   const turn = (e: PointerEvent) => {
     const by = (e.clientX - spin.x) * TURN;
     spin.yaw += by;
-    spin.speed = by * 60;
+    spin.speed = by / Math.max(0.004, (e.timeStamp - spin.at) / 1000);
     spin.tip = Math.max(-MOST_TIP, Math.min(MOST_TIP, spin.tip + (e.clientY - spin.y) * TURN));
-    Object.assign(spin, { x: e.clientX, y: e.clientY });
+    Object.assign(spin, { x: e.clientX, y: e.clientY, at: e.timeStamp });
     age = Math.min(age, 1.8);
   };
   // The whole stage listens, so the pointer pulls over the headline too.
   const move = (e: PointerEvent) => {
     if (spin.held) return turn(e);
-    // A finger on the flower only turns it.
-    if (flower && e.pointerType !== 'mouse') return;
+    // A finger turns the picture, and only a mouse that hovers pulls.
+    if (e.pointerType !== 'mouse') return;
     const box = canvas.getBoundingClientRect();
     const aspect = box.width / box.height;
     const at = placing(box.width);
@@ -132,6 +137,8 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
   });
   for (const type of ['pointerleave', 'pointerup', 'pointercancel'] as const)
     stage.addEventListener(type, (e) => {
+      // A hand that rests before it lets go leaves the flower at rest.
+      if (e.timeStamp - spin.at > 80) spin.speed = 0;
       spin.held = false;
       if (type === 'pointerleave' || e.pointerType !== 'mouse') pointer.on = false;
     });
@@ -143,8 +150,10 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
   // Where the camera was in the last frame.
   let faced = 0;
   let from = onDarkGround() ? 0 : 1;
-  const yaw = () => spin.yaw + (still.matches ? 0 : 0.3 * Math.sin(clock * 0.2));
-  const tilt = () => spin.tip + (flower ? FLOWER_TILT : TILT);
+  const yaw = () =>
+    (flower ? spin.yaw : within(spin.yaw, STORM_YAW)) +
+    (still.matches ? 0 : 0.3 * Math.sin(clock * 0.2));
+  const tilt = () => (flower ? spin.tip + FLOWER_TILT : within(spin.tip, STORM_TIP) + TILT);
   // A point on the screen's plane through the middle of the scene. It undoes the shader's camera.
   const inScene = (x: number, y: number) => {
     const back = -Math.sin(tilt()) * y;
@@ -199,7 +208,7 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
     else if (turned || reseed) {
       flower = onDarkGround();
       born = clock;
-      stage.style.cursor = flower ? 'grab' : '';
+      stage.style.cursor = 'grab';
       // The nearest way back to the front, for the storm.
       spin.yaw = Math.atan2(Math.sin(spin.yaw), Math.cos(spin.yaw));
       spin.speed = 0;
@@ -209,14 +218,15 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
       }
     }
     const dt = elapsed * (flower ? FLOWER_PACE : PACE);
-    if (!spin.held) {
+    if (!spin.held && flower) {
       spin.yaw += still.matches ? 0 : spin.speed * elapsed;
       spin.speed *= Math.exp(-3 * elapsed);
     }
-    // The storm reads as a taegeuk from the front only.
-    const home = flower ? 1 : Math.exp(-9 * elapsed);
-    spin.yaw *= home;
-    spin.tip *= home;
+    if (!spin.held && !flower) {
+      const back = still.matches ? 0 : Math.exp(-6 * elapsed);
+      spin.yaw *= back;
+      spin.tip *= back;
+    }
     // The ink turns into light as the ground turns: fast at first, so the click is answered.
     const ground = flower ? 0 : 1;
     const eased = still.matches ? 1 : easeOut((clock - turnedAt) / GROUND);
@@ -233,7 +243,7 @@ export async function runAttractors(canvas: HTMLCanvasElement, stage: HTMLElemen
     const settled = still.matches ? 1 : easeInOut((clock - turnedAt - 0.25) / 0.35);
     // A turn of the camera leaves the trails behind, so they are shorter while it turns.
     const facing = spin.yaw + spin.tip;
-    const steady = 1 / (1 + Math.abs(facing - faced) / elapsed);
+    const steady = 1 / (1 + (0.35 * Math.abs(facing - faced)) / elapsed);
     faced = facing;
     const keep = 0.6 + ((flower ? 0.876 : 0.903) - 0.6) * settled * steady;
     f.dispatch(step, { world: world(dt), particles }, groups);

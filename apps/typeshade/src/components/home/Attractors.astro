@@ -86,7 +86,10 @@ const f = copyFor(locale).front;
       display: none;
     }
   }
+  /* The stage runs under the header, so the header has to stay on top to take clicks. */
   :global(body:has(.sky) .site-header) {
+    position: relative;
+    z-index: 1;
     transition: background-color var(--motion), border-color var(--motion);
   }
   :global(body:has(.sky) .site-header:not([data-scrolled])) {
