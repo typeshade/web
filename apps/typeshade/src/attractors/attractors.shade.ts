@@ -192,6 +192,6 @@ export function particleFs(
   corner: location<0, vec2>,
   tint: location<1, vec3>,
 ): vec4 {
-  const glow = (1.0 - corner.y * corner.y) * (1.0 - corner.x ** 8.0);
+  const glow = (1.0 - corner.y * corner.y) * (1.0 - abs(corner.x) ** 8.0);
   return vec4(tint * glow * 0.3, 1.0);
 }
