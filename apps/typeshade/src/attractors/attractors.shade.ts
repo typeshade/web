@@ -3,8 +3,9 @@
 // Four attractors pull the particles in, and each also spins them about its own axis. Two warm
 // ones and two cool ones wind their streams into each other, as the red and the blue of a taegeuk
 // do. Nothing draws that shape: the eye completes it. A genetic algorithm that scored the likeness
-// to a taegeuk, and then a person's choices, set the numbers below. A particle lives for a moment and then starts again where it was
-// born, so the storm keeps its shape and never settles. The reader's pointer pulls too.
+// to a taegeuk, and then a person's choices, set the numbers below. A particle lives for a moment
+// and then starts again where it was born, so the storm keeps its shape and never settles. The
+// reader's pointer pulls too.
 
 class World {
   // xyz is where the pointer is, w how hard it pulls.
@@ -22,14 +23,14 @@ declare const world: uniform<World>;
 declare const particles: storage<array<vec4>, "read_write">;
 declare const points: storage<array<vec4>>;
 
-const PULL: f32 = 5.668;
-const SPIN: f32 = 3.4;
+const PULL: f32 = 6.835;
+const SPIN: f32 = 3.317;
 const TOP_SPEED: f32 = 8.0;
 const SOFT: f32 = 0.08;
 const EYE: f32 = 7.0;
 // The tilt of the camera, in radians.
-const TILT: f32 = -0.036;
-const LIFE: f32 = 1.113;
+const TILT: f32 = 0.025;
+const LIFE: f32 = 1.155;
 
 function hash(n: u32): f32 {
   return fract(sin(f32(n) * 12.9898) * 43758.545);
@@ -41,7 +42,7 @@ function weight(id: u32): f32 {
 
 function birthplace(id: u32): vec3 {
   const at = vec3(hash(id * 7 + 1), hash(id * 7 + 2), hash(id * 7 + 3)) - 0.5;
-  return at * vec3(3.849, 4.161, 2.926);
+  return at * vec3(3.5, 4.092, 3.038);
 }
 
 function push(id: u32): vec3 {
@@ -55,19 +56,19 @@ function drift(): vec3 {
 }
 
 function left(): vec3 {
-  return vec3(-0.726, 0.538, 0.372) + drift();
+  return vec3(-0.848, 0.388, 0.386) + drift();
 }
 
 function right(): vec3 {
-  return vec3(1.092, 0.038, -0.867) - drift().yzx;
+  return vec3(1.266, -0.102, -0.732) - drift().yzx;
 }
 
 function top(): vec3 {
-  return vec3(0.587, 0.803, 0.613) + drift().zxy;
+  return vec3(0.348, 0.999, 0.916) + drift().zxy;
 }
 
 function bottom(): vec3 {
-  return vec3(-0.499, -0.863, 1.842) - drift().zxy;
+  return vec3(-1.38, -0.739, 1.343) - drift().zxy;
 }
 
 function closeness(p: vec3, at: vec3): f32 {
@@ -77,8 +78,8 @@ function closeness(p: vec3, at: vec3): f32 {
 
 // How much of the pull on a particle comes from the left and the top attractor, 0 to 1.
 function warmth(p: vec3): f32 {
-  const warm = closeness(p, left()) * 0.839 + closeness(p, top()) * 0.912;
-  const cool = closeness(p, right()) * 1.162 + closeness(p, bottom()) * 1.002;
+  const warm = closeness(p, left()) * 0.682 + closeness(p, top()) * 0.358;
+  const cool = closeness(p, right()) * 0.898 + closeness(p, bottom()) * 0.899;
   return warm / (warm + cool);
 }
 
@@ -111,10 +112,10 @@ export function step(gid: builtin<"global_invocation_id">): void {
     particles[gid.x * 2 + 1] = vec4(push(gid.x), 0.0);
     return;
   }
-  let a = force(at, left(), normalize(vec3(-0.022, 0.285, -1.0))) * 0.839;
-  a += force(at, right(), normalize(vec3(-0.717, 0.691, -0.969))) * 1.162;
-  a += force(at, top(), normalize(vec3(0.026, 0.663, -0.614))) * 0.912;
-  a += force(at, bottom(), normalize(vec3(-1.0, -0.423, -1.0))) * 1.002;
+  let a = force(at, left(), normalize(vec3(0.213, 0.765, -1.0))) * 0.682;
+  a += force(at, right(), normalize(vec3(-0.577, 0.833, -1.0))) * 0.898;
+  a += force(at, top(), normalize(vec3(0.978, 0.259, -0.396))) * 0.358;
+  a += force(at, bottom(), normalize(vec3(-0.746, 0.036, -0.856))) * 0.899;
   const to = world.pointer.xyz - at;
   const r2 = dot(to, to) + SOFT;
   a += to * (world.pointer.w / (r2 * sqrt(r2)));
@@ -158,20 +159,20 @@ export function particleVs(
   // The colour runs from blue through violet and rose to gold. Speed warms it, and so does being
   // nearer to the left and the top attractor, so the two streams differ without a border.
   const fast = clamp(length(vel) / 3.6, 0.0, 1.0);
-  const heat = clamp(fast * 0.404 + warmth(body.xyz) * 0.911 - 0.373, -0.25, 1.0);
+  const heat = clamp(fast * 0.5 + warmth(body.xyz) * 0.836 - 0.354, -0.25, 1.0);
   const low = mix(vec3(0.3, 0.12, 1.0), vec3(1.0, 0.24, 0.5), clamp(heat * 2.0, 0.0, 1.0));
   const high = mix(low, vec3(1.0, 0.76, 0.36), clamp(heat * 2.0 - 1.0, 0.0, 1.0));
   const tint = mix(high, vec3(0.06, 0.3, 1.0), clamp(heat * -4.0, 0.0, 1.0));
   // It comes and goes without a jump.
   const life = smoothstep(0.0, 0.2, body.w) * (1.0 - smoothstep(0.7, 1.0, body.w));
   // Particles born near the edge are faint, so the storm has no outline, and so are slow ones.
-  const from = birthplace(ii) / vec3(1.925, 2.08, 1.463);
+  const from = birthplace(ii) / vec3(1.75, 2.046, 1.519);
   const inside = 1.0 - smoothstep(0.7, 1.3, length(from.xy)) * 0.8;
   const moving = 0.4 + 0.6 * smoothstep(0.1, 0.8, length(vel));
   const here = project(body.xyz);
   const before = project(body.xyz - vel * world.dt);
   // A nearer particle is larger and brighter, which shows the depth.
-  const size = world.view.y * (0.495 + weight(ii) ** 2.0 * 0.521) * here.z;
+  const size = world.view.y * (0.54 + weight(ii) ** 2.0 * 0.375) * here.z;
   // The quad covers the way the particle came in this step, so the tails join into its path.
   const move = (here.xy - before.xy) * world.scale;
   const travel = length(move);

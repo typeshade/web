@@ -7,10 +7,10 @@ import fadeProgram from './fade.shade.ts';
 import showProgram from './show.shade.ts';
 
 /** Simulated time for each second on the wall, whatever the screen's refresh rate. */
-const PACE = 0.36;
+const PACE = 0.46;
 const POINTER_PULL = 14;
 /** The tilt of the camera, as in attractors.shade.ts. */
-const TILT = -0.036;
+const TILT = 0.025;
 /** As long as the canvas takes to fade, which Attractors.astro sets. */
 const FADE_MS = 1400;
 
@@ -154,7 +154,7 @@ export async function runAttractors(
     age += dt;
     f.dispatch(step, { world: world(dt), particles }, groups);
     f.pass({ color: [{ target: trail, load: fresh ? 'clear' : 'load' }] }, (pass) => {
-      pass.draw(fade, { loss: { amount: 1 - 0.887 ** (elapsed * 30) } }, { count: 3 });
+      pass.draw(fade, { loss: { amount: 1 - 0.891 ** (elapsed * 30) } }, { count: 3 });
       pass.draw(draw, { world: world(dt), points: particles }, { count: 4, instances: count });
     });
     f.pass({ color: [half] }, (pass) => pass.draw(down, { source: trail }, { count: 3 }));
