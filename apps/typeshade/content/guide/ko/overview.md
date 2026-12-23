@@ -1,6 +1,6 @@
 ---
 id: overview
-source: be93659e67846f7302429176f464b7dd82350b44a18a47eb914549b0d15f927a
+source: 070490f7b30ff6f3061725732c8deb3d6e455feb18c84befc030ab4b28137088
 sourceLine: 1
 ---
 
@@ -10,7 +10,7 @@ sourceLine: 1
 
 ### 작성하는 코드와 그 결과
 
-셰이더는 일반 TypeScript 파일로 작성하며, 첫 문장은 지시문 `"use typeshade"`입니다. 문법은 TypeScript와 같으며 `function`, `const`와 `let`, `if`, `for`, `class`, 연산자와 리터럴을 사용합니다. 타입은 GPU 타입인 `f32`, `u32`, `vec3`, `mat4`, `array<f32, 16>`을 사용합니다. `@fragment` 같은 스테이지 속성은 GPU가 호출하는 함수를 표시합니다. 타입이나 필드 이름이 틀리면 편집기가 해당 줄에 오류를 표시합니다.
+셰이더는 `.ts` 파일로 작성하며, 첫 문장은 지시문 `"use typeshade"`입니다. TypeShade는 별도의 언어이며 TypeScript의 문법을 빌려 씁니다. `function`, `const`와 `let`, `if`, `for`, `class`, 연산자와 리터럴을 사용합니다. 타입은 GPU 타입인 `f32`, `u32`, `vec3`, `mat4`, `array<f32, 16>`을 사용합니다. `@fragment` 같은 스테이지 속성은 GPU가 호출하는 함수를 표시합니다. 타입이나 필드 이름이 틀리면 편집기가 해당 줄에 오류를 표시합니다.
 
 구조는 세 곳에 담깁니다. 스테이지 속성(`@vertex`, `@fragment`, `@compute([64])`)을 앞에 쓴 최상위 함수 선언은 진입점입니다. GPU는 버텍스, 프래그먼트, 컴퓨트 인보케이션마다 진입점을 실행하며, 나머지 함수는 진입점이 호출하는 헬퍼입니다. `uniform<T>`나 `storage<T>` 타입의 `declare const`는 호스트가 바인딩하는 리소스입니다. `class`, `interface`, `type` 별칭은 구조체가 됩니다.
 

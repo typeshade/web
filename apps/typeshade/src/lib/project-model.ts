@@ -116,6 +116,8 @@ export interface ProjectFill {
   /** The `typeshade` dependency of package.json: the URL of the compiler package the site hosts,
    *  packed from the pinned compiler, until the compiler is released on npm. */
   readonly compiler: string;
+  /** The URL of the `@typeshade/cli` package, which installs the `typeshade` command. */
+  readonly cli: string;
   /** Every shader file of the workspace, by its path under `src/`. */
   readonly files: Readonly<Record<string, string>>;
   /** The main file, by its path under `src/`. */
@@ -205,7 +207,8 @@ export const RESERVED_NAMES = new Set([
   'canvas',
   'context',
   'format',
-  'rt',
+  'device',
+  'gpu',
   'draw',
   'frame',
   'time',

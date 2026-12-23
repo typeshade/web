@@ -654,10 +654,10 @@ cards takes the column. A third measure needs a reason.
   Playground's own picture generator, `src/lib/texture-sources.ts`) when a texture shows one,
   `public/` for a picture the reader dropped, `typeshade.json` naming the main file and the
   passes, `.vscode/extensions.json` and a README. The configuration is what the pinned
-  compiler's `tshc init` writes for a Vite project: `package.json` with `prepare`, `build` and
-  `typecheck` scripts that run `tshc sync --allow-empty` and `tshc check --allow-empty`,
+  compiler's `typeshade init` writes for a Vite project: `package.json` with `prepare`, `build` and
+  `typecheck` scripts that run `typeshade sync --allow-empty` and `typeshade check --allow-empty`,
   `vite.config.ts` with the `typeshade()` plugin, a `tsconfig.json` for the host code that
-  reads each shader through the view `tshc sync` writes, and `tsconfig.shade.json` for the
+  reads each shader through the view `typeshade sync` writes, and `tsconfig.shade.json` for the
   shaders. Until the compiler is released on npm, `package.json` depends by URL on the compiler
   package the site hosts at `/packages/typeshade-<version>-<pin commit>.tgz`, which the build
   packs from `vendor/shader-dsl` (`scripts/compiler-package.mjs`), so a project depends on the
@@ -1131,8 +1131,11 @@ What the page carries and when:
 
 - The compiler is not in a page's initial JavaScript. The block ships the highlighted source
   through Expressive Code, the emitted output under a disclosure, and the program runtime's
-  script. The compiler (about a megabyte gzipped, the same chunk the Playground loads) is
-  imported on the reader's first edit and shared by every example on the page.
+  script. The compiler runs on TypeScript's wasm build, 13.5 MB with gzip. It loads in a worker
+  on the reader's first edit (`src/scripts/live-shader-compiler.ts`), and every example on the
+  page shares that worker. The Playground opens its own worker with its editor, and not under
+  the gallery. Both say what to do when the compiler does not start, and
+  `scripts/check-compiler-loading.mjs` checks all of this in Chromium.
 - The editor is a transparent `<textarea>` over the block Expressive Code rendered, and an
   edited line is coloured by `src/scripts/live-shader-highlight.ts` into the same markup. A
   text field is what a phone keyboard and a Korean input method already know, and it costs a
@@ -1243,6 +1246,8 @@ language, and every page declares its alternates with `hreflang`. A host per lan
   `--source <slug>` prints an export's English and the hash to record; `--worklist <file>`
   writes every export's status, English and hash as one JSON list.
 - `scripts/check-live.mjs` (`bun run check:live`), after the build: a live example in a real browser (Live examples).
+- `scripts/check-compiler-loading.mjs` (`bun run check:compiler-loading`), after the build: the pages that load no compiler, and a compiler start that fails and is tried again.
+- `scripts/check-asset-sizes.mjs`, at the end of the build: no file over the 25 MiB that Cloudflare takes for one static asset.
 - `scripts/check-playground.mjs` (`bun run check:playground`), after the build: the Playground
   in a real browser. It selects every example in the picker in turn, photographs the Result
   tab's canvas and counts the colours in it, and fails where fewer of them paint than the

@@ -1,11 +1,12 @@
 {
   "slug": "textureoptions",
-  "source": "004b5d079cc61b1f1ba5e8a557bd9c462ea65a36e63fb0e6790c9047e9cadbef",
+  "source": "8b865313e57d72479a44f10f9fcd51848c914f6337f969041640732b49790eab",
   "texts": {
-    "summary": "rt.texture()가 만드는 텍스처의 옵션입니다. format에는 디바이스가 렌더링 대상으로 쓰거나 샘플링할 수 있는 GPUTextureFormat을 지정합니다. 예를 들면 rgba8unorm, rgba16float, depth24plus, r32float입니다.",
+    "summary": "device.texture()가 만드는 텍스처의 옵션입니다. format에는 디바이스가 렌더링 대상으로 쓰거나 샘플링할 수 있는 GPUTextureFormat을 지정합니다. 예를 들면 rgba8unorm, rgba16float, depth24plus, r32float입니다.",
     "members.size": "`[width, height]`입니다. 배열 텍스처나 3D 텍스처이면 `[width, height, layers]`입니다.",
     "members.dimension": "`'2d'` (기본값) 또는 `'3d'`입니다. 텍스처 하나가 렌더링 대상과 샘플링 텍스처를 동시에 겸합니다.\n샘플 수가 1인 텍스처는 복사 원본과 복사 대상으로 모두 쓸 수 있습니다.",
     "members.sampleCount": "멀티샘플 렌더링 대상이면 4입니다. 그 밖의 경우에는 기본값인 1입니다.",
-    "members.storage": "진입점이 쓰는 스토리지 텍스처이면 `STORAGE_BINDING`을 추가합니다."
+    "members.storage": "진입점이 쓰는 스토리지 텍스처이면 `STORAGE_BINDING`을 추가합니다.",
+    "members.mipLevelCount": "밉 레벨 수이며, 생략하면 1입니다. 텍스처의 레벨 n은 각 변이 `max(1, size >> n)`이며, 개수는 1부터 `floor(log2(max(width, height))) + 1`까지의 정수입니다. 멀티샘플 텍스처는 1입니다. 레이어가 여러 개이거나 3D인 텍스처에 1보다 큰 값은 아직 지원하지 않습니다."
   }
 }

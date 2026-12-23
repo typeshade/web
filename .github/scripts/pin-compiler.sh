@@ -192,6 +192,11 @@ publish() {
   local title="site: pin the compiler at $SHORT"
   git add -- "$SUBMODULE" "$CATALOG" "$CATALOGS"
   if [ -d "$ARTIFACTS" ]; then git add -- "$ARTIFACTS"; fi
+  # The compiler's TypeScript, which the install step moves with the pin.
+  local file
+  for file in apps/typeshade/vendor/package.json pnpm-lock.yaml; do
+    if [ -f "$file" ]; then git add -- "$file"; fi
+  done
   git diff --cached --quiet || git -c core.hooksPath=/dev/null commit --quiet -m "$title"
   if [ "$OPEN" = true ]; then
     # A plain push: if someone pushed since prepare, this fails and the next run takes it in.

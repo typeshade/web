@@ -8,13 +8,8 @@
 import { TEXEL_BYTES, type ResourceSpec } from './shader-bindings.ts';
 import { sharedDevice } from './shader-runtime.ts';
 import { gpuResource } from './shader-runtime-webgpu-resources.ts';
-import {
-  createRuntime,
-  type Pack,
-  type RuntimeOptions,
-} from '../../vendor/shader-dsl/src/runtime.ts';
-
-type ConsoleEvent = Parameters<Exclude<RuntimeOptions['console'], 'print' | undefined>>[0];
+import { createDevice, type Pack } from '../../vendor/shader-dsl/src/runtime.ts';
+import type { ConsoleEvent } from '../../vendor/shader-dsl/src/core/console.ts';
 
 export interface ComputeJob {
   readonly manifest: Pack;
@@ -56,8 +51,11 @@ export async function runComputeOnGpu(job: ComputeJob): Promise<ComputeResult> {
   if (!device) throw new Error('no WebGPU device');
   const started = performance.now();
   const consoleEvents: ConsoleEvent[] = [];
-  const rt = await createRuntime({
+  // The page shares `device`, so dispose() below does not destroy it. This run makes no
+  // kernel call, so the subgroup probe would be wasted GPU work.
+  const dev = await createDevice({
     device,
+    subgroups: 'off',
     console: (event) => consoleEvents.push(event),
     ...(job.consoleBytes !== undefined ? { consoleBytes: job.consoleBytes } : {}),
   });
@@ -71,7 +69,7 @@ export async function runComputeOnGpu(job: ComputeJob): Promise<ComputeResult> {
     texture?: { width: number; height: number; format: string; padded: number; row: number };
   }[] = [];
   try {
-    const program = rt.load(job.manifest, { console: job.console ?? false });
+    const program = dev.load(job.manifest, { console: job.console ?? false });
     const pipeline = await program.compute(job.entry, { constants: job.constants });
     const reached = new Set(
       job.manifest.entries.find((e) => e.name === job.entry)?.bindings?.map((b) => b.name),
@@ -87,7 +85,7 @@ export async function runComputeOnGpu(job: ComputeJob): Promise<ComputeResult> {
             ? (resource as GPUBufferBinding).buffer
             : resource;
     }
-    const frame = rt.frame();
+    const frame = dev.frame();
     frame.dispatch(pipeline, bindings, job.workgroups);
     const encoder = frame.encoder as GPUCommandEncoder;
 
@@ -151,6 +149,6 @@ export async function runComputeOnGpu(job: ComputeJob): Promise<ComputeResult> {
   } finally {
     for (const r of reads) r.staging.destroy();
     for (const o of owned) o.destroy();
-    rt.destroy();
+    await dev.dispose();
   }
 }

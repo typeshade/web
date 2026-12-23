@@ -16,12 +16,12 @@
   ],
   "builds": [
     {
-      "revision": "c99b151cf935b282d02e5bba22f28c12b9bb4cfb",
-      "runtime": "c99b151cf935b282d02e5bba22f28c12b9bb4cfb",
-      "runtimeDigest": "b57addc3ab4d7a04a5c575cd347c7f898a47003b017e213d925480120bbe2761",
+      "revision": "6b1b1237b4fdccb9b2e7fc1136b2548529bd7537",
+      "runtime": "6b1b1237b4fdccb9b2e7fc1136b2548529bd7537",
+      "runtimeDigest": "4a3ee6a13249c9837f46d9484d14454b6b3c00b1ff37406b275a81df66e5ab21",
       "inputProjection": true,
-      "url": "/benchmarks/artifacts/b57addc3ab4d7a04a5c575cd347c7f898a47003b017e213d925480120bbe2761.js",
-      "bytes": 709574,
+      "url": "/benchmarks/artifacts/4a3ee6a13249c9837f46d9484d14454b6b3c00b1ff37406b275a81df66e5ab21.js",
+      "bytes": 815379,
       "cases": [
         {
           "id": "layout-aos-8-read-1",
@@ -542,12 +542,12 @@
       ]
     },
     {
-      "revision": "809cff689eb1b1b53065a3881f0f036b02597a92",
-      "runtime": "809cff689eb1b1b53065a3881f0f036b02597a92",
-      "runtimeDigest": "1f69fcc9413bbab44af6c12ab73ad5020cf75ed4e9e37060f7727f5210e9f2c5",
+      "revision": "0c58a366b510e4c6dd69878536205586f95f2001",
+      "runtime": "0c58a366b510e4c6dd69878536205586f95f2001",
+      "runtimeDigest": "3e319aabb30be68d9adaf4bac3d95ea34616567c4ce47d2da8d5baf5b66b8c2a",
       "inputProjection": true,
-      "url": "/benchmarks/artifacts/1f69fcc9413bbab44af6c12ab73ad5020cf75ed4e9e37060f7727f5210e9f2c5.js",
-      "bytes": 761108,
+      "url": "/benchmarks/artifacts/3e319aabb30be68d9adaf4bac3d95ea34616567c4ce47d2da8d5baf5b66b8c2a.js",
+      "bytes": 801173,
       "cases": [
         {
           "id": "layout-aos-8-read-1",
@@ -1068,5 +1068,5 @@
       ]
     }
   ],
-  "digest": "09262606918cf9a92ac528e47d887d97fdc053de8cde76307c10cf27f04976b4"
+  "digest": "f61d936985bd97ab64102cd10fad0548b47e6dfe30d9a6a674f73d46704774c4"
 }

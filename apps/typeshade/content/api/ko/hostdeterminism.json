@@ -1,0 +1,8 @@
+{
+  "slug": "hostdeterminism",
+  "source": "baf25d6e2327d642cb204262e2dd74472622e3e2a6023d239642cec8baf135e3",
+  "texts": {
+    "summary": "typeshade/runtime의 호스트 멤버가 Device의 tier 사이에서 정의된 대로 갈라지는 경우를, 호스트가 읽을 수 있는 목록으로 담습니다.",
+    "description": "`compile().determinism`은 모듈의 연산을 나열하고, 이 목록은 호스트 멤버를 나열합니다. 각 행은 테스트가 지킵니다(Rule 11.5)."
+  }
+}

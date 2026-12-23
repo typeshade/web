@@ -1,8 +1,8 @@
 ---
 id: capabilities-extensions
-source: 8993bcf5a1490cc68354b557f736dae191cf4a3e492a25a63967f4493752cbd7
+source: 4413c11b5e1e2528ff7e8e421921b96635900262d295d2b4c2d1e15d79f7b5af
 sourceLine: 2375
-rules: 11.21 NGIrnrXEAXjbu_CT68JK1XC6NGSjxGH7XAQK99t8d5Q=
+rules: 11.21 NGIrnrXEAXjbu_CT68JK1XC6NGSjxGH7XAQK99t8d5Q=, 4.7 O2VnOU9kITem_w-g1K2VigA6LkQdSxMqp5mF5yBk8LE=, 10.3 n58hWzeF8OKlkCMH5HP__tB45yGOYkd-oBs2EaG1OyY=
 ---
 
 이 페이지는 모듈에 필요한 GPU 기능의 선언, 타깃별 요구 사항, 생성된 디바이스의 지원 여부 확인을 설명합니다. 백엔드가 코드를 생성하지 않고 fail closed 방식으로 실패하는 조건도 다룹니다.
@@ -46,25 +46,28 @@ id별 요구 사항은 _호스트 기능_(host feature)과 _소스 지시문_(so
 기능에 따라 이 둘 중 하나만 필요할 수도, 둘 다 필요할 수도, 둘 다 필요 없을 수도
 있습니다.
 
-| `enables` id         | WebGL2 및 GLSL ES 3.00                                           | WebGPU 및 WGSL                                                     |
-| -------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `floatRenderTarget`  | 호스트 기능 `EXT_color_buffer_float`                             | 코어 사양, 따로 요청할 것 없음                                     |
-| `float32Blend`       | 호스트 기능 `EXT_float_blend`                                    | 호스트 기능 `float32-blendable`                                    |
-| `float32Filterable`  | 호스트 기능 `OES_texture_float_linear`                           | 호스트 기능 `float32-filterable`                                   |
-| `multiview`          | 지시문 `GL_OVR_multiview2`와 호스트 기능 `OVR_multiview2`        | 미지원, fail closed로 실패                                         |
-| `f16`                | 미지원, fail closed로 실패                                       | 지시문 `f16`과 호스트 기능 `shader-f16`                            |
-| `subgroups`          | 서브그룹 하나가 인보케이션 하나(규칙 11.21), 따로 요청할 것 없음 | 지시문 `subgroups`와 호스트 기능 `subgroups`                       |
-| `clipDistances`      | 미지원, fail closed로 실패                                       | 지시문 `clip_distances`와 호스트 기능 `clip-distances`             |
-| `primitiveIndex`     | 미지원, fail closed로 실패                                       | 지시문 `primitive_index`와 호스트 기능 `primitive-index`           |
-| `dualSourceBlending` | 미지원, fail closed로 실패                                       | 지시문 `dual_source_blending`과 호스트 기능 `dual-source-blending` |
-| `bgra8unormStorage`  | 미지원, fail closed로 실패                                       | 호스트 기능 `bgra8unorm-storage`, 파생                             |
-| `packed4x8Dot`       | 미지원, fail closed로 실패                                       | 코어 사양, 파생. 언어 기능 하나를 확인해야 함                      |
+| `enables` id         | WebGL2 및 GLSL ES 3.00                                           | WebGPU 및 WGSL                                                                                      |
+| -------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `floatRenderTarget`  | 호스트 기능 `EXT_color_buffer_float`                             | 코어 사양, 따로 요청할 것 없음                                                                      |
+| `float32Blend`       | 호스트 기능 `EXT_float_blend`                                    | 호스트 기능 `float32-blendable`                                                                     |
+| `float32Filterable`  | 호스트 기능 `OES_texture_float_linear`                           | 호스트 기능 `float32-filterable`                                                                    |
+| `multiview`          | 지시문 `GL_OVR_multiview2`와 호스트 기능 `OVR_multiview2`        | 미지원, fail closed로 실패                                                                          |
+| `f16`                | 아직 작성할 수 없음(규칙 4.7), fail closed로 실패(규칙 10.3)     | 지시문 `f16`과 호스트 기능 `shader-f16`                                                             |
+| `subgroups`          | 서브그룹 하나가 인보케이션 하나(규칙 11.21), 따로 요청할 것 없음 | 지시문 `subgroups`와 호스트 기능 `subgroups`                                                        |
+| `clipDistances`      | 아직 지원하지 않음, fail closed로 실패(규칙 10.3)                | 지시문 `clip_distances`와 호스트 기능 `clip-distances`                                              |
+| `primitiveIndex`     | 아직 지원하지 않음, fail closed로 실패(규칙 10.3)                | 지시문 `primitive_index`와 호스트 기능 `primitive-index`                                            |
+| `dualSourceBlending` | 아직 지원하지 않음, fail closed로 실패(규칙 10.3)                | 지시문 `dual_source_blending`과 호스트 기능 `dual-source-blending`                                  |
+| `bgra8unormStorage`  | 아직 지원하지 않음, fail closed로 실패(규칙 10.3)                | 호스트 기능 `bgra8unorm-storage`, 파생                                                              |
+| `packed4x8Dot`       | 아직 지원하지 않음, fail closed로 실패(규칙 10.3)                | 코어 사양, 파생. 언어 기능 하나를 확인해야 함                                                       |
+| `atomicVec2uMinMax`  | 아직 지원하지 않음, fail closed로 실패(규칙 10.3)                | 지시문 `atomic_vec2u_min_max`와 선택적 호스트 기능 `atomic-vec2u-min-max`, `atomic<vec2u>`에서 파생 |
 
-아래쪽 여섯 행은 아무도 직접 선언하지 않는 기능입니다. `builtin<"clip_distances", T>`,
+아래쪽 일곱 행은 아무도 직접 선언하지 않는 기능입니다. `builtin<"clip_distances", T>`,
 `builtin<"primitive_index">`, `builtin<"subgroup_id">`, `blend_src` 옵션을 적으면 해당
 기능이 파생됩니다. WGSL은 이들을 저마다 짝이 맞는 `enable` 없이는 거부하기 때문입니다.
 `"bgra8unorm"` 스토리지 텍스처, packed 4x8 계열 함수 호출, 서브그룹 내장 함수 호출
-(`subgroupAdd(x)`, 변경 0117)도 각각 바인딩과 호출에서 기능을 끌어냅니다. 어떤 사용으로도
+(`subgroupAdd(x)`, 변경 0117)도 각각 바인딩과 호출에서 기능을 끌어냅니다. 스토리지 바인딩의 `atomic<vec2u>`는
+`atomicVec2uMinMax`를 파생합니다(변경 0194). 이 기능은 선택 사항이므로 `reflect().optionalFeatures`가 `requiredFeatures`와
+따로 나열하고, 런타임은 어댑터에 있을 때 요청합니다. 어떤 사용으로도
 파생되지 않는 `f16`은 앞에서 본 문자열 지시문으로 적습니다. 서브그룹 내장 값을 읽지 않고
 서브그룹 함수도 부르지 않는 파일의 `subgroups`도 같습니다.
 
@@ -107,7 +110,7 @@ capabilityMatrix([wgslBackend, glslEs300Backend])
   자신의 값이고 `subgroup_size`는 `1u`입니다. 어떤 어댑터가 이 네 기능 가운데 하나를 실제로 갖추었는지 알려면
   `reflect().requiredFeatures`를 씁니다. 디바이스는 `requestDevice`에서 요청받은 선택
   기능만 갖습니다. 컴파일 게이트가 바로 그렇게 코퍼스에서 목록을 뽑아 요청하며,
-  `examples/clip-planes.shade.ts`가 게이트의 Tint에서 컴파일되는 것도 그 덕분입니다. 이
+  `examples/gallery/clip-planes/clip-planes.shade.ts`가 게이트의 Tint에서 컴파일되는 것도 그 덕분입니다. 이
   소프트웨어 어댑터는 `clip-distances`와 `subgroups`는 제공하지만 `primitive-index`는
   제공하지 않으므로, 그 한 행의 호스트 문자열은 여기서 확인하지 못했습니다.
 - 미지원 칸은 의도적으로 넘어갈 수 없게 막아 둔 것이라, 생성하려 하면 오류를 던집니다.
@@ -202,7 +205,7 @@ program.gl?.computes // { evalField: … }, the pass program WebGL2 runs
 
 `program.gl.computes`에는 컴퓨트 진입점마다 패스 프로그램이 들어 있고, 패스 프로그램이 없으면 그
 이유가 들어 있습니다. `typeshade/runtime`은 디바이스가 어느 tier이든
-`rt.load(program).compute('evalField')`로 이를 실행합니다(`docs/use-typeshade-surface.md` §69).
+`device.load(program).compute('evalField')`로 이를 실행합니다(`docs/use-typeshade-surface.md` §69).
 배리어, 워크그룹 메모리, 원자 연산도 WebGL2 tier의 패스에서 WGSL이 허용하는 순서대로 실행됩니다
 (`changes/0054-webgl2-compute.md`). 1D, 큐브 배열, 멀티샘플 텍스처를 읽는 진입점처럼 패스
 프로그램이 없는 진입점은 런타임이 그 이유와 함께 거부합니다. IR 빌더에는 이보다 좁은 `portable` tier도 있습니다. GLSL 생성기가 프래그먼트 셰이더 하나로 하향 변환하는

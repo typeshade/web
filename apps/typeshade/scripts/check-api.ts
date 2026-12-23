@@ -18,6 +18,7 @@ import {
   unresolvedLinkCount,
 } from '../src/lib/api.ts';
 import type { ApiEntry } from '../src/lib/api-types.ts';
+import { RETIRED_API_PAGES } from '../src/lib/retired-reference-pages.mjs';
 import { slugify } from '../src/lib/slug.ts';
 
 // How much of the compiler's own tables must still reach a page. The numbers sit under what
@@ -65,6 +66,13 @@ for (const entry of entries) {
   if (entry.preview) fail(entry, 'is marked a template preview');
   byCategory.set(entry.category.name, (byCategory.get(entry.category.name) ?? 0) + 1);
   byKind.set(entry.kind, (byKind.get(entry.kind) ?? 0) + 1);
+}
+
+// A page a pin removed redirects to one that exists, and a name that comes back has its own page.
+for (const [slug, to] of Object.entries(RETIRED_API_PAGES)) {
+  if (bySlug.has(slug)) problems.push(`/api/${slug}/ is a page and a retired one`);
+  if (!bySlug.has(to.replace(/^\/api\/|\/$/g, '')))
+    problems.push(`/api/${slug}/ redirects to ${to}, which is no page`);
 }
 
 // A slug two exports share is decided by the names, so the same pair keeps the same pages at

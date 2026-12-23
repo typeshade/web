@@ -4,8 +4,8 @@
 //
 // It imports `core/oracle.ts` and not the package barrel. The barrel re-exports the whole
 // front end, which carries the TypeScript compiler; the oracle reaches none of it, so each
-// worker's chunk is the CPU backend and the shared raster code, and not another megabyte of
-// parser. The module arrives already compiled, as IR, which is plain data and crosses
+// worker's chunk is the CPU backend and the shared raster code, and not another copy of
+// the parser. The module arrives already compiled, as IR, which is plain data and crosses
 // postMessage by structured clone.
 import { compileModule } from '../../vendor/shader-dsl/src/core/oracle.ts';
 import type { ConsoleEvent } from '../../vendor/shader-dsl/src/core/console.ts';
