@@ -1440,7 +1440,16 @@ export const en = {
     playground: 'Try it online',
     quickStart: 'Get started',
     why: 'Why TypeShade?',
-    source: 'Source language',
+    attractors: {
+      title: 'A storm of particles around four attractors',
+      caption:
+        'Four attractors stir this storm of particles on your GPU. Move your pointer to pull on them.',
+      sourceH: 'The simulation is one file',
+      sourceP:
+        'A compute pass moves every particle under four attractors and your pointer. This is the whole simulation shader, written in TypeShade.',
+      restart: 'Restart',
+      fallback: 'This simulation needs a browser with WebGPU.',
+    },
     language: {
       h: 'Write shaders with TypeScript',
       p: 'Use functions, classes and modules to organize your shaders. TypeShade adds the types and declarations you need to work with GPU data and shader stages.',
@@ -1713,7 +1722,7 @@ export const en = {
       'This page draws a simulated sea on your GPU with WebGPU. The waves, the sky, the water and the beach are all TypeShade shaders. Drag the picture to move over the water and scroll to zoom toward the pointer. You can also choose one of four camera presets, or change the wind and the height of the sun.',
     tag: 'Scratch research renderer',
     scratch:
-      "The renderer comes from the ocean experiment in the TypeShade repository (scratch/ocean). It is research code, not a released feature or a supported library, and the shaders and numbers on this page may change or disappear. It is a rendering and makes no claim to photographic accuracy.",
+      'The renderer comes from the ocean experiment in the TypeShade repository (scratch/ocean). It is research code, not a released feature or a supported library, and the shaders and numbers on this page may change or disappear. It is a rendering and makes no claim to photographic accuracy.',
     stageLabel:
       'Live view of a simulated sea. Drag to move over the water. Scroll or pinch to zoom. Right-drag, Shift-drag or twist two fingers to rotate. With the keyboard, W, A, S, D or the arrow keys move, Q and E rotate, R and F or Page Up and Page Down change the height, T and G tilt, and plus and minus zoom.',
     presetsLabel: 'Camera presets',
@@ -1767,7 +1776,7 @@ export const en = {
       'The page draws 1280 × 720, or 960 × 540 on phones and touch screens, and scales the picture to fit. Phones and integrated GPUs were not measured and may run well below 60 frames per second.',
       'The sea was tuned for winds of 8 to 18 m/s. Between the three tuned winds and beyond them, the amount of foam is interpolated and was not checked against a simulation.',
       'In the Shallow water preset, the wet sand and the surf foam on the beach update every 0.25 s of wave time. The other presets keep the shore state from the start-up warm-up.',
-      'The sea floor is a 2 MB file produced by the project\'s own terrain generator. The page uses no other image or model data.',
+      "The sea floor is a 2 MB file produced by the project's own terrain generator. The page uses no other image or model data.",
     ],
     next: 'To write shaders like these yourself, try an example in the [Playground](playground) or follow the [quick start](quickStart).',
   },

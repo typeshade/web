@@ -2,13 +2,14 @@
 import { Code } from 'astro-expressive-code/components';
 import { LinkButton } from '../ui/LinkButton.tsx';
 import { ExampleCard } from '../ui/ExampleCard.tsx';
-import { FactCard } from '../ui/FactCard.tsx';
 import TabList from '@typeshade/site-ui/astro/TabList';
 import Tab from '@typeshade/site-ui/astro/Tab';
 import Base from '../../layouts/Base.astro';
 import HomeIntro from '../home/HomeIntro.astro';
 import HomeSection from '../home/HomeSection.astro';
+import { readFileSync } from 'node:fs';
 import CodeFrame from '../CodeFrame.astro';
+import Attractors from '../home/Attractors.astro';
 import InstallCommand from '../InstallCommand.astro';
 import '../CodeTabs.css';
 import { copyFor, localePath, type Locale } from '../../i18n/index.ts';
@@ -31,20 +32,29 @@ const still = (id: string) => {
     throw new Error(`[front] tile '${id}' has no still`);
   return { id, title: tileTitles[id]!, href: localePath(locale, examplePath(id)) };
 };
-const heroStills = ['kaleidoscope-twin', 'plasma-twin', 'tunnel-twin'].map(still);
-const tiles = ['domain-warp-twin', 'ocean-twin', 'julia-twin'].map(still);
+const tiles = [
+  'kaleidoscope-twin',
+  'plasma-twin',
+  'tunnel-twin',
+  'domain-warp-twin',
+  'ocean-twin',
+  'julia-twin',
+].map(still);
+
 const quickStart = localePath(locale, links.quickStart.href);
 const codePanels = [
   { id: 'source', label: f.targets.source, code: useTypeshadeSample, lang: 'ts' },
   { id: 'wgsl', label: f.targets.wgsl, code: useTypeshadeHero.wgsl, lang: 'wgsl' },
   { id: 'glsl', label: f.targets.glsl, code: useTypeshadeHero.glsl, lang: 'glsl' },
 ];
+// Read from disk: the compiler's Vite plugin would compile an import of a .shade.ts file.
+const attractorSource = readFileSync('src/attractors/attractors.shade.ts', 'utf8');
 const textLink =
   'inline-flex min-h-6 items-center gap-2 font-semibold text-text-1 underline decoration-line-2 underline-offset-4 hover:decoration-current';
 ---
 
 <Base locale={locale} path="/" searchable searchTitle={f.searchTitle}>
-  <div class="front-page mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
+  <Attractors locale={locale}>
     <HomeIntro title={f.hero}>
       <p>{f.lede}</p>
       <Fragment slot="actions">
@@ -53,28 +63,17 @@ const textLink =
       </Fragment>
       <a slot="more" class={textLink} href={localePath(locale, links.why.href)}>
         {f.why}
-        <span aria-hidden="true">→</span>
       </a>
     </HomeIntro>
+  </Attractors>
 
-    <ul class="front-stills grid gap-5 pbe-12 sm:grid-cols-3 lg:pbe-16" aria-label={f.gallery.h}>
-      {heroStills.map((tile, index) => (
-        <li class:list={['min-inline-0', { 'max-sm:hidden': index > 0 }]}>
-          <a href={tile.href} class="block">
-            <img
-              class="aspect-[2/1] w-full rounded-sm object-cover"
-              src={`/stills/${tile.id}.webp`}
-              alt={tile.title}
-              width="792"
-              height="396"
-              loading={index === 0 ? 'eager' : 'lazy'}
-              fetchpriority={index === 0 ? 'high' : undefined}
-              decoding="async"
-            />
-          </a>
-        </li>
-      ))}
-    </ul>
+  <div class="front-page mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
+    <HomeSection id="attractors" title={f.attractors.sourceH}>
+      <p slot="intro">{f.attractors.sourceP}</p>
+      <div class="front-attractor-code">
+        <Code code={attractorSource} lang="ts" title="attractors.shade.ts" locale={locale} />
+      </div>
+    </HomeSection>
 
     <HomeSection id="compiler" title={f.targets.h}>
       <p slot="intro">{f.targets.p}</p>
@@ -105,27 +104,11 @@ const textLink =
       </div>
     </HomeSection>
 
-    <ul class="front-targets grid grid-cols-2 gap-3 pbe-10 md:grid-cols-3 md:gap-5">
-      {[
-        [f.source, 'TypeScript'],
-        ['WebGPU', 'WGSL'],
-        ['WebGL2', 'GLSL ES 3.00'],
-      ].map(([term, value], index) => (
-        <li class:list={['min-inline-0', { 'col-span-2 md:col-span-1': index === 0 }]}>
-          <FactCard>
-            <p class="text-ui text-text-2">{term}</p>
-            <p class="mbs-2 font-mono text-[18px] sm:text-[22px]">{value}</p>
-          </FactCard>
-        </li>
-      ))}
-    </ul>
-
     <HomeSection id="language" title={f.language.h}>
       <Fragment slot="intro">
         <p>{f.language.p}</p>
         <a class={`${textLink} mbs-5`} href={localePath(locale, links.guide.href)}>
           {f.language.more}
-          <span aria-hidden="true">→</span>
         </a>
       </Fragment>
       <dl class="front-language">
@@ -150,7 +133,6 @@ const textLink =
         <p>{f.oracle.p}</p>
         <a class={`${textLink} mbs-5`} href={localePath(locale, links.checks.href)}>
           {f.oracle.more}
-          <span aria-hidden="true">→</span>
         </a>
       </Fragment>
       <figure>
@@ -182,7 +164,6 @@ const textLink =
         <p>{f.gallery.p}</p>
         <a class={`${textLink} mbs-5`} href={localePath(locale, links.examples.href)}>
           {f.gallery.all}
-          <span aria-hidden="true">→</span>
         </a>
       </Fragment>
       <ul class="front-examples grid gap-3 sm:grid-cols-3 sm:gap-5">
@@ -210,7 +191,6 @@ const textLink =
         <p>{f.install.p}</p>
         <a class={`${textLink} mbs-5`} href={quickStart}>
           {f.install.more}
-          <span aria-hidden="true">→</span>
         </a>
       </Fragment>
       <div class="front-install">
@@ -225,6 +205,10 @@ const textLink =
   /* Generated code and shared component descendants are styled at their owner. */
   .front-page :global(.expressive-code) {
     margin: 0;
+  }
+  .front-attractor-code :global(pre) {
+    max-block-size: 420px;
+    overflow: auto;
   }
   .front-source :global(.tabs-head) {
     gap: 16px;

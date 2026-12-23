@@ -681,16 +681,19 @@ The front page answers "what is it" in about 350 words, the length of comparable
 front pages (htmx, esbuild, wgpu, TypeGPU are 250 to 350). Everything that explains how or
 why lives on its own page.
 
-- `/`: an editorial home at a 1280px measure. `HomeIntro` owns the headline and action
-  layout; `HomeSection` gives each topic the same heading/content columns, spacing and
-  separators. The hero introduces the language with two actions and a link to its rationale.
-  Three build-time stills of examples (kaleidoscope, plasma, tunnel) sit directly under it, one
-  on a phone, so the first screen shows compiler output before a sentence of explanation.
-  A compact strip names the authoring language and output targets. Three language concepts
-  lead into a native disclosure containing the complete source and generated-code tabs.
-  Verification uses small build-time stills, followed by three example previews and the
-  install command. The home ships no shader runtime. Both locales share these templates.
-  Primary navigation stays beside the brand, with search and preferences at the far edge.
+- `/`: a full-bleed stage under a transparent header. `Attractors` draws a particle storm on a
+  transparent canvas on the page's own ground, with `HomeIntro`'s headline and actions over it
+  and no frame between them; on a light page the particles are ink, on a dark one light. Four
+  attractors pull and spin the storm, warm at the upper left and cool at the lower right, so
+  the eye completes a taegeuk (closure, in Gestalt terms). Nothing draws or forces that shape:
+  a genetic algorithm and then the maintainer's choice set the attractors, and the colours pass
+  through violet and rose without a border. Speed warms a particle to gold. Trails, perspective
+  and a quarter-size bloom show path and depth. The pointer pulls too. The simulation chunk
+  loads after the page's `load` event and fades in. Without WebGPU the note says so. The
+  maintainer reopened the home's design on 2026-12-23. `HomeSection` gives each later topic the
+  same columns and separators: the simulation's source, source beside generated code, three
+  language concepts, the two backend stills, six example tiles and the install command. The
+  home ships `typeshade/runtime` and no compiler. Both locales share these templates.
 - `/guide/…`: the documentation, on the layout every documentation site uses (VitePress,
   Docusaurus): a sidebar on the left with eight groups (Getting Started, Coming from, Language, Concepts,
   Examples, Language reference, Compiler API, Project), the document in the middle, and on a

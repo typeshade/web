@@ -5,28 +5,23 @@ interface Props {
 const { title } = Astro.props;
 ---
 
-<section
-  aria-labelledby="front-title"
-  class="front-hero grid gap-7 pt-12 pb-8 sm:pt-16 sm:pb-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center lg:gap-14 lg:pt-20 lg:pb-12"
->
+<div class="front-hero">
   <h1
     id="front-title"
-    class="m-0 text-balance text-[clamp(2.5rem,5.4vw,5rem)] font-semibold leading-[1.08] tracking-[-0.03em]"
+    class="m-0 text-balance text-[clamp(2.5rem,4.8vw,4.25rem)] font-semibold leading-[1.08] tracking-[-0.03em]"
   >
     {title}
   </h1>
-  <div class="max-inline-[44ch]">
-    <div class="text-[17px] leading-[1.7] text-text-2">
-      <slot />
-    </div>
-    <div class="mbs-7 flex flex-wrap gap-3">
-      <slot name="actions" />
-    </div>
-    <div class="mbs-5 text-ui">
-      <slot name="more" />
-    </div>
+  <div class="mbs-5 max-inline-[44ch] text-[17px] leading-[1.7] text-text-2">
+    <slot />
   </div>
-</section>
+  <div class="mbs-7 flex flex-wrap gap-3">
+    <slot name="actions" />
+  </div>
+  <div class="mbs-5 text-ui">
+    <slot name="more" />
+  </div>
+</div>
 
 <style>
   h1:lang(ko) {

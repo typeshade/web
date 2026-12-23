@@ -150,7 +150,8 @@ async function compare(sharp, one, other) {
 
 /** Installed before any script of a page runs: the page's clock reads `window.__clock`, ms, and
  *  every animation frame is handed it and counted in `window.__frames`. A program reads its
- *  start at 0; the check then sets `__clock` and waits for frames drawn at it. With
+ *  start at 0; the check then sets `__clock` and waits for frames drawn at it. `__queue` is the
+ *  GPU queue the program last submitted to, which says when those frames are finished. With
  *  `srcdocOnly`, only host.ts's frame (an `about:srcdoc` document) gets it, and the Playground
  *  page around it keeps its own clock, which `__playground.freeze` holds. */
 function holdClock(srcdocOnly) {
@@ -167,6 +168,13 @@ function holdClock(srcdocOnly) {
       callback(window.__clock);
     });
   };
+  const queue = window.GPUQueue?.prototype;
+  const submit = queue?.submit;
+  if (submit)
+    queue.submit = function (...args) {
+      window.__queue = this;
+      return submit.apply(this, args);
+    };
 }
 
 /** Polls `read` every 100 ms until it returns something truthy, or `timeout` ms pass. Polled on
@@ -470,6 +478,9 @@ async function projectFrame(browser, dir, size) {
       const at = await page.evaluate(() => window.__frames);
       const drawn = await poll(() => page.evaluate((n) => window.__frames >= n + 3, at), 30_000);
       if (!drawn) errors.push('drew no frame at the held clock within 30 s');
+      // A software GPU can be seconds behind the frame callbacks, and a photograph taken before
+      // it catches up shows the frame at 0.
+      await page.evaluate(() => window.__queue?.onSubmittedWorkDone());
       await page.waitForTimeout(SETTLE_AFTER_HOLD);
     }
     errors.push(...(await project.shown()));

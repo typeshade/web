@@ -1382,7 +1382,15 @@ export const ko: Copy = {
     playground: '온라인에서 실행',
     quickStart: '시작하기',
     why: '왜 TypeShade인가요?',
-    source: '소스 언어',
+    attractors: {
+      title: '네 어트랙터가 일으키는 파티클 폭풍',
+      caption: '네 어트랙터가 GPU에서 파티클을 휘젓습니다. 포인터를 움직여 끌어당겨 보세요.',
+      sourceH: '시뮬레이션은 파일 하나입니다',
+      sourceP:
+        'compute 패스가 네 어트랙터와 포인터의 힘으로 모든 파티클을 움직입니다. TypeShade로 작성한 시뮬레이션 셰이더 전체입니다.',
+      restart: '다시 시작',
+      fallback: '이 시뮬레이션은 WebGPU를 지원하는 브라우저에서 실행됩니다.',
+    },
     language: {
       h: 'TypeScript로 셰이더 작성하기',
       p: '함수, 클래스, 모듈로 셰이더를 구성하세요. TypeShade는 GPU 데이터와 셰이더 단계를 다루는 데 필요한 타입과 선언을 추가합니다.',
@@ -1659,7 +1667,8 @@ export const ko: Copy = {
     fallbackText:
       '실시간 화면에는 WebGPU가 켜진 브라우저가 필요합니다. 아래 그림은 같은 렌더러를 NVIDIA GeForce RTX 2080에서 캡처한 한 프레임입니다(연구 보고서의 카메라 S1). 브라우저별 지원 현황은 [WebGPU와 WebGL2](conceptsWebgpu)에서 볼 수 있습니다.',
     fallbackReason: '이유:',
-    fallbackAlt: '바다 데모의 정지 화면: 해변을 따라 펼쳐진 청록색 얕은 물 위로 흰 거품이 줄무늬를 이룹니다.',
+    fallbackAlt:
+      '바다 데모의 정지 화면: 해변을 따라 펼쳐진 청록색 얕은 물 위로 흰 거품이 줄무늬를 이룹니다.',
     messages: {
       starting: 'GPU를 시작하는 중',
       terrain: '해저 지형을 불러오는 중',
