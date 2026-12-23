@@ -11,6 +11,8 @@ const PACE = 0.46;
 const POINTER_PULL = 14;
 /** The tilt of the camera, as in attractors.shade.ts. */
 const TILT = 0.025;
+/** How long the flower takes to open, in seconds. */
+const BLOOM = 6;
 /** As long as the canvas takes to fade, which Attractors.astro sets. */
 const FADE_MS = 1400;
 
@@ -103,6 +105,7 @@ export async function runAttractors(
 
   // The view sways a little, so near and far particles pass each other and the depth reads.
   let clock = 0;
+  let born = 0;
   const yaw = () => (still.matches ? 0 : 0.3 * Math.sin(clock * 0.2));
   // A point on the screen's plane through the middle of the scene. It undoes the shader's camera.
   const inScene = (x: number, y: number) => {
@@ -119,6 +122,7 @@ export async function runAttractors(
     yaw: yaw(),
     time: clock,
     flower: flower ? 1 : 0,
+    bloom: still.matches ? 1 : Math.min(1, 0.08 + (clock - born) / BLOOM),
   });
 
   let visible = true;
@@ -146,8 +150,10 @@ export async function runAttractors(
     const dt = elapsed * PACE;
     const groups = [Math.ceil(count / 64)];
     const f = device.frame();
-    if (reseed) flower = onDarkGround();
-    else if (flower !== onDarkGround()) restart();
+    if (reseed) {
+      flower = onDarkGround();
+      born = clock;
+    } else if (flower !== onDarkGround()) restart();
     const fresh = reseed;
     if (reseed) {
       age = 0;
