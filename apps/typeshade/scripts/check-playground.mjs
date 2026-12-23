@@ -1910,6 +1910,23 @@ async function checkDeclarations(page, problems) {
   if ((await editorState(page)).uri !== unrenamed.uri)
     problems.push('rename on a built-in name left the file');
 
+  // A row with no room for the tab scrolls to it, close button and all, and the page stays put.
+  const strip = await page.evaluate(async (selector) => {
+    const row = document.querySelector('[data-file-tabs]');
+    row.style.maxWidth = '190px';
+    const top = window.scrollY;
+    document.querySelector(selector).click();
+    await new Promise((done) => setTimeout(done, 200));
+    const edge = row.getBoundingClientRect();
+    const close = document.querySelector(`${selector} + .file-close`).getBoundingClientRect();
+    const result = { over: close.right - edge.right, moved: window.scrollY - top };
+    row.style.maxWidth = '';
+    return result;
+  }, DECLARATION_TAB);
+  if (strip.over > 0.5)
+    problems.push(`the declaration tab's close button is ${strip.over}px past the row of tabs`);
+  if (strip.moved !== 0) problems.push(`opening the tab moved the page by ${strip.moved}px`);
+
   // The close button takes the tab away and leaves the file that was up.
   await page.click(DECLARATION_TAB);
   await page.click(`${DECLARATION_TAB} + .file-close`);
