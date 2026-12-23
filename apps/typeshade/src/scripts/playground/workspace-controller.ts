@@ -84,6 +84,8 @@ export function createWorkspaceController({
   let declaration: any;
   /** Where the reader was when it opened, so that going back lands on the same place. */
   let cameFrom: { path: string; view: unknown } | undefined;
+  /** Where the reader was in the declaration file when they left its tab. */
+  let declarationView: unknown;
 
   /** The files drawn as passes before the main file each frame (compiler change 0026), in
    *  draw order: each file's path and the name its output is read by. */
@@ -517,10 +519,11 @@ export function createWorkspaceController({
   function openDeclaration(model: any): void {
     if (!context.editor || !model) return;
     declaration = model;
-    if (activeFile !== DECLARATION_FILE)
-      cameFrom = { path: activeFile, view: context.editor.saveViewState() };
+    const entering = activeFile !== DECLARATION_FILE;
+    if (entering) cameFrom = { path: activeFile, view: context.editor.saveViewState() };
     activeFile = DECLARATION_FILE;
     context.editor.setModel(model);
+    if (entering && declarationView) context.editor.restoreViewState(declarationView);
     paintTabs();
     paintOutput();
   }
@@ -544,6 +547,7 @@ export function createWorkspaceController({
       openDeclaration(declaration);
       return;
     }
+    if (activeFile === DECLARATION_FILE) declarationView = context.editor.saveViewState();
     const returning = activeFile === DECLARATION_FILE && cameFrom?.path === path;
     showWorkspaceFile(path);
     if (returning && activeFile === path) context.editor.restoreViewState(cameFrom?.view);

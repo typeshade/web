@@ -1861,6 +1861,8 @@ async function checkDeclarations(page, problems) {
   // Open it again from the tab, and look at it as a reader does.
   await page.click(DECLARATION_TAB);
   await page.waitForTimeout(800);
+  if (!(await editorState(page)).line.startsWith('declare function fragment'))
+    problems.push('the declaration tab did not come back where it was left');
   const classes = await page.evaluate(
     () =>
       new Set(
@@ -1891,9 +1893,22 @@ async function checkDeclarations(page, problems) {
   await cursorOn(page, 'normalize(', 0);
   await page.keyboard.press('F2');
   await page.waitForTimeout(1_000);
-  if (await page.isVisible('.rename-box input'))
-    problems.push('rename on a built-in name opened a rename box');
+  // Monaco opens its box on any word, so what is held is that accepting it changes nothing.
+  const unrenamed = await editorState(page);
+  if (await page.isVisible('.rename-box input')) {
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('renamed');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1_000);
+  }
   await page.keyboard.press('Escape');
+  const sources = await page.evaluate(() =>
+    window.monaco.editor.getModels().map((model) => model.getValue()),
+  );
+  if (sources.some((source) => /\brenamed\b/.test(source)))
+    problems.push('rename on a built-in name wrote the new name');
+  if ((await editorState(page)).uri !== unrenamed.uri)
+    problems.push('rename on a built-in name left the file');
 
   // The close button takes the tab away and leaves the file that was up.
   await page.click(DECLARATION_TAB);
@@ -1917,7 +1932,7 @@ async function checkDeclarations(page, problems) {
   const picked = await editorState(page);
   if (picked.uri !== main.uri || picked.readOnly)
     problems.push(`another example showed ${picked.uri}, read-only ${picked.readOnly}`);
-  if ((await page.locator('[data-file-tab="lib/noise.shade.ts"]').count()) !== 1)
+  if ((await page.locator('[data-file-tab="noise.shade.ts"]').count()) !== 1)
     problems.push('the example opened after a declaration file has no tab for its import');
   await pickExample(page, 'hello');
 }
