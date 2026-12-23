@@ -687,7 +687,9 @@ why lives on its own page.
   attractors pull and spin the storm, warm at the upper left and cool at the lower right, so
   the eye completes a taegeuk (closure, in Gestalt terms). Nothing draws or forces that shape:
   a genetic algorithm and then the maintainer's choice set the attractors, and the colours pass
-  through violet and rose without a border. Speed warms a particle to gold. Trails, perspective
+  through violet and rose without a border. Speed warms a particle to gold. On a dark page the
+  same particles draw a mugunghwa instead: they run from a crimson heart along the veins of five
+  petals, and a change of theme fades from one picture to the other. Trails, perspective
   and a quarter-size bloom show path and depth. The pointer pulls too. The simulation chunk
   loads after the page's `load` event and fades in. Without WebGPU the note says so. The
   maintainer reopened the home's design on 2026-12-23. `HomeSection` gives each later topic the

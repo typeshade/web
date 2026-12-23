@@ -58,6 +58,8 @@ export async function runAttractors(
   ]);
 
   let reseed = true;
+  // The dark page shows the flower. It changes only with a new start.
+  let flower = onDarkGround();
   const pointer = { x: 0, y: 0, on: false };
   let trail = device.texture({ size: [1, 1], format: 'rgba16float' });
   let half = device.texture({ size: [1, 1], format: 'rgba16float' });
@@ -116,6 +118,7 @@ export async function runAttractors(
     dt,
     yaw: yaw(),
     time: clock,
+    flower: flower ? 1 : 0,
   });
 
   let visible = true;
@@ -143,10 +146,12 @@ export async function runAttractors(
     const dt = elapsed * PACE;
     const groups = [Math.ceil(count / 64)];
     const f = device.frame();
+    if (reseed) flower = onDarkGround();
+    else if (flower !== onDarkGround()) restart();
     const fresh = reseed;
     if (reseed) {
       age = 0;
-      f.dispatch(seed, { particles }, groups);
+      f.dispatch(seed, { world: world(0.01), particles }, groups);
       // The swarm takes its shape before it is shown.
       for (let i = 0; i < 120; i++) f.dispatch(step, { world: world(0.01), particles }, groups);
       reseed = false;
@@ -180,7 +185,8 @@ export async function runAttractors(
     wake();
   }).observe(canvas);
   stage.addEventListener('pointermove', wake);
-  // A still picture is drawn again when the theme changes its ink.
+  // A still picture starts again when the theme changes.
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', wake);
   new MutationObserver(wake).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   wake();
   return restart;

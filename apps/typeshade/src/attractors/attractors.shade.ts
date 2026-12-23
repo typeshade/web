@@ -6,6 +6,9 @@
 // to a taegeuk, and then a person's choices, set the numbers below. A particle lives for a moment
 // and then starts again where it was born, so the storm keeps its shape and never settles. The
 // reader's pointer pulls too.
+//
+// On a dark page the same particles draw a mugunghwa, the national flower of Korea, instead. Each
+// one runs out from the heart along a vein of one of five petals.
 
 class World {
   // xyz is where the pointer is, w how hard it pulls.
@@ -16,6 +19,8 @@ class World {
   dt: f32;
   yaw: f32;
   time: f32;
+  // 1 draws the flower, 0 the storm.
+  flower: f32;
 }
 
 declare const world: uniform<World>;
@@ -91,12 +96,68 @@ function force(p: vec3, at: vec3, axis: vec3): vec3 {
   return to * (strength / sqrt(r2)) + cross(axis * (strength * SPIN), to);
 }
 
+const PETAL: f32 = 2.12;
+
+function stamen(id: u32): boolean {
+  return id % 14 === 0;
+}
+
+// How far along its vein a particle is: 0 in the heart of the flower, 1 at the rim.
+function reach(id: u32, age: f32): f32 {
+  return hash(id * 7 + 1) * 1.25 - 0.4 + age * (0.45 + hash(id * 7 + 6) * 0.35);
+}
+
+// Across the petal, -1 to 1. More particles gather on one side, where a petal lies on the next.
+function across(id: u32): f32 {
+  return 1.0 - 2.0 * hash(id * 7 + 2) ** 1.2;
+}
+
+function lean(p: vec3): vec3 {
+  const y = p.y * 0.86 + p.z * 0.51;
+  const z = p.z * 0.86 - p.y * 0.51;
+  return vec3(p.x * 0.93 + z * -0.37, y, z * 0.93 + p.x * 0.37);
+}
+
+function vein(id: u32, age: f32): vec3 {
+  const r = max(reach(id, age), 0.0);
+  const stray = vec3(hash(id * 7 + 3), hash(id * 7 + 4), hash(id * 7 + 5)) - 0.5;
+  if (stamen(id)) {
+    return lean(vec3(stray.xy * (0.12 + 0.22 * r), r * 1.05));
+  }
+  const u = across(id);
+  const k = f32(id % 5);
+  const sway = sin(world.time * 0.5 + k * 1.9) * 0.05;
+  const open = 0.26 + 0.42 * smoothstep(0.0, 0.6, r);
+  const angle = 1.5708 + k * 1.256637 + u * open + r * r * 0.22 + sway * r;
+  const ruffle = sin(u * 8.0 + k * 2.3 + world.time * 0.7) * 0.035;
+  const far = PETAL * r * (1.0 - abs(u) ** 3.0 * 0.4 + ruffle * r);
+  const cup = 0.95 * r * r + u * r * 0.28 + ruffle * 3.0 * r * r - 0.45;
+  const loose = hash(id * 7 + 4) > 0.82 ? 0.9 : 0.12;
+  return lean(vec3(cos(angle) * far, sin(angle) * far, cup)) + stray * (loose * (0.3 + r));
+}
+
+// The heart is crimson and runs out along the veins into rose, lilac and a pale rim.
+function petalInk(id: u32, r: f32): vec3 {
+  if (stamen(id)) {
+    return mix(vec3(1.0, 0.72, 0.34), vec3(1.0, 0.95, 0.72), r);
+  }
+  const bleed = r + (hash(id * 7 + 5) - 0.5) * 0.2 + abs(across(id)) * 0.12;
+  const heart = mix(vec3(0.95, 0.02, 0.16), vec3(1.0, 0.16, 0.5), smoothstep(0.16, 0.38, bleed));
+  const petal = mix(vec3(0.95, 0.27, 0.68), vec3(0.9, 0.62, 1.0), smoothstep(0.5, 1.05, bleed));
+  return mix(heart, petal, smoothstep(0.28, 0.55, bleed));
+}
+
+function home(id: u32, age: f32): vec3 {
+  return world.flower > 0.5 ? vein(id, age) : birthplace(id);
+}
+
 @compute([64])
 export function seed(gid: builtin<"global_invocation_id">): void {
   if (gid.x >= u32(particles.length) / 2) {
     return;
   }
-  particles[gid.x * 2] = vec4(birthplace(gid.x), fract(f32(gid.x) * 0.618034));
+  const age = fract(f32(gid.x) * 0.618034);
+  particles[gid.x * 2] = vec4(home(gid.x, age), age);
   particles[gid.x * 2 + 1] = vec4(push(gid.x), 0.0);
 }
 
@@ -108,7 +169,7 @@ export function step(gid: builtin<"global_invocation_id">): void {
   const at = particles[gid.x * 2].xyz;
   const age = particles[gid.x * 2].w + world.dt / LIFE;
   if (age >= 1.0) {
-    particles[gid.x * 2] = vec4(birthplace(gid.x), 0.0);
+    particles[gid.x * 2] = vec4(home(gid.x, 0.0), 0.0);
     particles[gid.x * 2 + 1] = vec4(push(gid.x), 0.0);
     return;
   }
@@ -119,6 +180,15 @@ export function step(gid: builtin<"global_invocation_id">): void {
   const to = world.pointer.xyz - at;
   const r2 = dot(to, to) + SOFT;
   a += to * (world.pointer.w / (r2 * sqrt(r2)));
+  if (world.flower > 0.5) {
+    const now = vein(gid.x, age);
+    const next = vein(gid.x, age + world.dt / LIFE);
+    const pulled = to * (min(world.pointer.w / (r2 * sqrt(r2)), 12.0) * 0.12);
+    const go = (next - now) / world.dt + (now - at) * 7.0 + pulled;
+    particles[gid.x * 2] = vec4(at + go * world.dt, age);
+    particles[gid.x * 2 + 1] = vec4(go, 0.0);
+    return;
+  }
   // A particle that gets far away is drawn back.
   a -= at * (max(length(at) - 2.6, 0.0) * 2.0);
   let vel = particles[gid.x * 2 + 1].xyz + a * (world.dt * weight(gid.x));
@@ -162,13 +232,19 @@ export function particleVs(
   const heat = clamp(fast * 0.5 + warmth(body.xyz) * 0.836 - 0.354, -0.25, 1.0);
   const low = mix(vec3(0.3, 0.12, 1.0), vec3(1.0, 0.24, 0.5), clamp(heat * 2.0, 0.0, 1.0));
   const high = mix(low, vec3(1.0, 0.76, 0.36), clamp(heat * 2.0 - 1.0, 0.0, 1.0));
-  const tint = mix(high, vec3(0.06, 0.3, 1.0), clamp(heat * -4.0, 0.0, 1.0));
+  const flower = world.flower > 0.5;
+  const r = reach(ii, body.w);
+  const storm = mix(high, vec3(0.06, 0.3, 1.0), clamp(heat * -4.0, 0.0, 1.0));
+  const tint = flower ? petalInk(ii, r) : storm;
   // It comes and goes without a jump.
   const life = smoothstep(0.0, 0.2, body.w) * (1.0 - smoothstep(0.7, 1.0, body.w));
   // Particles born near the edge are faint, so the storm has no outline, and so are slow ones.
   const from = birthplace(ii) / vec3(1.75, 2.046, 1.519);
   const inside = 1.0 - smoothstep(0.7, 1.3, length(from.xy)) * 0.8;
   const moving = 0.4 + 0.6 * smoothstep(0.1, 0.8, length(vel));
+  const rim = 0.5 + 0.9 * smoothstep(0.6, 1.0, r) + 0.45 * smoothstep(0.4, 1.0, abs(across(ii)));
+  const petal =
+    smoothstep(0.0, 0.08, r) * (1.0 - smoothstep(0.95, 1.05, r)) * (stamen(ii) ? 1.0 : rim);
   const here = project(body.xyz);
   const before = project(body.xyz - vel * world.dt);
   // A nearer particle is larger and brighter, which shows the depth.
@@ -184,7 +260,7 @@ export function particleVs(
   return {
     pos: vec4(head + vec2(local.x / world.view.x, local.y), 0.0, 1.0),
     corner: corner,
-    tint: tint * (world.dt * 50.0 * life * inside * moving * here.z * here.z),
+    tint: tint * (world.dt * 50.0 * life * (flower ? petal : inside * moving) * here.z * here.z),
   };
 }
 
