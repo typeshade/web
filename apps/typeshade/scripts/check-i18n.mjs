@@ -38,6 +38,8 @@ const ROOT_ONLY_IGNORE = new Set([
   'capture-stills.astro',
   'llms.txt.ts',
   'llms-full.txt.ts',
+  // The compiler's NOTICE, a licence's text that has one language.
+  'NOTICE.txt.ts',
 ]);
 const ROUTE_EXT = new Set(['.astro', '.ts']);
 const SCAN_EXT = new Set(['.astro', '.ts', '.mjs']);

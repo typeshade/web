@@ -276,6 +276,9 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
       </div>
     </div>
   </div>
+  {/* The scripts this tool loads carry third-party material, the WGSL specification's text
+      among it; the compiler's notices are served beside them (src/pages/playground/NOTICE.txt.ts). */}
+  <p class="playground-notices"><a href="/playground/NOTICE.txt">{t.notices}</a></p>
 </section>
 
 {/* Which view the tool opens on, set before the first paint so a link to an example never
@@ -307,6 +310,8 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
   /* The two views: the gallery a bare link opens on, and the tool. One is shown at a time, and
      the tool stays mounted under the gallery so the editor is ready when a tile is picked. */
   .ts-playground[data-view='gallery'] > :not([data-gallery]) { display: none; }
+  .playground-notices { margin: 0; padding: 6px 14px; border-block-start: 1px solid var(--color-line-1); font-size: .75rem; text-align: end; }
+  .playground-notices a { color: var(--color-text-3); text-decoration: underline; }
   .ts-playground:not([data-view='gallery']) > [data-gallery] { display: none; }
   .playground-gallery { padding: 20px 14px 28px; background: var(--color-ground); }
   /* The heading and its line on the left, and on the right the one way in that is not an
