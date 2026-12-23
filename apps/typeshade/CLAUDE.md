@@ -89,8 +89,14 @@ pin is a step with checks, not a memory:
   `LINT.ThenChange` and nothing else. Write it only after reading the target: a reviewer relies
   on it.
 - CI runs the same checks on every pull request. The root workflow `.github/workflows/ci.yml`
-  runs them in the required job `site` (`site (typeshade)`): it builds, reads `dist/`, and opens
-  `dist/` in Chromium (`check:playground`, `check:live`, `check:function-demos`).
+  runs them in the required job `site` (`site (typeshade)`): it builds and reads `dist/`, then
+  uploads it. The checks that open `dist/` in Chromium run in jobs of their own that start from
+  that artifact: `typeshade-site-browser` (`test:ui`, `check:null-values`, `check:live`),
+  `typeshade-playground` (3 parts, held to the floors by `typeshade-playground-floors`),
+  `typeshade-function-demos` (4 parts) and `typeshade-projects` (4 parts: every picker example
+  downloaded, built and run as a project, `scripts/check-projects.mjs`). `TypeShade browser
+  gate` waits on all of them and on
+  `typeshade-browser`, so a failure in any turns it red.
   `apps/typeshade/.github/workflows/` is a retained reference and no workflow there runs; the
   root test `scripts/ci-wiring.test.mjs` fails when a check is wired only there.
 
@@ -110,6 +116,11 @@ the pin moves at each milestone.
 - The scheduled `pin-compiler` workflow proposes a pin on the branch `pin/compiler`. That pull
   request moves the pointer only. The work that the pin owes ("The copy follows the pinned
   compiler") is still done by hand, in the same pull request or in one that supersedes it.
+- That workflow only adds to an open pin pull request: it merges `main` into the branch and
+  rebuilds the regression catalog from `main`'s copy, so do not hand-resolve those files. A
+  conflict in any other file is written as a comment on the pull request and waits for a person.
+  Any other failed run keeps one issue, "pin-compiler: the compiler pin is not moving", until
+  a run succeeds.
 - A status report names the pin and how far the compiler's `main` is ahead of it.
 
 ## Before pushing

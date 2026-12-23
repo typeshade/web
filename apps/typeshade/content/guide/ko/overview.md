@@ -1,6 +1,6 @@
 ---
 id: overview
-source: 422267ac1646c6a0f6dbfa102026b52b32ecb5e5e54a1a7bf6484a26e01b6e53
+source: be93659e67846f7302429176f464b7dd82350b44a18a47eb914549b0d15f927a
 sourceLine: 1
 ---
 
@@ -27,7 +27,8 @@ export function ringMask(uv: vec2, radius: f32): f32 {
 
 - `wgsl`은 WebGPU가 받는 셰이딩 언어인 WGSL입니다.
 - `glsl`은 `{ vertex, fragment }`입니다. 버텍스 진입점과 프래그먼트 진입점이 있는 모듈에서
-  WebGL2용 GLSL ES 3.00 소스를 담습니다.
+  WebGL2용 GLSL ES 3.00 소스를 담습니다. 진입점이 없는 모듈에는 `library`도 있으며, 호스트가
+  자신의 GLSL ES 3.00 셰이더에 붙여 넣을 선언만 담습니다([모듈 조각](#module-fragments) 참조).
 - `module`은 컴파일된 모듈입니다. 패키지의 다른 호출은 이 모듈을 읽습니다.
 - `diagnostics`는 모든 오류와 경고를 코드, 줄, 열과 함께 나열합니다.
 

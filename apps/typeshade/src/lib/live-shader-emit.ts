@@ -8,6 +8,7 @@
 // the same compile contract (src/lib/live-shader-compile-contract.ts), so the first frame a reader sees and
 // the frame after their first keystroke come from one set of rules.
 
+import { needsFullscreenVertex, withFullscreenVertex } from './fullscreen-vertex.ts';
 import { projectOptions, type LiveProject } from './live-shader-project.ts';
 import { compile, reflect, packModule } from '../../vendor/shader-dsl/src/index.ts';
 import {
@@ -116,7 +117,12 @@ export function liveShader(
 
   const controls = controlsFor(layout, props);
   const instance = layout.instance ?? '';
-  const { vertex, fragment } = result.glsl;
+  const supplied = needsFullscreenVertex(reflection.entries)
+    ? withFullscreenVertex({ wgsl: result.wgsl, manifest: packModule(result.module) })
+    : null;
+  const { vertex, fragment } = supplied
+    ? { vertex: supplied.vertex, fragment: result.glsl.fragment }
+    : result.glsl;
   // A stage that reads the block and still has no declaration for it would not link, and the
   // page would report a browser with no WebGL2 to a reader who has one. The compiler dropped
   // the declaration for a TypeScript-front-end module until the pin this is built against, so
@@ -139,8 +145,8 @@ export function liveShader(
   const data: ShaderData = {
     id,
     title,
-    wgsl: result.wgsl,
-    manifest: packModule(result.module),
+    wgsl: supplied?.wgsl ?? result.wgsl,
+    manifest: supplied?.manifest ?? packModule(result.module),
     vertex,
     fragment,
     layout,

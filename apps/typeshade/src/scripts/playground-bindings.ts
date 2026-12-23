@@ -10,6 +10,7 @@
 import type { ModuleDecl, StructDecl } from '../../vendor/shader-dsl/src/core/ir/nodes.ts';
 import type { ShaderType } from '../../vendor/shader-dsl/src/core/ir/types.ts';
 import { wgslLayout, type Reflection } from '../../vendor/shader-dsl/src/core/reflect.ts';
+import { BARE_UNIFORM_SIZE, bareUniformBlockName, isSizeUniform } from '../lib/bare-uniform.ts';
 import {
   isPlotLayout,
   plotUniformValue,
@@ -50,6 +51,13 @@ import {
   type VertexBufferSpec,
 } from '../lib/shader-bindings.ts';
 import type { UniformBlockLayout } from '../lib/shader-runtime.ts';
+import type {
+  DataValue,
+  FillValue,
+  ProgramFill,
+  SamplerFill,
+  TextureFill,
+} from '../lib/project-model.ts';
 
 /** The words the panel prints. Read off the Playground's element like the rest of its copy. */
 export interface BindingsCopy {
@@ -582,7 +590,7 @@ export class BindingsModel {
     return {
       binding: entry,
       struct: '',
-      size: roundUp(Math.max(size, 4), 16),
+      size: roundUp(Math.max(size, 4), BARE_UNIFORM_SIZE),
       fields,
       bare: fields.length === 1 && fields[0]!.path.length === 0,
     };
@@ -655,9 +663,14 @@ export class BindingsModel {
   private hostField(block: UniformBlock, field: PackedField): boolean {
     return (
       isReserved(field.name, field.type) ||
+      isSizeUniform(field.name, field.type) ||
       (!block.bare && isPlotHostField(block, field)) ||
       (this.plotFont(block) && field.name === 'pixelRatio' && field.type === 'f32')
     );
+  }
+
+  private fillsItself(block: UniformBlock, field: PackedField): boolean {
+    return this.hostField(block, field) && (!block.bare || isSizeUniform(field.name, field.type));
   }
 
   private fieldKey(block: UniformBlock, field: PackedField): string {
@@ -716,7 +729,9 @@ export class BindingsModel {
   private blockLayout(block: UniformBlock): UniformBlockLayout {
     return {
       size: block.size,
-      block: block.struct,
+      block:
+        block.binding.glslBlock ??
+        (block.bare ? bareUniformBlockName(block.binding) : block.struct),
       group: block.binding.group,
       binding: block.binding.binding,
       instance: block.binding.name,
@@ -773,7 +788,7 @@ export class BindingsModel {
         plotUniformValue(name, rotation, [center[0]! - span[0]! / 2, center[0]! + span[0]! / 2]);
       if (supplied) return [...supplied];
     }
-    if (!block.bare && this.hostField(block, field)) {
+    if (this.fillsItself(block, field)) {
       const v =
         this.linkedPlotValue(name, block) ??
         reservedValue(name, seconds, width, height, pointer, clock);
@@ -876,6 +891,198 @@ export class BindingsModel {
     return triangleVertices(this.vertexInputs);
   }
 
+  // ── what a downloaded project binds ────────────────────────────────────────────────────
+
+  /**
+   * What src/main.ts binds for this module in a downloaded project (src/lib/project-export.ts):
+   * each uniform binding's value in the program runtime's host shape, the page's reserved
+   * fields as the live values main.ts computes each frame; each texture's picture; each
+   * sampler; the overrides the reader moved; and the vertices a vertex entry's inputs read.
+   *
+   * @returns the program's bindings and the dropped pictures it names, by their path under
+   *   `public/`; or why the project cannot carry a binding the page fills.
+   */
+  projectFill():
+    | {
+        readonly program: Omit<ProgramFill, 'file'>;
+        readonly images: ReadonlyMap<string, ImageData>;
+      }
+    | { readonly why: string } {
+    const why = (name: string, what: string): { why: string } => ({
+      why: `${name}: ${what}`,
+    });
+    if (this.unfillable.length > 0) return why(this.unfillable[0]!, 'no value the page can fill');
+    if (this.storage.length > 0 || this.storageTextures.length > 0)
+      return why((this.storage[0]?.binding ?? this.storageTextures[0]!).name, 'a storage binding');
+    const uniforms: Record<string, FillValue> = {};
+    for (const block of this.uniforms) {
+      // A `size: vec2<f32>` is the canvas size the page fills itself (lib/bare-uniform.ts), so
+      // main.ts writes the live resolution there, as it does for a reserved field.
+      if (block.bare) {
+        const field = block.fields[0]!;
+        uniforms[block.binding.name] = isSizeUniform(field.name, field.type)
+          ? { live: 'resolution' }
+          : hostValue(field.shape, this.values.get(this.fieldKey(block, field)) ?? []);
+        continue;
+      }
+      const value: Record<string, unknown> = {};
+      for (const field of block.fields) {
+        const leaf: FillValue = isReserved(field.name, field.type)
+          ? field.name === 'mouse'
+            ? { live: 'mouse', components: componentCount(field.shape) }
+            : { live: field.name as 'time' | 'resolution' | 'frame' | 'timeDelta' }
+          : isSizeUniform(field.name, field.type)
+            ? { live: 'resolution' }
+            : hostValue(field.shape, this.values.get(this.fieldKey(block, field)) ?? []);
+        setPath(value, field.path, leaf);
+      }
+      uniforms[block.binding.name] = value as FillValue;
+    }
+    const textures: Record<string, TextureFill> = {};
+    const images = new Map<string, ImageData>();
+    for (const t of this.textures) {
+      const dim = (t.textureDim ?? '2d') as TextureDim;
+      if (this.passes.has(t.name) && !t.textureDepth && dim === '2d') {
+        textures[t.name] = { kind: 'pass', pass: t.name };
+        continue;
+      }
+      // What textureSpec makes for the canvas: a depth texture holds the ramp, an integer one
+      // the picture's bytes, and a multisampled one the picture in each of its 4 samples.
+      const sample = t.textureDepth
+        ? 'depth'
+        : t.textureElem === 'u32'
+          ? 'uint'
+          : t.textureElem === 'i32'
+            ? 'sint'
+            : undefined;
+      const choice = this.textureChoice(t);
+      if (sample !== 'depth' && choice.source === 'image' && choice.image) {
+        if (dim !== '2d' || sample) return why(t.name, `a picture on a ${dim} texture`);
+        const file = `${t.name}.png`;
+        images.set(file, choice.image);
+        textures[t.name] = { kind: 'image', file };
+        continue;
+      }
+      const { width, height, layers } = textureSize(dim);
+      textures[t.name] = {
+        kind: 'generated',
+        source: choice.source === 'image' ? 'checker' : choice.source,
+        width,
+        height,
+        layers,
+        solid: [...choice.solid],
+        ...(dim === '2d' || dim === '2d-ms' ? {} : { view: dim }),
+        ...(sample ? { sample } : {}),
+        ...(dim === '2d-ms' ? { samples: 4 as const } : {}),
+      };
+    }
+    const samplers: Record<string, SamplerFill> = {};
+    for (const s of this.samplers) {
+      const choice = this.samplerChoice(s);
+      samplers[s.name] = {
+        filter: choice.filter,
+        address:
+          choice.address === 'clamp-to-edge'
+            ? 'clamp'
+            : choice.address === 'mirror-repeat'
+              ? 'mirror'
+              : 'repeat',
+        ...(s.samplerComparison ? { compare: 'less-equal' as const } : {}),
+      };
+    }
+    const constants: Record<string, number> = {};
+    for (const o of this.reflection?.overrides ?? []) {
+      const value = this.overrideValues.get(`${o.name}|${o.type}`) ?? Number(o.default);
+      if (value !== Number(o.default)) constants[o.name] = value;
+    }
+    const vertices = this.vertexBuffer();
+    if (vertices === null) return why('vertex', 'an input no float buffer holds');
+    return {
+      program: {
+        uniforms,
+        textures,
+        samplers,
+        constants,
+        ...(vertices ? { vertices: [...vertices.data] } : {}),
+      },
+      images,
+    };
+  }
+
+  /**
+   * What src/main.ts dispatches for a module whose only entry is `@compute`, in a downloaded
+   * project: every uniform and storage binding's value as the Playground hands the CPU oracle
+   * (a storage array of scalars with no size as a typed array, which the program runtime binds
+   * as it is), the storage buffers the entry writes, and each storage texture's format and size.
+   *
+   * @returns the dispatch's values, or why the project cannot carry a binding the page fills.
+   */
+  projectCompute():
+    | {
+        readonly values: Record<string, DataValue>;
+        readonly written: readonly string[];
+        readonly storageTextures: Record<
+          string,
+          { readonly format: string; readonly width: number; readonly height: number }
+        >;
+      }
+    | { readonly why: string } {
+    if (this.unfillable.length > 0)
+      return { why: `${this.unfillable[0]}: no value the page can fill` };
+    const read = this.textures[0] ?? this.samplers[0];
+    if (read) return { why: `${read.name}: a texture or a sampler a dispatch reads` };
+    const all = this.cpuBindings(0, 0, 0, [0, 0]);
+    const written = this.writableStorage();
+    const values: Record<string, DataValue> = {};
+    for (const block of this.uniforms)
+      values[block.binding.name] = all[block.binding.name] as DataValue;
+    for (const b of this.storage) {
+      const value = all[b.binding.name];
+      const element =
+        b.elem.kind === 'scalar'
+          ? b.elem.scalar
+          : b.elem.kind === 'atomic'
+            ? b.elem.elem
+            : undefined;
+      const typed =
+        element === 'f32'
+          ? 'Float32Array'
+          : element === 'u32'
+            ? 'Uint32Array'
+            : element === 'i32'
+              ? 'Int32Array'
+              : undefined;
+      // A storage array of scalars is handed as a typed array, the host value its binding takes
+      // whether or not it states a size. What the entry writes is read back from an `array()`
+      // buffer, which holds scalars only (the compiler's change 0138, Amendment A11, Q4).
+      const writes = written.includes(b.binding.name);
+      if (writes && !(typed && Array.isArray(value)))
+        return {
+          why: `${b.binding.name}: a storage array of structs or vectors a dispatch writes`,
+        };
+      values[b.binding.name] =
+        typed && Array.isArray(value)
+          ? { $typed: typed, values: value as number[] }
+          : (value as DataValue);
+    }
+    const storageTextures: Record<string, { format: string; width: number; height: number }> = {};
+    for (const t of this.storageTextures) {
+      const spec = this.storageTextureSpec(t);
+      storageTextures[t.name] = { format: spec.format, width: spec.width, height: spec.height };
+    }
+    return { values, written, storageTextures };
+  }
+
+  /** The value the main module's first uniform block gives the field `name`, in the program
+   *  runtime's host shape, for a pass that declares a field of the same name (compiler change
+   *  0026: a pass reads the page's reserved fields and the main file's of its name). */
+  projectValue(name: string): FillValue | undefined {
+    const block = this.uniforms[0];
+    const field = block?.fields.find((f) => f.name === name);
+    if (!block || !field || block.bare) return undefined;
+    return hostValue(field.shape, this.values.get(this.fieldKey(block, field)) ?? []);
+  }
+
   /** The same three vertices, per input, in the oracle's shape: a number or an array. */
   cpuAttributes(): Record<string, (number | number[])[]> {
     const spec = this.vertexBuffer();
@@ -915,7 +1122,7 @@ export class BindingsModel {
     for (const block of this.uniforms) {
       const valueOf = (field: PackedField): unknown => {
         let v: number[];
-        if (!block.bare && this.hostField(block, field)) {
+        if (this.fillsItself(block, field)) {
           const r =
             this.plotFont(block) && field.name === 'pixelRatio'
               ? [pixelRatio]
@@ -1118,10 +1325,9 @@ export class BindingsModel {
     const i32 = new Int32Array(bytes.buffer);
     const u32 = new Uint32Array(bytes.buffer);
     for (const field of block.fields) {
-      const numbers =
-        this.hostField(block, field) && !block.bare
-          ? []
-          : this.std140Numbers(field, this.values.get(this.fieldKey(block, field)) ?? []);
+      const numbers = this.fillsItself(block, field)
+        ? []
+        : this.std140Numbers(field, this.values.get(this.fieldKey(block, field)) ?? []);
       const base = field.offset / 4;
       numbers.forEach((n, k) => {
         if (field.shape.scalar === 'i32') i32[base + k] = Math.round(n);
@@ -1386,8 +1592,8 @@ export class BindingsModel {
   }
 
   private fieldControl(block: UniformBlock, field: PackedField): HTMLElement {
-    const row = this.line(block.bare ? '' : field.name);
-    if (!block.bare && this.hostField(block, field)) {
+    const row = this.line(this.fillsItself(block, field) || !block.bare ? field.name : '');
+    if (this.fillsItself(block, field)) {
       row.append(el('span', 'binding-runtime', this.copy.runtime));
       return row;
     }
@@ -1867,3 +2073,39 @@ function slotsHaveAtomic(t: ShaderType, structs: ReadonlyMap<string, StructDecl>
 
 const fmt = (n: number): string =>
   Number.isInteger(n) ? String(n) : Number.isFinite(n) ? n.toPrecision(4) : String(n);
+
+/** A field's numbers, as the panel holds them, in the program runtime's host shape (Rule
+ *  8.21): a scalar a number or a boolean, a vector an array of its components, a matrix its
+ *  flat column-major numbers, and an array of scalars or vectors an array of its elements. */
+export function hostValue(shape: FieldShape, raw: readonly number[]): FillValue {
+  const scalar = (v: number | undefined): number | boolean =>
+    shape.scalar === 'bool' ? (v ?? 0) !== 0 : (v ?? 0);
+  const count = componentCount(shape);
+  const numbers = Array.from({ length: count }, (_, i) => scalar(raw[i]));
+  if (shape.array)
+    return shape.rows === 1
+      ? numbers
+      : Array.from({ length: shape.columns }, (_, i) =>
+          numbers.slice(i * shape.rows, (i + 1) * shape.rows),
+        );
+  return count === 1 ? numbers[0]! : numbers;
+}
+
+/** Sets `value` at `path` inside `target`, making the structs and arrays on the way: a name
+ *  steps into an object, an index into an array. */
+function setPath(
+  target: Record<string, unknown>,
+  path: readonly (string | number)[],
+  value: FillValue,
+): void {
+  let at: Record<string | number, unknown> = target;
+  path.forEach((step, i) => {
+    if (i === path.length - 1) {
+      at[step] = value;
+      return;
+    }
+    const next = path[i + 1];
+    at[step] ??= typeof next === 'number' ? [] : {};
+    at = at[step] as Record<string | number, unknown>;
+  });
+}

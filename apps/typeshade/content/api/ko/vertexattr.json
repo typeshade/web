@@ -1,10 +1,11 @@
 {
   "slug": "vertexattr",
-  "source": "8db91222f83751b33a83f5277368a715750adc926bfcc1def238e6d2d9bcb3ba",
+  "source": "f56f600c1cdfd3ad00280f7800a5a1afab3cb4bacb2c56c02dfe2eeeb64e4722",
   "texts": {
     "summary": "모듈의 @vertex 진입점에 있는 @location 입력 하나입니다. 개별 매개변수 또는 location이 지정된 구조체 필드에서 옵니다.",
     "description": "속성은 선언 순서를 따르며, 각 `offset`은 이전 속성이 끝나는 위치입니다. 이 포맷들은 4바이트 레인을 사용하므로 속성 사이에 패딩이 필요하지 않습니다. 입력 순서를 바꾸면 오프셋이 바뀔 수 있습니다. `type`은 DSL 타입 키입니다. 이 값은 [`typeKey`](/api/typekey/)가 돌려주는 문자열이며, `StructLayout.fields[].type`이 쓰는 표기와 같습니다.",
     "members.emitted": "생성된 텍스트에 쓰인 매개변수 이름입니다(규칙 11.10).",
-    "members.location": "location입니다. 직접 적었거나(`location<n, T>`) 컴파일러가 정합니다(규칙 6.6, 변경 0135)."
+    "members.location": "location입니다. 직접 적었거나(`location<n, T>`) 컴파일러가 정합니다(규칙 6.6, 변경 0135).",
+    "members.emittedGlsl": "GLSL 버텍스 셰이더가 이 속성에 선언하는 이름입니다. 바인딩에서 `BindEntry.emittedGlsl`이 하는 역할과 같습니다. 이름은 GLSL 라이터가 정하며, `a_`에 작성한 이름을 붙인 형태라고 가정할 수 없습니다. 이 진입점의 GLSL 버텍스 셰이더가 조립되는 경우에만 있습니다. GLSL tier가 이 진입점을 거부하는 경우에는 라이터가 이름을 선언하지 않으므로 없습니다."
   }
 }

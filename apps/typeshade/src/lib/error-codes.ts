@@ -1242,7 +1242,7 @@ export function main(uv: location<0, vec2>): vec4 {
   TS8031: {
     trigger: `"use typeshade"
 
-function fold(x: f32): f32 {
+function fold(x: f32) {
   if (x < 1.) {
     return x
   }
@@ -1257,14 +1257,10 @@ export function main(uv: location<0, vec2>): vec4 {
     fix: `"use typeshade"
 
 function fold(x: f32): f32 {
-  let y = x
-  for (let i = 0; i < 8; i++) {
-    if (y < 1.) {
-      break
-    }
-    y = y * 0.5
+  if (x < 1.) {
+    return x
   }
-  return y
+  return fold(x * 0.5)
 }
 
 @fragment

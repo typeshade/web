@@ -1,11 +1,11 @@
 {
   "slug": "packbinding",
-  "source": "f40e1381f7a9ee8a585a6213e3200accafdd8ffb9aaa0024e96ef9e2715931b3",
+  "source": "18fbcce827949ab848bde8a7b38371a37eaf357806778ed92a5f19e4f1471482",
   "texts": {
     "summary": "리소스 슬롯 하나입니다. name, space, group, binding, access, type은 packModule()이 항상 제공한 필드이고, 나머지는 스키마 1에서 추가되었습니다.",
     "members.name": "호스트가 바인딩할 때 쓰는, 작성한 이름입니다.",
     "members.emitted": "생성된 텍스트에서 이 바인딩을 선언하는 이름입니다(규칙 11.10).",
-    "members.emittedGlsl": "GLSL 표기이며, 항상 있습니다. 두 대상의 표기가 같은 곳에서는 `emitted`와 같습니다.",
+    "members.emittedGlsl": "GLSL 표기이며, 두 타깃의 표기가 같은 곳에서는 `emitted`와 같습니다. 샘플러에는 없습니다. GLSL은 샘플러용 유니폼을 선언하지 않기 때문입니다(짝은 `gl.draws[].samplers`가 알려 줍니다).",
     "members.type": "`typeKey`가 만드는 표기입니다: `vec4<f32>`, `array<f32>`, `texture_2d<f32>`.",
     "members.stages": "이 리소스에 닿는 진입점이 속한 스테이지입니다. 바인드 그룹 레이아웃의 visibility가 이를 지정합니다.",
     "members.layout": "버퍼의 바이트 레이아웃이며, `rule`을 따릅니다. 핸들에는 이 필드가 없습니다.",

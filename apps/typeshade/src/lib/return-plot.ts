@@ -20,6 +20,17 @@ function numbersOf(value: unknown): readonly number[] | undefined {
   }
   if (Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'number'))
     return value as number[];
+  if (Array.isArray(value) && value.length > 0 && Array.isArray(value[0])) {
+    const width = (value[0] as unknown[]).length;
+    const rows = value.every(
+      (row) =>
+        Array.isArray(row) &&
+        row.length === width &&
+        width > 0 &&
+        row.every((v) => typeof v === 'number'),
+    );
+    return rows ? (value as number[][]).flat() : undefined;
+  }
   return undefined;
 }
 
@@ -33,7 +44,8 @@ export function isImageLike(value: unknown): boolean {
 }
 
 /** Which numbers of a returned value the frame plots, when the run drew nothing itself.
- *  - A typed array, or an array of numbers: one series. When the call's first two arguments are
+ *  - A typed array, an array of numbers, or an array of rows of numbers of one length (vectors,
+ *    flattened row by row): one series. When the call's first two arguments are
  *    numbers whose product is its length, that series is an image of that width and height; a
  *    first argument alone, whose square is its length, makes a square image.
  *  - A number: one series of one bar.

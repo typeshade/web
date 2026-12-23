@@ -60,10 +60,11 @@ try {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  let posts = 0;
+  const posts = [];
   let workerLoads = 0;
   page.on('request', (r) => {
-    if (r.method() !== 'GET' && r.method() !== 'HEAD' && !siteAnalytics.test(r.url())) posts++;
+    if (r.method() !== 'GET' && r.method() !== 'HEAD' && !siteAnalytics.test(r.url()))
+      posts.push(`${r.method()} ${r.url()}`);
     if (/regression\.worker-.*\.js/.test(r.url())) workerLoads++;
   });
   const root = page.locator('[data-benchmarks]');
@@ -86,7 +87,7 @@ try {
   assert(await root.locator('[data-download]').isDisabled());
   assert.equal(await root.locator('input[type="checkbox"]').count(), 0);
   assert.equal(await root.locator('[data-run]').textContent(), 'Run');
-  assert.equal(posts, 0);
+  assert.deepEqual(posts, [], 'requests that are not GET or HEAD:');
   assert.equal(workerLoads, 0);
   const first = await run();
   assert.equal(first.status, 'complete', JSON.stringify(first.results.at(-1)));
@@ -139,7 +140,7 @@ try {
     assert.equal(await root.locator('[data-case]').count(), 34);
     if (metric === 'readback') assert.equal(await root.locator('[data-bars]:visible').count(), 1);
   }
-  assert.equal(posts, 0);
+  assert.deepEqual(posts, [], 'requests that are not GET or HEAD:');
   const downloadPromise = page.waitForEvent('download');
   await root.locator('[data-download]').click();
   const download = await downloadPromise;
@@ -158,7 +159,7 @@ try {
   assert.equal(stopped.status, 'cancelled');
   assert.equal(await root.locator('[data-bars]:visible').count(), 0);
   assert(!(await root.locator('[data-download]').isDisabled()));
-  assert.equal(posts, 0);
+  assert.deepEqual(posts, [], 'requests that are not GET or HEAD:');
   // Both locales and themes render the same four charts at mobile and desktop widths.
   const measurements = [];
   for (const locale of ['', '/ko']) {
@@ -246,7 +247,7 @@ try {
       }
   }
   assert(measurements.every((r) => r.document <= r.width));
-  assert.equal(posts, 0);
+  assert.deepEqual(posts, [], 'requests that are not GET or HEAD:');
   assert.deepEqual(errors, []);
   writeFileSync('shots/benchmarks/measurements.json', JSON.stringify(measurements, null, 2));
   writeFileSync('shots/benchmarks/instrument-record.json', JSON.stringify(first, null, 2));

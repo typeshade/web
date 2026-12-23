@@ -6,13 +6,14 @@
   "description": "typeshade.dev, the TypeShade website",
   "scripts": {
     "dev": "astro dev",
-    "build": "node scripts/sync-typeplot-assets.mjs --check && node scripts/check-style.mjs && bun scripts/check-copy.ts && node scripts/check-i18n.mjs && bun scripts/check-guide-translations.ts && bun scripts/check-page-samples.ts && bun scripts/check-reference-notes.ts && node scripts/patch-vendor-api.mjs && node scripts/patch-api-categories.mjs && bun scripts/check-api.ts && bun scripts/check-api-translations.ts && rm -rf node_modules/.astro && astro build && node_modules/.bin/pagefind --site dist && node ../../scripts/markdown-pages.mjs dist --origin https://typeshade.dev",
+    "build": "node scripts/sync-typeplot-assets.mjs --check && node scripts/check-style.mjs && bun scripts/check-copy.ts && node scripts/check-i18n.mjs && bun scripts/check-guide-translations.ts && bun scripts/check-page-samples.ts && bun scripts/check-code-colours.ts && bun scripts/check-reference-notes.ts && node scripts/patch-vendor-api.mjs && node scripts/patch-api-categories.mjs && bun scripts/check-api.ts && bun scripts/check-api-translations.ts && rm -rf node_modules/.astro && astro build && node_modules/.bin/pagefind --site dist && node ../../scripts/markdown-pages.mjs dist --origin https://typeshade.dev && node scripts/compiler-package.mjs dist",
     "preview": "astro preview",
     "check:style": "node scripts/check-style.mjs",
     "check:copy": "bun scripts/check-copy.ts",
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:guide": "bun scripts/check-guide-translations.ts",
     "check:samples": "bun scripts/check-page-samples.ts",
+    "check:code-colours": "bun scripts/check-code-colours.ts",
     "check:api": "bun scripts/check-api.ts",
     "check:api-ko": "bun scripts/check-api-translations.ts",
     "check:notes": "bun scripts/check-reference-notes.ts",
@@ -30,6 +31,7 @@
     "qa:worker-routes": "node scripts/check-worker-routes.mjs dist",
     "qa:openseo": "bun scripts/openseo-audit.mts dist",
     "check:playground": "node scripts/check-playground.mjs",
+    "check:projects": "node scripts/check-projects.mjs",
     "check:null-values": "node scripts/check-null-values.mjs",
     "check:live": "node scripts/check-live.mjs",
     "check:function-demos": "node scripts/check-function-demos.mjs",
@@ -43,6 +45,8 @@
     "check:glsl-precision": "bun scripts/check-glsl-precision.ts",
     "check:standalone-learning": "bun scripts/check-standalone-learning.ts",
     "sync:typeplot-assets": "node scripts/sync-typeplot-assets.mjs",
+    "test:ocean-pacer": "bun test scripts/ocean-pacer.test.ts",
+    "test:ocean-camera": "bun test scripts/ocean-camera.test.ts",
     "test:playground-boundaries": "bun test scripts/playground-boundaries.test.ts scripts/playground-controllers.test.ts"
   },
   "dependencies": {

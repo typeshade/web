@@ -80,9 +80,9 @@ export interface UniformField {
 export interface ShaderLayout {
   /** Uniform-block size in bytes, already padded to its std140 alignment. 0 = no block. */
   readonly size: number;
-  /** GLSL binds the block by its struct name (`layout(std140) uniform <block> { … } U;`),
-   *  which is not the WGSL variable name, getting this wrong does not fail to link, it
-   *  silently lands on binding point 0. */
+  /** GLSL binds the block by the `glslBlock` that `reflect()` reports (`layout(std140) uniform
+   *  <block> { … } U;`), which is neither the WGSL variable name nor the struct name. Getting
+   *  this wrong does not fail to link, it silently lands on binding point 0. */
   readonly block: string;
   readonly group: number;
   readonly binding: number;
@@ -448,10 +448,13 @@ export function createFrameState(
           if (v) write(f, v);
         }
       }
-      // A later block has no controls of its own: only the host's values reach it.
+      // A later block takes the host's value for a field, and the control of that name when the
+      // host has none: a bare `declare const size: uniform<vec2>` is a block of one field.
       for (const block of more) {
         for (const f of block.layout.fields) {
-          const v = override?.(f.name, seconds, block.layout.instance, now);
+          const v =
+            override?.(f.name, seconds, block.layout.instance, now) ??
+            valueFor(f.name, f.type, seconds);
           if (v) block.write(f, v);
         }
       }

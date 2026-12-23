@@ -1,8 +1,8 @@
 {
   "slug": "texture1dft",
-  "source": "fc029b806f4ce86cacb0ce6abb35e49624e6cdf3344b7130a40b269cf5769163",
+  "source": "164fa59d1d72170c08eb7ed4e9dab3f5845e04ace71e7edbf6c010aba1e512a9",
   "texts": {
     "summary": "샘플링하는 1D float 텍스처입니다. f32 하나로 주소를 지정하는 텍셀 한 줄이며, 전달 함수나 색 램프가 취하는 모양입니다.",
-    "description": "WebGPU 전용입니다. 1d 텍스처의 GLSL 하향 변환은 아직 지원하지 않으므로(Rule 10.5), 이 타입을 가진 모듈에는 `texture1d` [`Capability`](/api/capability/)가 필요하며, GLSL 백엔드에는 이 기능의 행이 없습니다."
+    "description": "WebGL2 tier에서는 아직 지원하지 않습니다. 1d 텍스처의 GLSL 하향 변환을 미뤄 두었으므로(Rule 10.5), 1d 텍스처가 있는 모듈에는 `texture1d` [`Capability`](/api/capability/)가 필요하고, GLSL 백엔드에는 이 기능의 행이 없습니다."
   }
 }

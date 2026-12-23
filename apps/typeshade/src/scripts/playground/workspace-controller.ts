@@ -575,6 +575,7 @@ export function wave(x: f32, t: f32): f32 {
   if (newFileButton instanceof HTMLButtonElement)
     newFileButton.addEventListener('click', askFileName);
   return {
+    sayFileError,
     uriOf,
     pathOfUri,
     workspaceFiles,

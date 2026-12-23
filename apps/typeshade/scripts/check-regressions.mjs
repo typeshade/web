@@ -3,18 +3,18 @@ import { readFileSync, writeFileSync } from 'node:fs';
 // The site-wide Google Analytics tag posts to these two collect endpoints; a benchmark record
 // never goes there, and every other request with a body still counts.
 export const siteAnalytics =
-  /^https:\/\/(analytics\.google\.com|stats\.g\.doubleclick\.net)\/g\/collect\?v=2&tid=G-PM5GB63EJ7&/;
+  /^https:\/\/(analytics\.google\.com|stats\.g\.doubleclick\.net)\/g\/collect\?v=2&(?:_ng=\d+&)?tid=G-PM5GB63EJ7&/;
 export async function checkRegressions(page, url) {
   const active = JSON.parse(readFileSync('src/lib/benchmarks/regression-catalog.json', 'utf8'));
   // The page keeps every record in the browser: no run sends a request with a body.
-  let posts = 0;
+  const posts = [];
   const countPost = (request) => {
     if (
       request.method() !== 'GET' &&
       request.method() !== 'HEAD' &&
       !siteAnalytics.test(request.url())
     )
-      posts++;
+      posts.push(`${request.method()} ${request.url()}`);
   };
   page.on('request', countPost);
   // Supply faults in the real nested-worker realm; Chromium does not route its script requests.
@@ -177,7 +177,7 @@ export async function checkRegressions(page, url) {
   assert.equal(partial.status, 'cancelled');
   assert(partial.results.length > 0 && partial.results.length < 204);
   assert.equal(partial.results.length % 2, 0);
-  assert.equal(posts, 0);
+  assert.deepEqual(posts, [], 'requests that are not GET or HEAD:');
   page.off('request', countPost);
   console.log(
     'unified benchmarks: actual GPU, host calls, resident chains, integrity, absent timings, cancellation and no outgoing record passed',
