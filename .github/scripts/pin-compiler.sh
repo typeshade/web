@@ -4,6 +4,7 @@
 #
 #   prepare         choose the pin branch and put the work tree on it, at the compiler's main
 #   publish         commit, push, and open or refresh the pull request
+#   mark-done       record on the pull request that the whole run for this pin succeeded
 #   report-failure  open or update the one issue that says the pin is not moving
 #   report-success  close that issue
 #
@@ -47,6 +48,8 @@ open_pin_pr() {
             or (.headRefName | test("^" + $branch + "-[0-9a-f]{7,40}$"))) ]
       | sort_by(.number) | last // empty | "\(.number)\t\(.headRefName)"'
 }
+
+done_marker() { echo "<!-- pin-compiler:done $1 -->"; }
 
 # One comment on the pull request, rewritten in place, so a blocked week is one comment.
 blocked_comment_id() {
@@ -119,7 +122,15 @@ prepare() {
     git switch --quiet -C "$branch" "origin/$branch"
     old=$(git rev-parse "HEAD:$SUBMODULE")
     git merge-tree --write-tree HEAD origin/main > /dev/null 2>&1 || conflicted=true
-    if [ "$new" = "$base" ] || { [ "$old" = "$new" ] && [ "$conflicted" = false ]; }; then
+    # The pin being there is not proof that the run finished: a failed edit, CI dispatch or
+    # catalog build leaves no mark, and the next run does that pin again.
+    local finished=false
+    if [ "$old" = "$new" ] && [ "$conflicted" = false ] &&
+      gh api "repos/{owner}/{repo}/pulls/$pr" | jq -r '.body // ""' |
+      grep -qF -- "$(done_marker "$new")"; then
+      finished=true
+    fi
+    if [ "$new" = "$base" ] || [ "$finished" = true ]; then
       echo "Pull request #$pr needs no new pin ($new); nothing to do."
       output changed false
       return 0
@@ -181,7 +192,7 @@ publish() {
   local title="site: pin the compiler at $SHORT"
   git add -- "$SUBMODULE" "$CATALOG" "$CATALOGS"
   if [ -d "$ARTIFACTS" ]; then git add -- "$ARTIFACTS"; fi
-  git diff --cached --quiet || git commit --quiet -m "$title"
+  git diff --cached --quiet || git -c core.hooksPath=/dev/null commit --quiet -m "$title"
   if [ "$OPEN" = true ]; then
     # A plain push: if someone pushed since prepare, this fails and the next run takes it in.
     remote_git push --quiet origin "HEAD:refs/heads/$BRANCH"
@@ -198,6 +209,15 @@ Resolved: the branch moves again." > /dev/null
       origin "HEAD:refs/heads/$BRANCH"
     gh pr create --head "$BRANCH" --base main --title "$title" --body-file "$BODY_FILE"
   fi
+}
+
+# Env: NEW, BODY_FILE. The last step of a run, after the CI dispatch.
+mark_done() {
+  local found
+  found=$(open_pin_pr)
+  [ -n "$found" ] || return 0
+  printf '\n%s\n' "$(done_marker "$NEW")" >> "$BODY_FILE"
+  gh pr edit "${found%%$'\t'*}" --body-file "$BODY_FILE"
 }
 
 failure_issue() {
@@ -234,7 +254,8 @@ report_success() {
 case "${1:-}" in
   prepare) prepare ;;
   publish) publish ;;
+  mark-done) mark_done ;;
   report-failure) report_failure ;;
   report-success) report_success ;;
-  *) echo "usage: $0 prepare|publish|report-failure|report-success" >&2; exit 2 ;;
+  *) echo "usage: $0 prepare|publish|mark-done|report-failure|report-success" >&2; exit 2 ;;
 esac

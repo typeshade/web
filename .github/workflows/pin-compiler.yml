@@ -57,11 +57,13 @@ jobs:
         id: install
         if: steps.bump.outputs.changed == 'true'
         continue-on-error: true
+        timeout-minutes: 10
         run: pnpm install --frozen-lockfile
       - name: Rebuild the regression catalog against the new pin
         id: catalog
         if: steps.bump.outputs.changed == 'true'
         continue-on-error: true
+        timeout-minutes: 10
         shell: bash
         working-directory: apps/typeshade
         run: bun scripts/regression-catalog.ts --new 2>&1 | tee "$RUNNER_TEMP/catalog.log"
@@ -90,14 +92,22 @@ jobs:
             if [ "$CATALOG" != success ]; then
               echo "**The regression catalog could not be rebuilt**, so this pull request moves the pointer only. Fix the cause on this branch and run \`bun scripts/regression-catalog.ts --new\` in \`apps/typeshade\`."
               echo
-              echo '~~~~'
-              tail -n 20 "$RUNNER_TEMP/catalog.log" 2>/dev/null | cut -c 1-300
-              echo '~~~~'
+              # Indented four spaces: nothing in the log can end the block.
+              tail -n 20 "$RUNNER_TEMP/catalog.log" 2>/dev/null | cut -c 1-300 | sed 's/^/    /'
               echo
             fi
             echo "## Compiler commits this takes in"
             echo
-            git -C vendor/shader-dsl log --format='- %h %s' "$OLD..$NEW"
+            # Fenced, so a subject's @name, #123 or <T> stays text. Capped, so the lists
+            # below fit: every line starts with a hash, so none can end the fence.
+            total=$(git -C vendor/shader-dsl rev-list --count "$OLD..$NEW")
+            echo '~~~~text'
+            git -C vendor/shader-dsl log -n 100 --format='%h %s' "$OLD..$NEW" | cut -c 1-200
+            echo '~~~~'
+            if [ "$total" -gt 100 ]; then
+              echo
+              echo "The newest 100 of $total: https://github.com/typeshade/typeshade/compare/$OLD...$NEW"
+            fi
             echo
             echo "## Guide translations this leaves stale"
             echo
@@ -130,7 +140,6 @@ jobs:
             echo
             echo "CI on this branch checks all remaining compiler-owned copy and source references."
           } > "$RUNNER_TEMP/body.md"
-          cat "$RUNNER_TEMP/body.md"
           # A body holds 65536 characters, and a pin that is days behind can pass that.
           if [ "$(wc -c < "$RUNNER_TEMP/body.md")" -gt 60000 ]; then
             head -c 60000 "$RUNNER_TEMP/body.md" | iconv -c -f utf-8 -t utf-8 > "$RUNNER_TEMP/cut.md" || true
@@ -148,13 +157,24 @@ jobs:
           OPEN: ${{ steps.bump.outputs.open }}
           PR: ${{ steps.bump.outputs.pr }}
           LEASE: ${{ steps.bump.outputs.lease }}
-        run: BODY_FILE="$RUNNER_TEMP/body.md" bash "$RUNNER_TEMP/pin-compiler.sh" publish
+        run: |
+          # Taken again from main: the steps since prepare ran the new compiler's code.
+          git show origin/main:.github/scripts/pin-compiler.sh > "$RUNNER_TEMP/pin-compiler.sh"
+          BODY_FILE="$RUNNER_TEMP/body.md" bash "$RUNNER_TEMP/pin-compiler.sh" publish
       - name: Dispatch validation for the bot-created pin branch
         if: steps.bump.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.bump.outputs.branch }}
         run: gh workflow run ci.yml --ref "$BRANCH"
+      - name: Record that this pin is done
+        if: >-
+          steps.bump.outputs.changed == 'true' && steps.install.outcome == 'success' &&
+          steps.catalog.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW: ${{ steps.bump.outputs.new }}
+        run: BODY_FILE="$RUNNER_TEMP/body.md" bash "$RUNNER_TEMP/pin-compiler.sh" mark-done
 
   # A red scheduled run is easy to miss, so a failure also leaves one issue that says so. A run
   # that already explained itself on the pull request (a merge conflict) opens none.

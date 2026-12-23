@@ -34,6 +34,10 @@ const save = () => fs.writeFileSync(process.env.GH_STATE, JSON.stringify(state))
 const after = (flag) => args[args.indexOf(flag) + 1];
 const field = (name) => args.find((a) => a.startsWith(name + '='))?.slice(name.length + 1);
 state.calls.push(args);
+if (state.failOn && args.join(' ').startsWith(state.failOn)) {
+  save();
+  process.exit(1);
+}
 let out = '';
 if (args[0] === 'pr' && args[1] === 'list') {
   const merged = after('--state') === 'merged';
@@ -41,6 +45,9 @@ if (args[0] === 'pr' && args[1] === 'list') {
     .filter((p) => !args.includes('--head') || p.headRefName === after('--head'));
 } else if (args[0] === 'pr' && args[1] === 'create') {
   state.prs.push({ number: 100 + state.prs.length, headRefName: after('--head'), open: true });
+} else if (args[0] === 'pr' && args[1] === 'edit') {
+  const pr = state.prs.find((p) => p.number === +args[2]);
+  pr.body = fs.readFileSync(after('--body-file'), 'utf8');
 } else if (args[0] === 'pr') {
 } else if (args[0] === 'api') {
   const method = args.includes('-X') ? after('-X') : 'GET';
@@ -48,7 +55,9 @@ if (args[0] === 'pr' && args[1] === 'list') {
   const comments = /issues\\/(\\d+)\\/comments/.exec(url);
   const comment = /issues\\/comments\\/(\\d+)/.exec(url);
   const issue = /issues\\/(\\d+)$/.exec(url);
-  if (comment) state.comments.find((c) => c.id === +comment[1]).body = field('body');
+  const pull = /pulls\\/(\\d+)$/.exec(url);
+  if (pull) out = state.prs.find((p) => p.number === +pull[1]);
+  else if (comment) state.comments.find((c) => c.id === +comment[1]).body = field('body');
   else if (comments && method === 'GET') out = state.comments.filter((c) => c.on === +comments[1]);
   else if (comments) state.comments.push({ id: state.comments.length + 1, on: +comments[1],
     body: field('body'), user: { login: 'github-actions[bot]' } });
@@ -153,7 +162,7 @@ function world(t) {
     write(dir, CATALOG, `${short}\n`);
     write(dir, CATALOGS, `${before}${short}\n`);
     write(dir, `${ARTIFACTS}/${short}.js`, next);
-    write(dir, 'body.md', 'body');
+    writeFileSync(path.join(root, 'body.md'), 'body');
     const published = sh(dir, 'publish', {
       BRANCH: branch,
       SHORT: short,
@@ -162,6 +171,8 @@ function world(t) {
       LEASE: lease,
       BODY_FILE: path.join(root, 'body.md'),
     });
+    if (published.status === 0)
+      sh(dir, 'mark-done', { NEW: next, BODY_FILE: path.join(root, 'body.md') });
     return { ...published, outputs: prepared.outputs, dir };
   };
   const state = () => JSON.parse(readFileSync(statePath, 'utf8'));
@@ -319,6 +330,21 @@ test('a pull request from a fork or another branch is not taken for the pin', (t
   const r = w.run();
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.outputs.open, 'false');
+});
+
+test('a run that failed after its push is done again, and a finished one is not', (t) => {
+  const w = world(t);
+  w.bump(2);
+  assert.equal(w.run().status, 0);
+  const next = w.bump(3);
+  w.setState((s) => (s.failOn = 'pr edit'));
+  assert.notEqual(w.run().status, 0);
+  assert.equal(w.pinAt('pin/compiler'), next);
+  w.setState((s) => delete s.failOn);
+  const again = w.run();
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(again.outputs.changed, 'true');
+  assert.equal(w.run().outputs.changed, 'false');
 });
 
 test('a failed run keeps one issue, and a good run closes it', (t) => {
