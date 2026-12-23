@@ -657,3 +657,9 @@ id first, then the pull request that did the work.
   cases of the two functions in both locales, the `TS8050` line on the directive that the type turns
   on by itself, and the Playground's buffer editor, which reads and writes such an element as two
   words, handled in this pin pull request.
+- 0204: the command is `typeshade`, installed by `@typeshade/cli`: the Korean guide's mentions of
+  `tshc` and the `init` text, and the Korean API pages of `hostFace`, handled in #96. The quick
+  start already runs the source entry through `tsx`, so its commands do not change.
+- 0207: a `for` counter with no written type is read as a float where one is wanted: the Korean
+  guide's loop and value sections and the integer literal row of the TypeScript mapping (en and
+  ko), handled in #96.
