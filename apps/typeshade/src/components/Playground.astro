@@ -366,6 +366,8 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
   .file-tabs :global(input[aria-invalid='true']) { border-color: var(--color-diag); }
   .file-tabs :global(.file-rename) { display: inline-flex; flex: none; align-items: center; }
   .file-tabs :global(.file-suffix) { padding-inline: 2px 8px; color: var(--color-text-3); font: 500 .75rem/1.4 var(--font-mono); }
+  /* The tooltip's box around each button keeps its width, or a phone's bar squeezes the icon. */
+  .file-bar > :global(.ui-tooltip-host) { flex: none; }
   /* The header's icons (SiteHeader.astro): 24-unit strokes of 2, round ends, 16px, currentColor. */
   .file-add svg { inline-size: 16px; block-size: 16px; }
   /* Run host.ts: the 24px face of the buttons beside it, with its word, since a bare triangle
@@ -377,7 +379,7 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
      the three beside it, and the aria-label names it. 32rem leaves the tabs about 280px with
      the word, the width two tabs of an example's names take. */
   @container file-bar (max-width: 32rem) {
-    .file-run { justify-content: center; inline-size: var(--ui-control-height-small); padding: 0; }
+    .file-run, .file-add { justify-content: center; inline-size: var(--ui-control-height-small); min-inline-size: 0; padding: 0; }
     .file-run svg { inline-size: 16px; block-size: 16px; }
     .file-run [data-run-host-label] { display: none; }
   }
