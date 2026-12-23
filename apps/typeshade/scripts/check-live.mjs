@@ -39,10 +39,11 @@ const ROUTES = [
 /** A script larger than this is the compiler; nothing else the site ships comes close. */
 const SMALL_SCRIPT = 200_000;
 /** What a page carrying a live example may fetch before the first edit, in total, so a
- *  compiler split into several smaller chunks cannot slip past the rule above. The owner raised
- *  it from 120,000 with the compiler pin 0c58a366b, where `createDevice()` is 156,076 bytes of
- *  the page's 190,635 (typeshade/typeshade#2877). */
+ *  compiler split into several smaller chunks cannot slip past the rule above. */
+// Raised from 120,000 by the owner on 2026-12-23: createDevice() alone is 156,076 bytes at the
+// compiler pin 0c58a366b (typeshade/typeshade#2877). The WebGL2 route loads no createDevice().
 const INITIAL_BUDGET = 200_000;
+const WEBGL2_INITIAL_BUDGET = 120_000;
 const TIMEOUT = Number(process.env.LIVE_TIMEOUT ?? 30_000);
 const GPU_OPTIONAL = process.env.LIVE_GPU_OPTIONAL === '1';
 /** The clock the frames are compared at. Pinning it makes two frames of one program equal. */
@@ -243,9 +244,10 @@ async function checkRoute(browser, origin, { route, id, backend: expected }) {
       problems.push(`the page fetched a wasm build before any edit: ${builds().join(', ')}`);
     const initial = scripts.reduce((sum, s) => sum + s.length, 0);
     const initialCount = scripts.length;
-    if (initial > INITIAL_BUDGET) {
+    const budget = expected === 'webgl2' ? WEBGL2_INITIAL_BUDGET : INITIAL_BUDGET;
+    if (initial > budget) {
       problems.push(
-        `the page fetched ${initial} bytes of script before any edit, over the ${INITIAL_BUDGET} byte budget`,
+        `the page fetched ${initial} bytes of script before any edit, over the ${budget} byte budget`,
       );
     }
 
