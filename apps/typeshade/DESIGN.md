@@ -1,6 +1,6 @@
 ---
 name: TypeShade
-description: A shader language you write in TypeScript, documented in Ant Design v5's language as plain CSS tokens.
+description: A shader language you write in TypeScript, documented with the Astryx design system.
 colors:
   primary: "#1677ff"
   primary-hover: "#4096ff"
@@ -187,12 +187,17 @@ judges each passage in context. Comments in code explain implementation decision
 
 ## The system
 
-Ant Design v5's language, written as plain CSS custom properties in `src/styles/tokens.css`.
-There is no React and no antd package: the tokens at the top of that file are the whole
-system, and every component style in the site is built from them. Ant supplies the palette,
-the neutral scale, the radii, the elevation, the control heights and the button, card, list,
-menu, anchor and table shapes. IBM Plex supplies the letterforms, because it is self-hosted
-and has a matching Korean cut.
+[Astryx](https://github.com/meta/astryx), by the maintainer's decision of 2026-12-23, which
+replaces the Ant Design v5 pin of 2026-09-21. `src/theme/typeshade.ts` extends the Astryx
+neutral theme with IBM Plex and the site's blue; `bun run build:theme` writes
+`src/theme/typeshade.css`, which is committed. The names in `src/styles/tokens.css` read
+Astryx tokens, so a colour or a radius changes in the theme.
+
+Astryx React components render at build time (`src/components/ui`), and no page hydrates
+one. A part that needs state keeps its own script.
+
+The colour values, radii and component shapes listed below this section describe the Ant
+rendition and are being replaced by the theme's.
 
 ## Shared implementation
 

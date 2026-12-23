@@ -3,43 +3,28 @@
   border-block-end: 1px solid var(--color-line-1);
   background: var(--color-ground);
 }
-.site-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--color-text-1);
-  font-weight: 600;
-  font-size: var(--text-h5);
-  text-decoration: none;
+/* TopNav draws the bar; these hold it to the shell's height and keep the site's own tools. */
+.site-header-in > nav {
+  min-block-size: var(--nav-height);
+  padding-inline: 0;
+  flex-wrap: nowrap;
 }
-.site-name img {
+.site-header img {
   inline-size: 24px;
   block-size: 24px;
-  flex: none;
   border-radius: var(--radius-sm);
 }
-.site-nav a {
-  color: var(--color-text-2);
-  text-decoration: none;
-  padding-block: 4px;
+.site-nav-items {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .site-nav-items {
+    display: inline-flex;
+    gap: var(--spacing-1);
+  }
+}
+.site-nav-items a {
   white-space: nowrap;
-  flex-shrink: 0;
-  transition: color var(--motion);
-}
-.site-nav a[aria-current='page'],
-.site-screen nav a[aria-current='page'] {
-  color: var(--color-text-1);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--color-accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
-}
-.site-nav a:hover {
-  color: var(--color-accent);
-}
-.site-nav a:active {
-  color: var(--color-primary-active);
 }
 .icon {
   inline-size: 16px;
@@ -332,10 +317,7 @@
   }
 }
 
-:lang(ko) .site-nav {
-  line-height: 1.65;
-}
-:lang(ko) .site-nav a,
+:lang(ko) .site-nav-items a,
 :lang(ko) .site-search {
   line-height: 1.5;
 }

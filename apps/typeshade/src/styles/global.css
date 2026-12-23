@@ -1,5 +1,7 @@
-@layer theme, base, antd, components, utilities;
+@layer theme, base, antd, reset, site-type, astryx-base, astryx-theme, components, utilities;
 @import 'tailwindcss';
+@import '@astryxdesign/core/astryx.css';
+@import '../theme/typeshade.css';
 @import '@typeshade/site-ui/tokens.css';
 @import '@typeshade/site-ui/semantics.css';
 @import '@typeshade/site-ui/tailwind.css';
@@ -8,3 +10,4 @@
 @import './fonts.css';
 @import './base.css';
 @import './accessibility.css';
+@import './element-type.css';

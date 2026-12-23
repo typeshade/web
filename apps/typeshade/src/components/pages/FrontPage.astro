@@ -1,6 +1,8 @@
 ---
 import { Code } from 'astro-expressive-code/components';
-import LinkButton from '@typeshade/site-ui/astro/LinkButton';
+import { LinkButton } from '../ui/LinkButton.tsx';
+import { ExampleCard } from '../ui/ExampleCard.tsx';
+import { FactCard } from '../ui/FactCard.tsx';
 import TabList from '@typeshade/site-ui/astro/TabList';
 import Tab from '@typeshade/site-ui/astro/Tab';
 import Base from '../../layouts/Base.astro';
@@ -46,12 +48,8 @@ const textLink =
     <HomeIntro title={f.hero}>
       <p>{f.lede}</p>
       <Fragment slot="actions">
-        <LinkButton variant="primary" size="large" href={quickStart}>
-          {f.quickStart}
-        </LinkButton>
-        <LinkButton size="large" href={localePath(locale, links.playground.href)}>
-          {f.playground}
-        </LinkButton>
+        <LinkButton variant="primary" href={quickStart} label={f.quickStart} />
+        <LinkButton href={localePath(locale, links.playground.href)} label={f.playground} />
       </Fragment>
       <a slot="more" class={textLink} href={localePath(locale, links.why.href)}>
         {f.why}
@@ -78,20 +76,49 @@ const textLink =
       ))}
     </ul>
 
-    <dl class="front-targets grid grid-cols-2 border-y border-line-2 py-6 md:grid-cols-3 md:py-7">
-      <div class="col-span-2 border-be border-be-line-1 pbe-5 mbe-5 md:col-span-1 md:border-be-0 md:pbe-0 md:mbe-0">
-        <dt class="text-ui text-text-2">{f.source}</dt>
-        <dd class="mbs-2 font-mono text-[18px] sm:text-[22px]">TypeScript</dd>
+    <HomeSection id="compiler" title={f.targets.h}>
+      <p slot="intro">{f.targets.p}</p>
+      <div class="front-source" data-front-tabs>
+          <TabList class="tabs-head flex-wrap" aria-label={f.targets.summary}>
+            {codePanels.map((panel, index) => (
+              <Tab
+                id={`source-tab-${panel.id}`}
+                aria-controls={`source-panel-${panel.id}`}
+                aria-selected={index === 0}
+              >
+                {panel.label}
+              </Tab>
+            ))}
+          </TabList>
+          {codePanels.map((panel) => (
+            <div
+              class="tabs-panel mbs-4"
+              role="tabpanel"
+              id={`source-panel-${panel.id}`}
+              aria-labelledby={`source-tab-${panel.id}`}
+            >
+              <CodeFrame label={panel.label}>
+                <Code code={panel.code} lang={panel.lang} locale={locale} wrap />
+              </CodeFrame>
+            </div>
+          ))}
       </div>
-      <div class="md:border-s md:border-line-2 md:ps-8">
-        <dt class="text-ui text-text-2">WebGPU</dt>
-        <dd class="mbs-2 font-mono text-[18px] sm:text-[22px]">WGSL</dd>
-      </div>
-      <div class="border-s border-line-2 ps-6 md:ps-8">
-        <dt class="text-ui text-text-2">WebGL2</dt>
-        <dd class="mbs-2 font-mono text-[18px] sm:text-[22px]">GLSL ES 3.00</dd>
-      </div>
-    </dl>
+    </HomeSection>
+
+    <ul class="front-targets grid grid-cols-2 gap-3 pbe-10 md:grid-cols-3 md:gap-5">
+      {[
+        [f.source, 'TypeScript'],
+        ['WebGPU', 'WGSL'],
+        ['WebGL2', 'GLSL ES 3.00'],
+      ].map(([term, value], index) => (
+        <li class:list={['min-inline-0', { 'col-span-2 md:col-span-1': index === 0 }]}>
+          <FactCard>
+            <p class="text-ui text-text-2">{term}</p>
+            <p class="mbs-2 font-mono text-[18px] sm:text-[22px]">{value}</p>
+          </FactCard>
+        </li>
+      ))}
+    </ul>
 
     <HomeSection id="language" title={f.language.h}>
       <Fragment slot="intro">
@@ -116,43 +143,6 @@ const textLink =
           </div>
         ))}
       </dl>
-    </HomeSection>
-
-    <HomeSection id="compiler" title={f.targets.h}>
-      <p slot="intro">{f.targets.p}</p>
-      <details class="front-source border-y border-line-2">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[15px] font-semibold">
-          {f.targets.summary}
-          <svg class="source-chevron h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" />
-          </svg>
-        </summary>
-        <div class="pbe-6" data-front-tabs>
-          <TabList class="tabs-head flex-wrap" aria-label={f.targets.summary}>
-            {codePanels.map((panel, index) => (
-              <Tab
-                id={`source-tab-${panel.id}`}
-                aria-controls={`source-panel-${panel.id}`}
-                aria-selected={index === 0}
-              >
-                {panel.label}
-              </Tab>
-            ))}
-          </TabList>
-          {codePanels.map((panel) => (
-            <div
-              class="tabs-panel mbs-4"
-              role="tabpanel"
-              id={`source-panel-${panel.id}`}
-              aria-labelledby={`source-tab-${panel.id}`}
-            >
-              <CodeFrame label={panel.label}>
-                <Code code={panel.code} lang={panel.lang} locale={locale} wrap />
-              </CodeFrame>
-            </div>
-          ))}
-        </div>
-      </details>
     </HomeSection>
 
     <HomeSection id="verification" title={f.oracle.h}>
@@ -198,12 +188,9 @@ const textLink =
       <ul class="front-examples grid gap-3 sm:grid-cols-3 sm:gap-5">
         {tiles.map((tile) => (
           <li class="min-inline-0">
-            <a
-              class="flex items-center gap-4 py-2 text-text-1 no-underline hover:underline sm:block sm:py-0"
-              href={tile.href}
-            >
+            <ExampleCard href={tile.href} label={tile.title}>
               <img
-                class="h-14 w-20 shrink-0 rounded-sm object-cover sm:h-auto sm:aspect-[2/1] sm:w-full"
+                class="aspect-[2/1] w-full rounded-sm object-cover"
                 src={`/stills/${tile.id}.webp`}
                 alt=""
                 width="400"
@@ -211,8 +198,8 @@ const textLink =
                 loading="lazy"
                 decoding="async"
               />
-              <span class="block text-ui font-semibold sm:mbs-3">{tile.title}</span>
-            </a>
+              <span class="mbs-3 block px-1 pbe-1 text-ui font-semibold">{tile.title}</span>
+            </ExampleCard>
           </li>
         ))}
       </ul>
@@ -238,15 +225,6 @@ const textLink =
   /* Generated code and shared component descendants are styled at their owner. */
   .front-page :global(.expressive-code) {
     margin: 0;
-  }
-  .front-targets + :global(.home-section) {
-    border-block-start: 0;
-  }
-  .front-source summary::-webkit-details-marker {
-    display: none;
-  }
-  .front-source[open] .source-chevron {
-    transform: rotate(180deg);
   }
   .front-source :global(.tabs-head) {
     gap: 16px;

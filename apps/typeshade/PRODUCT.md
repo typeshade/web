@@ -87,12 +87,9 @@ drawing the same pass.
   nouns. `scripts/check-style.mjs` enforces the checkable parts.
 - Imagery: the compiler's own example shaders, rendered live or captured at build time, are the
   site's only pictures. No stock photography, no illustration. (Confirmed 2026-09-21.)
-- Visual language: Ant Design (antd v5) as a CSS token system, applied site-wide, with no
-  React and no antd package: its palette (primary #1677ff), its neutral scale, 6px and 8px
-  radii, its elevation shadows, its type scale and its button, card and list shapes. Pinned by
-  the maintainer on 2026-09-21 ("Ant would be more consistent"), after an ink-on-paper
-  rendition read as not enough like a product site. IBM Plex stays the typeface because it is
-  self-hosted with a matching Korean cut; Ant's system font stack is a one-line switch later.
+- Visual language: the Astryx design system, with the theme in `src/theme/typeshade.ts`.
+  Decided by the maintainer on 2026-12-23, replacing the Ant Design pin of 2026-09-21. IBM
+  Plex stays the typeface because it is self-hosted with a matching Korean cut.
 - Fonts aside, the maintainer confirmed that the earlier DESIGN.md visual rules are all open.
   URL slugs and the two-locale dictionary system stay because the build, search and existing
   links depend on them, not as a visual commitment.
