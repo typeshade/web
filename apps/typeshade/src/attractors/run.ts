@@ -39,7 +39,7 @@ export async function runAttractors(
   const format = gpu.getPreferredCanvasFormat();
   context.configure({ device: raw, format, alphaMode: 'premultiplied' });
 
-  const count = canvas.clientWidth < 600 ? 9_000 : 24_000;
+  const count = 24_000;
   const particles = array(count * 8, 'f32');
   const loaded = device.load(program);
   const blendTo = (color: object) => [{ format: 'rgba16float', blend: { color, alpha: color } }];
@@ -165,7 +165,11 @@ export async function runAttractors(
     age += dt;
     f.dispatch(step, { world: world(dt), particles }, groups);
     f.pass({ color: [{ target: trail, load: fresh ? 'clear' : 'load' }] }, (pass) => {
-      pass.draw(fade, { loss: { amount: 1 - 0.891 ** (elapsed * 30) } }, { count: 3 });
+      pass.draw(
+        fade,
+        { loss: { amount: 1 - (flower ? 0.876 : 0.891) ** (elapsed * 30) } },
+        { count: 3 },
+      );
       pass.draw(draw, { world: world(dt), points: particles }, { count: 4, instances: count });
     });
     f.pass({ color: [half] }, (pass) => pass.draw(down, { source: trail }, { count: 3 }));

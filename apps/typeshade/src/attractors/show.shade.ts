@@ -32,7 +32,7 @@ export function vs(vi: builtin<"vertex_index">): vec4 {
 @fragment
 export function fs(at: builtin<"position">): vec4 {
   // On a light page a wide glow reads as a smudge, so there is less of it.
-  const halo = glow(at.xy) * mix(0.8, 0.28, look.light);
+  const halo = glow(at.xy) * mix(0.74, 0.28, look.light);
   const sum = textureLoad(trail, vec2i(at.xy), 0).rgb + halo;
   const bright = max(sum.x, max(sum.y, sum.z));
   const cover = 1.0 - exp(-bright * 1.6);
