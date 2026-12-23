@@ -36,6 +36,10 @@ interface DownloadState {
 
 interface DownloadDeps {
   readonly root: HTMLElement;
+  /** The files the page carries beside the workspace, by their path from the example's
+   *  directory: the shader files an example imports and the plain TypeScript files its host.ts
+   *  imports (`painting.ts`). */
+  readonly library: Readonly<Record<string, string>>;
   readonly copy: PlaygroundCopy;
   readonly bindings: BindingsModel;
   readonly currentChoice: () => EmitChoice;
@@ -126,8 +130,18 @@ function hostCallOf(text: string, example: string): HostCall | { readonly why: s
   return { call: 'run', args: empty ? [] : [{ canvas: true }] };
 }
 
+/** The relative `.ts` files host.ts imports from beside it that are no shader files. */
+function helperSpecifiers(text: string): string[] {
+  const out: string[] = [];
+  for (const match of text.matchAll(
+    /^\s*(?:import|export)\b[^'"]*?from\s*['"](\.\/[^'"]+\.ts)['"]/gm,
+  ))
+    if (!/\.shade\.ts$/.test(match[1]!)) out.push(match[1]!);
+  return out;
+}
+
 export function createProjectDownload(deps: DownloadDeps) {
-  const { root, copy, bindings, currentChoice, state, workspace, host } = deps;
+  const { root, library, copy, bindings, currentChoice, state, workspace, host } = deps;
   const w = copy.workspace;
   // The compiler package the site hosts, packed from the pin (scripts/compiler-package.mjs),
   // on the origin the page is served from.
@@ -191,9 +205,18 @@ export function createProjectDownload(deps: DownloadDeps) {
         .replace(/[^a-z0-9-]+/g, '-')
         .replace(/^-+|-+$/g, '') || 'typeshade-program';
     const main = state.fileName;
-    const files = { ...workspace.workspaceFiles(), [main]: projectSource(model.getValue()) };
+    const files: Record<string, string> = {
+      ...workspace.workspaceFiles(),
+      [main]: projectSource(model.getValue()),
+    };
     const passes = workspace.passGraph.map((p) => ({ name: p.name, file: p.path }));
     const hostText = host.hostReady ? host.hostText() : undefined;
+    // A plain TypeScript file host.ts imports from beside it is carried as the host build
+    // carries it (playground-host-service.ts, helperImports).
+    for (const specifier of hostText === undefined ? [] : helperSpecifiers(hostText)) {
+      const path = specifier.replace(/^\.\//, '');
+      if (files[path] === undefined && library[path] !== undefined) files[path] = library[path];
+    }
     const compiler = compilerPath ? new URL(compilerPath, window.location.href).href : '';
     const base = { name, compiler, files, main, passes, texturesModule, host: hostText };
     if (state.hostResult) {

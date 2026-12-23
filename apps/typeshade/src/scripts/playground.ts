@@ -1281,6 +1281,7 @@ function mount(root: HTMLElement): void {
   // the Result tab draws (src/scripts/playground/project-download.ts).
   createProjectDownload({
     root,
+    library,
     copy,
     bindings,
     currentChoice,
