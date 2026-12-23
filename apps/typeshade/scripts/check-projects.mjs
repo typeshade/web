@@ -46,6 +46,13 @@ const MEAN_LIMIT = 6;
 const BLOCK = 8;
 const CDN = 'cdn.jsdelivr.net';
 const VIA_NODE = process.env.PLAYGROUND_MONACO_VIA_NODE === '1';
+const [SHARD_K, SHARD_N] = (process.env.PROJECTS_SHARD ?? '1/1').split('/').map(Number);
+if (!(SHARD_N >= 1 && SHARD_K >= 1 && SHARD_K <= SHARD_N)) {
+  console.error(
+    `[projects] PROJECTS_SHARD is k/n with 1 <= k <= n, not ${process.env.PROJECTS_SHARD}`,
+  );
+  process.exit(2);
+}
 const EDITOR_TIMEOUT = Number(process.env.PLAYGROUND_TIMEOUT ?? 60_000);
 /** How long a project page that requests no animation frame is given to draw once: a host.ts
  *  whose `run` draws a single frame and returns. */
@@ -582,7 +589,11 @@ async function main() {
     await settle(page);
     const ids = (
       await page.$$eval('[data-example] option', (options) => options.map((o) => o.value))
-    ).filter((id) => id && (only.length === 0 || only.includes(id)));
+    )
+      .filter((id) => id && (only.length === 0 || only.includes(id)))
+      // PROJECTS_SHARD=k/n takes every n-th example from the k-th, as check-playground.mjs's
+      // PLAYGROUND_SHARD does, so CI runs the picker in parts.
+      .filter((_, i) => i % SHARD_N === SHARD_K - 1);
     if (ids.length === 0) {
       console.error(`[projects] the picker offers none of: ${only.join(', ') || 'anything'}`);
       return 2;
@@ -590,33 +601,37 @@ async function main() {
     for (const id of ids) {
       const result = { id, problems: [] };
       results.push(result);
+      await checkExample(result, id);
+      console.log(line(result));
+    }
+    async function checkExample(result, id) {
       let from;
       try {
         from = await fromPlayground(page, id);
       } catch (error) {
         result.problems.push(`the Playground: ${String(error?.message ?? error).split('\n')[0]}`);
-        continue;
+        return;
       }
       result.mode = from.mode;
       if (from.problem) {
         result.problems.push(`the Playground: ${from.problem}`);
-        continue;
+        return;
       }
       if (from.refused !== undefined) {
         result.refused = from.refused;
-        continue;
+        return;
       }
       const dir = path.join(work, id);
       try {
         writeProject(unzip(from.zip), dir);
       } catch (error) {
         result.problems.push(`the zip: ${error.message}`);
-        continue;
+        return;
       }
       const failed = await buildProject(dir);
       if (failed) {
         result.problems.push(failed);
-        continue;
+        return;
       }
       // A project that lists what `run` returned or a dispatch wrote has `<main>` where a drawn
       // one has a canvas: it has to run, and list at least one entry.
@@ -626,16 +641,16 @@ async function main() {
           result.problems.push(`the page: ${listed.errors.slice(0, 2).join(' | ')}`);
         else if (listed.titles.length === 0) result.problems.push('the page lists nothing');
         else result.note = `lists ${listed.titles.join(', ')}`;
-        continue;
+        return;
       }
       if (!from.shot) {
         result.note = from.why;
-        continue;
+        return;
       }
       const frame = await projectFrame(browser, dir, from.size);
       if (frame.errors.length > 0)
         result.problems.push(`the page: ${frame.errors.slice(0, 2).join(' | ')}`);
-      if (!frame.shot) continue;
+      if (!frame.shot) return;
       writeFileSync(path.join(dir, 'playground.png'), from.shot);
       writeFileSync(path.join(dir, 'project.png'), frame.shot);
       result.mean = await compare(sharp, from.shot, frame.shot);
@@ -651,20 +666,23 @@ async function main() {
 
   const refused = results.filter((r) => r.refused !== undefined);
   const failed = results.filter((r) => r.problems.length > 0);
-  for (const r of results) {
-    const status =
-      r.refused !== undefined
-        ? `refused: ${r.refused}`
-        : r.problems.length > 0
-          ? `FAIL ${r.problems.join('; ')}`
-          : `ok${r.mean !== undefined ? ` (${r.mean.toFixed(2)})` : ''}${r.note ? ` ${r.note}` : ''}`;
-    console.log(`  ${r.id}${r.mode ? ` [${r.mode}]` : ''}: ${status}`);
-  }
+  for (const r of failed) console.log(line(r));
   const passed = results.length - refused.length - failed.length;
   console.log(
-    `[projects] ${results.length} examples: ${passed} passed (installed, checked, built and drew or listed what the Playground shows); ${refused.length} refused; ${failed.length} failed. Projects in ${work}`,
+    `[projects] ${results.length} examples${SHARD_N > 1 ? ` (part ${SHARD_K}/${SHARD_N})` : ''}: ${passed} passed (installed, checked, built and drew or listed what the Playground shows); ${refused.length} refused; ${failed.length} failed. Projects in ${work}`,
   );
   return failed.length > 0 ? 1 : 0;
+}
+
+/** One example's result, on a line of its own. */
+function line(r) {
+  const status =
+    r.refused !== undefined
+      ? `refused: ${r.refused}`
+      : r.problems.length > 0
+        ? `FAIL ${r.problems.join('; ')}`
+        : `ok${r.mean !== undefined ? ` (${r.mean.toFixed(2)})` : ''}${r.note ? ` ${r.note}` : ''}`;
+  return `  ${r.id}${r.mode ? ` [${r.mode}]` : ''}: ${status}`;
 }
 
 // Run as a script; imported, it only lends its helpers.

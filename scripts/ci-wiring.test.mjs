@@ -165,6 +165,11 @@ test("the sharded jobs run every part, and the Playground parts are merged again
   assert.ok(
     jobText(ci, "typeshade-playground-floors").includes("playground-report-*"),
   );
+  const projects = jobText(ci, "typeshade-projects");
+  assert.ok(
+    projects.includes("shard: [1, 2, 3, 4]") &&
+      projects.includes("PROJECTS_SHARD: ${{ matrix.shard }}/4"),
+  );
 });
 
 test("every check a legacy app workflow ran runs in a root workflow, or is a listed gap", () => {

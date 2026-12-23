@@ -93,7 +93,7 @@ pin is a step with checks, not a memory:
   uploads it. The checks that open `dist/` in Chromium run in jobs of their own that start from
   that artifact: `typeshade-site-browser` (`test:ui`, `check:null-values`, `check:live`),
   `typeshade-playground` (3 parts, held to the floors by `typeshade-playground-floors`),
-  `typeshade-function-demos` (4 parts) and `typeshade-projects` (every picker example
+  `typeshade-function-demos` (4 parts) and `typeshade-projects` (4 parts: every picker example
   downloaded, built and run as a project, `scripts/check-projects.mjs`). `TypeShade browser
   gate` waits on all of them and on
   `typeshade-browser`, so a failure in any turns it red.

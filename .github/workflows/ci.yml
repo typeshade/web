@@ -363,11 +363,15 @@ jobs:
   # its frame at a held clock is compared with the Playground's (check-projects.mjs).
   # `TypeShade browser gate` waits on it.
   typeshade-projects:
-    name: TypeShade downloaded projects
+    name: TypeShade downloaded projects (${{ matrix.shard }}/4)
     needs: [scope, site]
     if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade')
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: git submodule update --init apps/typeshade/vendor/shader-dsl
@@ -387,8 +391,12 @@ jobs:
       - uses: ./.github/actions/playwright-chromium
         with:
           packages: typeshade-site
+      # Each part takes every fourth example of the picker: one example is an npm install, a
+      # typecheck, a Vite build and two browser passes, and the whole picker ran past an hour.
       - working-directory: apps/typeshade
-        timeout-minutes: 60
+        timeout-minutes: 45
+        env:
+          PROJECTS_SHARD: ${{ matrix.shard }}/4
         run: node scripts/check-projects.mjs
 
   # Outbound sites decide this result, so it is outside `TypeShade browser gate`. Only a 404
