@@ -18,11 +18,15 @@ class World {
   scale: f32;
   dt: f32;
   yaw: f32;
+  tilt: f32;
   time: f32;
   // 1 draws the flower, 0 the storm.
   flower: f32;
   // 0 is the bud, 1 the open flower.
   bloom: f32;
+  // Seconds since one picture began to turn into the other, and seconds in this step.
+  since: f32;
+  real: f32;
 }
 
 declare const world: uniform<World>;
@@ -30,17 +34,20 @@ declare const world: uniform<World>;
 declare const particles: storage<array<vec4>, "read_write">;
 declare const points: storage<array<vec4>>;
 
-const PULL: f32 = 6.835;
-const SPIN: f32 = 3.317;
+const PULL: f32 = 6.1;
+const SPIN: f32 = 3.522;
 const TOP_SPEED: f32 = 8.0;
 const SOFT: f32 = 0.08;
 const EYE: f32 = 7.0;
-// The tilt of the camera, in radians.
-const TILT: f32 = 0.025;
-const LIFE: f32 = 1.155;
+const LIFE: f32 = 0.8;
+const FLOWER_LIFE: f32 = 1.155;
 
 function hash(n: u32): f32 {
   return fract(sin(f32(n) * 12.9898) * 43758.545);
+}
+
+function lifetime(): f32 {
+  return world.flower > 0.5 ? FLOWER_LIFE : LIFE;
 }
 
 function weight(id: u32): f32 {
@@ -49,7 +56,7 @@ function weight(id: u32): f32 {
 
 function birthplace(id: u32): vec3 {
   const at = vec3(hash(id * 7 + 1), hash(id * 7 + 2), hash(id * 7 + 3)) - 0.5;
-  return at * vec3(3.5, 4.092, 3.038);
+  return at * vec3(4.394, 4.375, 2.295);
 }
 
 function push(id: u32): vec3 {
@@ -63,19 +70,19 @@ function drift(): vec3 {
 }
 
 function left(): vec3 {
-  return vec3(-0.848, 0.388, 0.386) + drift();
+  return vec3(-0.284, 0.475, -0.442) + drift();
 }
 
 function right(): vec3 {
-  return vec3(1.266, -0.102, -0.732) - drift().yzx;
+  return vec3(1.119, 0.169, -0.641) - drift().yzx;
 }
 
 function top(): vec3 {
-  return vec3(0.348, 0.999, 0.916) + drift().zxy;
+  return vec3(0.538, 0.72, 0.153) + drift().zxy;
 }
 
 function bottom(): vec3 {
-  return vec3(-1.38, -0.739, 1.343) - drift().zxy;
+  return vec3(0.322, -0.764, 1.816) - drift().zxy;
 }
 
 function closeness(p: vec3, at: vec3): f32 {
@@ -85,8 +92,8 @@ function closeness(p: vec3, at: vec3): f32 {
 
 // How much of the pull on a particle comes from the left and the top attractor, 0 to 1.
 function warmth(p: vec3): f32 {
-  const warm = closeness(p, left()) * 0.682 + closeness(p, top()) * 0.358;
-  const cool = closeness(p, right()) * 0.898 + closeness(p, bottom()) * 0.899;
+  const warm = closeness(p, left()) * 1.025 + closeness(p, top()) * 1.189;
+  const cool = closeness(p, right()) * 1.595 + closeness(p, bottom()) * 1.311;
   return warm / (warm + cool);
 }
 
@@ -180,30 +187,52 @@ export function seed(gid: builtin<"global_invocation_id">): void {
   particles[gid.x * 2 + 1] = vec4(push(gid.x), 0.0);
 }
 
+// The share of the way to its new place that a particle covers in this step, after a change of
+// picture. Each one leaves at its own moment within a tenth of a second, starts at full speed and
+// slows as it arrives. The bud gathers in about four tenths. The burst lets go after two, before
+// the particles arrive, and the attractors take them over in mid flight.
+function flight(id: u32): f32 {
+  const late = hash(id * 7 + 5) * 0.1;
+  const end = world.flower > 0.5 ? 0.45 : 0.1;
+  const going =
+    smoothstep(late, late + 0.05, world.since) * (1.0 - smoothstep(end, end + 0.2, world.since));
+  return 1.0 - exp(-14.0 * going * world.real);
+}
+
+// The way to a place, bent about the line of sight, so the particles arrive in a spiral.
+function arc(way: vec3): vec3 {
+  return way + vec3(-way.y, way.x, 0.0) * 0.55;
+}
+
 @compute([64])
 export function step(gid: builtin<"global_invocation_id">): void {
   if (gid.x >= u32(particles.length) / 2) {
     return;
   }
   const at = particles[gid.x * 2].xyz;
-  const age = particles[gid.x * 2].w + world.dt / LIFE;
+  const age = particles[gid.x * 2].w + world.dt / lifetime();
   if (age >= 1.0) {
     particles[gid.x * 2] = vec4(home(gid.x, 0.0), 0.0);
     particles[gid.x * 2 + 1] = vec4(push(gid.x), 0.0);
     return;
   }
-  let a = force(at, left(), normalize(vec3(0.213, 0.765, -1.0))) * 0.682;
-  a += force(at, right(), normalize(vec3(-0.577, 0.833, -1.0))) * 0.898;
-  a += force(at, top(), normalize(vec3(0.978, 0.259, -0.396))) * 0.358;
-  a += force(at, bottom(), normalize(vec3(-0.746, 0.036, -0.856))) * 0.899;
+  let a = force(at, left(), normalize(vec3(0.951, 0.535, -1.0))) * 1.025;
+  a += force(at, right(), normalize(vec3(-0.474, 0.903, -0.955))) * 1.595;
+  a += force(at, top(), normalize(vec3(0.379, -0.155, -0.283))) * 1.189;
+  a += force(at, bottom(), normalize(vec3(-1.0, -1.0, -1.0))) * 1.311;
   const to = world.pointer.xyz - at;
   const r2 = dot(to, to) + SOFT;
   a += to * (world.pointer.w / (r2 * sqrt(r2)));
   if (world.flower > 0.5) {
     const now = vein(gid.x, age);
-    const next = vein(gid.x, age + world.dt / LIFE);
+    const next = vein(gid.x, age + world.dt / lifetime());
     const pulled = to * (min(world.pointer.w / (r2 * sqrt(r2)), 12.0) * 0.12);
-    const go = (next - now) / world.dt + (now - at) * 7.0 + pulled;
+    const settle = 7.0 * smoothstep(0.35, 0.7, world.since);
+    const go =
+      (next - now) / world.dt
+      + (now - at) * settle
+      + arc(now - at) * (flight(gid.x) / world.dt)
+      + pulled;
     particles[gid.x * 2] = vec4(at + go * world.dt, age);
     particles[gid.x * 2 + 1] = vec4(go, 0.0);
     return;
@@ -216,8 +245,10 @@ export function step(gid: builtin<"global_invocation_id">): void {
   if (speed > TOP_SPEED) {
     vel *= TOP_SPEED / speed;
   }
-  particles[gid.x * 2] = vec4(at + vel * world.dt, age);
-  particles[gid.x * 2 + 1] = vec4(vel, 0.0);
+  // The petals burst apart: each particle flies to the place where the storm gives birth to it.
+  const burst = arc(birthplace(gid.x) - at) * flight(gid.x);
+  particles[gid.x * 2] = vec4(at + vel * world.dt + burst, age);
+  particles[gid.x * 2 + 1] = vec4(vel + burst / world.dt * 0.25, 0.0);
 }
 
 // Turns the scene about the upright axis, tilts it and applies perspective. z is the magnification.
@@ -225,8 +256,8 @@ function project(p: vec3): vec3 {
   const c = cos(world.yaw);
   const s = sin(world.yaw);
   const back = c * p.z - s * p.x;
-  const up = cos(TILT) * p.y - sin(TILT) * back;
-  const depth = sin(TILT) * p.y + cos(TILT) * back;
+  const up = cos(world.tilt) * p.y - sin(world.tilt) * back;
+  const depth = sin(world.tilt) * p.y + cos(world.tilt) * back;
   const near = EYE / (EYE - depth);
   return vec3((c * p.x + s * p.z) * near, up * near, near);
 }
@@ -248,17 +279,19 @@ export function particleVs(
   // The colour runs from blue through violet and rose to gold. Speed warms it, and so does being
   // nearer to the left and the top attractor, so the two streams differ without a border.
   const fast = clamp(length(vel) / 3.6, 0.0, 1.0);
-  const heat = clamp(fast * 0.5 + warmth(body.xyz) * 0.836 - 0.354, -0.25, 1.0);
+  const heat = clamp(fast * 0.532 + warmth(body.xyz) * 0.841 - 0.5, -0.25, 1.0);
   const low = mix(vec3(0.3, 0.12, 1.0), vec3(1.0, 0.24, 0.5), clamp(heat * 2.0, 0.0, 1.0));
   const high = mix(low, vec3(1.0, 0.76, 0.36), clamp(heat * 2.0 - 1.0, 0.0, 1.0));
-  const flower = world.flower > 0.5;
+  // The colours cross in 0.3 seconds, the time that the ground takes.
+  const turned = 1.0 - (1.0 - clamp(world.since / 0.3, 0.0, 1.0)) ** 3.0;
+  const flower = world.flower > 0.5 ? turned : 1.0 - turned;
   const r = reach(ii, body.w);
   const storm = mix(high, vec3(0.06, 0.3, 1.0), clamp(heat * -4.0, 0.0, 1.0));
-  const tint = flower ? petalInk(ii, r) : storm;
+  const tint = mix(storm, petalInk(ii, r), flower);
   // It comes and goes without a jump.
   const life = smoothstep(0.0, 0.2, body.w) * (1.0 - smoothstep(0.7, 1.0, body.w));
   // Particles born near the edge are faint, so the storm has no outline, and so are slow ones.
-  const from = birthplace(ii) / vec3(1.75, 2.046, 1.519);
+  const from = birthplace(ii) / vec3(2.197, 2.188, 1.147);
   const inside = 1.0 - smoothstep(0.7, 1.3, length(from.xy)) * 0.8;
   const moving = 0.4 + 0.6 * smoothstep(0.1, 0.8, length(vel));
   const rim = 0.34 + 0.09 * smoothstep(0.4, 1.0, abs(across(ii)));
@@ -274,7 +307,7 @@ export function particleVs(
   const here = project(body.xyz);
   const before = project(body.xyz - vel * world.dt);
   // A nearer particle is larger and brighter, which shows the depth.
-  const wide = 0.54 + weight(ii) ** 2.0 * (flower ? 0.237 : 0.375);
+  const wide = mix(0.564, 0.55, flower) + weight(ii) ** 2.0 * mix(0.978, 0.237, flower);
   const size = world.view.y * wide * here.z;
   // The quad covers the way the particle came in this step, so the tails join into its path.
   const move = (here.xy - before.xy) * world.scale;
@@ -287,7 +320,7 @@ export function particleVs(
   return {
     pos: vec4(head + vec2(local.x / world.view.x, local.y), 0.0, 1.0),
     corner: corner,
-    tint: tint * (world.dt * 50.0 * life * (flower ? petal : inside * moving) * here.z * here.z),
+    tint: tint * (world.dt * 50.0 * life * mix(inside * moving, petal, flower) * here.z * here.z),
   };
 }
 

@@ -7,7 +7,6 @@ import Tab from '@typeshade/site-ui/astro/Tab';
 import Base from '../../layouts/Base.astro';
 import HomeIntro from '../home/HomeIntro.astro';
 import HomeSection from '../home/HomeSection.astro';
-import { readFileSync } from 'node:fs';
 import CodeFrame from '../CodeFrame.astro';
 import Attractors from '../home/Attractors.astro';
 import InstallCommand from '../InstallCommand.astro';
@@ -47,8 +46,6 @@ const codePanels = [
   { id: 'wgsl', label: f.targets.wgsl, code: useTypeshadeHero.wgsl, lang: 'wgsl' },
   { id: 'glsl', label: f.targets.glsl, code: useTypeshadeHero.glsl, lang: 'glsl' },
 ];
-// Read from disk: the compiler's Vite plugin would compile an import of a .shade.ts file.
-const attractorSource = readFileSync('src/attractors/attractors.shade.ts', 'utf8');
 const textLink =
   'inline-flex min-h-6 items-center gap-2 font-semibold text-text-1 underline decoration-line-2 underline-offset-4 hover:decoration-current';
 ---
@@ -68,13 +65,6 @@ const textLink =
   </Attractors>
 
   <div class="front-page mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
-    <HomeSection id="attractors" title={f.attractors.sourceH}>
-      <p slot="intro">{f.attractors.sourceP}</p>
-      <div class="front-attractor-code">
-        <Code code={attractorSource} lang="ts" title="attractors.shade.ts" locale={locale} />
-      </div>
-    </HomeSection>
-
     <HomeSection id="compiler" title={f.targets.h}>
       <p slot="intro">{f.targets.p}</p>
       <div class="front-source" data-front-tabs>
@@ -205,10 +195,6 @@ const textLink =
   /* Generated code and shared component descendants are styled at their owner. */
   .front-page :global(.expressive-code) {
     margin: 0;
-  }
-  .front-attractor-code :global(pre) {
-    max-block-size: 420px;
-    overflow: auto;
   }
   .front-source :global(.tabs-head) {
     gap: 16px;

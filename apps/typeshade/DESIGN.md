@@ -689,11 +689,13 @@ why lives on its own page.
   a genetic algorithm and then the maintainer's choice set the attractors, and the colours pass
   through violet and rose without a border. Speed warms a particle to gold. On a dark page the
   same particles draw a mugunghwa instead: they run from a crimson heart along the veins of five
-  petals, and a change of theme fades from one picture to the other. Trails, perspective
+  petals, and at a change of theme the particles of one picture fly into the
+  other. On a phone the picture lies behind the words, faint under them. Trails, perspective
   and a quarter-size bloom show path and depth. The pointer pulls too. The simulation chunk
-  loads after the page's `load` event and fades in. Without WebGPU the note says so. The
+  loads after the page's `load` event and fades in. A drag turns the flower, and the
+  words on the stage explain nothing about it. Without WebGPU the ground stays plain. The
   maintainer reopened the home's design on 2026-12-23. `HomeSection` gives each later topic the
-  same columns and separators: the simulation's source, source beside generated code, three
+  same columns and separators: source beside generated code, three
   language concepts, the two backend stills, six example tiles and the install command. The
   home ships `typeshade/runtime` and no compiler. Both locales share these templates.
 - `/guide/…`: the documentation, on the layout every documentation site uses (VitePress,

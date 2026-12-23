@@ -1451,12 +1451,6 @@ export const en = {
     why: 'Why TypeShade?',
     attractors: {
       title: 'Particles that move on your GPU',
-      caption: 'These particles move on your GPU. Move your pointer to pull on them.',
-      sourceH: 'The simulation is one file',
-      sourceP:
-        'A compute pass moves every particle: four attractors stir them on a light page, and they draw a flower on a dark one. This is the whole simulation shader, written in TypeShade.',
-      restart: 'Restart',
-      fallback: 'This simulation needs a browser with WebGPU.',
     },
     language: {
       h: 'Write shaders with TypeScript',

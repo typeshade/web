@@ -14,11 +14,6 @@ const f = copyFor(locale).front;
     <div class="sky-copy">
       <slot />
     </div>
-    <p class="sky-note">
-      <span class="sky-caption">{f.attractors.caption}</span>
-      <span class="sky-none" hidden>{f.attractors.fallback}</span>
-      <button type="button">{f.attractors.restart}</button>
-    </p>
   </div>
 </section>
 
@@ -31,6 +26,8 @@ const f = copyFor(locale).front;
     min-block-size: min(100svh, 960px);
     display: flex;
     overflow: clip;
+    /* A sideways drag turns the flower, and the page still scrolls. */
+    touch-action: pan-y;
   }
   .sky canvas {
     position: absolute;
@@ -67,46 +64,26 @@ const f = copyFor(locale).front;
     opacity: 0.85;
   }
   .sky-copy :global(a),
-  .sky-copy :global(button),
-  .sky-note button {
+  .sky-copy :global(button) {
     pointer-events: auto;
   }
-  .sky-note {
-    margin: auto 0 0;
-    padding-block: 24px 20px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 8px 16px;
-    font-size: 0.8125rem;
-    color: var(--color-text-2);
-  }
-  .sky-caption {
-    max-inline-size: 62ch;
-  }
-  .sky-note [hidden] {
-    display: none;
-  }
-  .sky-note button {
-    border: 0;
-    padding: 0;
-    background: none;
-    color: var(--color-text-1);
-    font: inherit;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    cursor: pointer;
-  }
   @media (max-width: 63.999rem) {
-    .sky {
-      min-block-size: 0;
+    /* The picture lies behind the words and runs off the sides. It is faint under the words and
+       full below them. */
+    .sky canvas {
+      mask-image: linear-gradient(
+        to bottom,
+        rgb(0 0 0 / 0.15) 42%,
+        #000 70%,
+        #000 84%,
+        transparent
+      );
     }
     .sky-copy {
       margin-block-start: 32px;
     }
-    .sky-note {
-      margin-block-start: 320px;
+    .sky-copy::before {
+      display: none;
     }
   }
   :global(body:has(.sky) .site-header) {
@@ -124,23 +101,14 @@ const f = copyFor(locale).front;
   addEventListener('scroll', mark, { passive: true });
   mark();
 
+  // Without WebGPU the page keeps its plain ground.
   const start = async (root: HTMLElement) => {
-    const caption = root.querySelector<HTMLElement>('.sky-caption')!;
-    const none = root.querySelector<HTMLElement>('.sky-none')!;
-    const button = root.querySelector<HTMLButtonElement>('.sky-note button')!;
-    const fail = () => {
-      caption.hidden = true;
-      button.hidden = true;
-      none.hidden = false;
-    };
     try {
       // The simulation and the runtime are a chunk of their own, fetched after the page.
       const { runAttractors } = await import('../../attractors/run.ts');
-      const restart = await runAttractors(root.querySelector('canvas')!, root, fail);
-      if (restart) button.addEventListener('click', restart);
+      await runAttractors(root.querySelector('canvas')!, root);
     } catch (error) {
       console.error(error);
-      fail();
     }
   };
 

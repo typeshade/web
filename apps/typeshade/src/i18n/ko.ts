@@ -1391,12 +1391,6 @@ export const ko: Copy = {
     why: '왜 TypeShade인가요?',
     attractors: {
       title: 'GPU에서 움직이는 파티클',
-      caption: '파티클이 GPU에서 움직입니다. 포인터를 움직여 끌어당겨 보세요.',
-      sourceH: '시뮬레이션은 파일 하나입니다',
-      sourceP:
-        'compute 패스가 모든 파티클을 움직입니다. 밝은 화면에서는 네 어트랙터가 휘젓고, 어두운 화면에서는 무궁화를 그립니다. TypeShade로 작성한 시뮬레이션 셰이더 전체입니다.',
-      restart: '다시 시작',
-      fallback: '이 시뮬레이션은 WebGPU를 지원하는 브라우저에서 실행됩니다.',
     },
     language: {
       h: 'TypeScript로 셰이더 작성하기',
