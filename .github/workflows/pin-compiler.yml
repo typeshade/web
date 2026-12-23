@@ -8,9 +8,7 @@ on:
     types: [compiler-updated]
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 
 concurrency:
   group: pin-compiler
@@ -21,50 +19,27 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.WEBSITE_OPERATIONS_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      BRANCH: pin/compiler
-      GH_TOKEN: ${{ github.token }}
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    outputs:
+      reported: ${{ steps.bump.outputs.reported }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: true
           fetch-depth: 0
-      - name: Point the TypeShade submodule at compiler main
+          persist-credentials: false
+      - name: Put the pin branch at compiler main
         id: bump
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          SUBMODULE=apps/typeshade/vendor/shader-dsl
-          git fetch --quiet origin main
-          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')" ]; then
-            git fetch --quiet origin "$BRANCH"
-            git switch --quiet -C "$BRANCH" FETCH_HEAD
-            git submodule update --quiet -- "$SUBMODULE"
-            # Preserve review fixes while incorporating new main work. A conflict stops for
-            # human resolution instead of dropping existing changes.
-            git rebase origin/main
-            git submodule update --quiet -- "$SUBMODULE"
-            echo "open=true" >> "$GITHUB_OUTPUT"
-          else
-            git switch --quiet -C "$BRANCH"
-            echo "open=false" >> "$GITHUB_OUTPUT"
-          fi
-          base=$(git rev-parse "origin/main:$SUBMODULE")
-          old=$(git -C "$SUBMODULE" rev-parse HEAD)
-          git -C "$SUBMODULE" fetch --quiet origin main
-          new=$(git -C "$SUBMODULE" rev-parse FETCH_HEAD)
-          if [ "$old" = "$new" ]; then
-            echo "The TypeShade compiler pin is current ($old); nothing to do."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          git -C "$SUBMODULE" checkout --quiet "$new"
-          {
-            echo "changed=true"
-            echo "base=$base"
-            echo "new=$new"
-            echo "short=${new:0:7}"
-          } >> "$GITHUB_OUTPUT"
+          # A copy, because the script switches the work tree to another branch.
+          cp .github/scripts/pin-compiler.sh "$RUNNER_TEMP/pin-compiler.sh"
+          bash "$RUNNER_TEMP/pin-compiler.sh" prepare
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         if: steps.bump.outputs.changed == 'true'
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -76,19 +51,50 @@ jobs:
         if: steps.bump.outputs.changed == 'true'
         with:
           bun-version: 1.4.3
-      - run: pnpm install --frozen-lockfile
+      # A compiler that breaks the install or the catalog still gets its pull request: that is
+      # where a person fixes it, and its CI stays red until then.
+      - name: Install dependencies
+        id: install
         if: steps.bump.outputs.changed == 'true'
+        continue-on-error: true
+        run: pnpm install --frozen-lockfile
+      - name: Rebuild the regression catalog against the new pin
+        id: catalog
+        if: steps.bump.outputs.changed == 'true'
+        continue-on-error: true
+        shell: bash
+        working-directory: apps/typeshade
+        run: bun scripts/regression-catalog.ts --new 2>&1 | tee "$RUNNER_TEMP/catalog.log"
       - name: Write the pull request body
         if: steps.bump.outputs.changed == 'true'
         working-directory: apps/typeshade
         env:
           OLD: ${{ steps.bump.outputs.base }}
           NEW: ${{ steps.bump.outputs.new }}
+          INSTALL: ${{ steps.install.outcome }}
+          CATALOG: ${{ steps.catalog.outcome }}
         run: |
-          bun scripts/regression-catalog.ts --new
+          if [ "$CATALOG" != success ]; then
+            # Keep main's catalog, not half of a new one.
+            git checkout --quiet origin/main -- src/lib/benchmarks/regression-catalog.json \
+              src/lib/benchmarks/regression-catalogs.json
+            git clean --quiet --force -- public/benchmarks/artifacts
+          fi
           {
             echo "Moves the compiler pin (\`apps/typeshade/vendor/shader-dsl\`) from \`${OLD:0:7}\` to \`${NEW:0:7}\`."
             echo
+            if [ "$INSTALL" != success ]; then
+              echo "**\`pnpm install --frozen-lockfile\` failed with this compiler.** The lists below may be incomplete."
+              echo
+            fi
+            if [ "$CATALOG" != success ]; then
+              echo "**The regression catalog could not be rebuilt**, so this pull request moves the pointer only. Fix the cause on this branch and run \`bun scripts/regression-catalog.ts --new\` in \`apps/typeshade\`."
+              echo
+              echo '~~~~'
+              tail -n 20 "$RUNNER_TEMP/catalog.log" 2>/dev/null | cut -c 1-300
+              echo '~~~~'
+              echo
+            fi
             echo "## Compiler commits this takes in"
             echo
             git -C vendor/shader-dsl log --format='- %h %s' "$OLD..$NEW"
@@ -125,22 +131,54 @@ jobs:
             echo "CI on this branch checks all remaining compiler-owned copy and source references."
           } > "$RUNNER_TEMP/body.md"
           cat "$RUNNER_TEMP/body.md"
+          # A body holds 65536 characters, and a pin that is days behind can pass that.
+          if [ "$(wc -c < "$RUNNER_TEMP/body.md")" -gt 60000 ]; then
+            head -c 60000 "$RUNNER_TEMP/body.md" | iconv -c -f utf-8 -t utf-8 > "$RUNNER_TEMP/cut.md" || true
+            printf '\n\n(Cut at 60000 characters.)\n' >> "$RUNNER_TEMP/cut.md"
+            mv "$RUNNER_TEMP/cut.md" "$RUNNER_TEMP/body.md"
+          fi
+          cat "$RUNNER_TEMP/body.md"
       - name: Push the branch and open or refresh the pull request
         if: steps.bump.outputs.changed == 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BRANCH: ${{ steps.bump.outputs.branch }}
           SHORT: ${{ steps.bump.outputs.short }}
           OPEN: ${{ steps.bump.outputs.open }}
-        run: |
-          git add apps/typeshade/vendor/shader-dsl apps/typeshade/src/lib/benchmarks/regression-catalog*.json apps/typeshade/public/benchmarks/artifacts
-          git commit --quiet -m "site: pin the compiler at $SHORT"
-          title="site: pin the compiler at $SHORT"
-          if [ "$OPEN" = "true" ]; then
-            git push --force-with-lease origin "$BRANCH"
-            gh pr edit "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
-          else
-            git push --force-with-lease origin "$BRANCH"
-            gh pr create --head "$BRANCH" --base main --title "$title" --body-file "$RUNNER_TEMP/body.md"
-          fi
+          PR: ${{ steps.bump.outputs.pr }}
+          LEASE: ${{ steps.bump.outputs.lease }}
+        run: BODY_FILE="$RUNNER_TEMP/body.md" bash "$RUNNER_TEMP/pin-compiler.sh" publish
       - name: Dispatch validation for the bot-created pin branch
         if: steps.bump.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.bump.outputs.branch }}
         run: gh workflow run ci.yml --ref "$BRANCH"
+
+  # A red scheduled run is easy to miss, so a failure also leaves one issue that says so. A run
+  # that already explained itself on the pull request (a merge conflict) opens none.
+  report:
+    needs: pin
+    if: always() && needs.pin.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Open, update or close the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULT: ${{ needs.pin.result }}
+          REPORTED: ${{ needs.pin.outputs.reported }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            bash .github/scripts/pin-compiler.sh report-success
+          elif [ "$REPORTED" != true ]; then
+            bash .github/scripts/pin-compiler.sh report-failure
+          fi

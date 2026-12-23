@@ -114,6 +114,11 @@ the pin moves at each milestone.
 - The scheduled `pin-compiler` workflow proposes a pin on the branch `pin/compiler`. That pull
   request moves the pointer only. The work that the pin owes ("The copy follows the pinned
   compiler") is still done by hand, in the same pull request or in one that supersedes it.
+- That workflow only adds to an open pin pull request: it merges `main` into the branch and
+  rebuilds the regression catalog from `main`'s copy, so do not hand-resolve those files. A
+  conflict in any other file is written as a comment on the pull request and waits for a person.
+  Any other failed run keeps one issue, "pin-compiler: the compiler pin is not moving", until
+  a run succeeds.
 - A status report names the pin and how far the compiler's `main` is ahead of it.
 
 ## Before pushing
