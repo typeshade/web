@@ -1,8 +1,8 @@
 ---
 id: migrating-a-glsl-shader
-source: e91c19e13fea19aa8202bb1028b6a2ce243619f8dc7e57f6b27cff9c81294e7f
-sourceLine: 3174
-rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=, 10.3 n58hWzeF8OKlkCMH5HP__tB45yGOYkd-oBs2EaG1OyY=
+source: 85d72a1f014d4fd32dcf92098391f1f257361e00afe43581722924abbc28648c
+sourceLine: 3231
+rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=
 ---
 
 이 페이지는 기존 GLSL ES 3.00 셰이더를 옮기는 경우를 위한 구문 대응표입니다. GLSL 구문을 `"use typeshade"` 파일에서 표현하는 방법과 타깃별 생성 결과를 설명합니다. 가이드의 다른 페이지는 새 셰이더를 작성하는 순서로 구성되어 있습니다.
@@ -14,7 +14,7 @@ rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=, 10.3 n58hWzeF8OKlkCMH5
 | GLSL 구문                               | `"use typeshade"` 표기                                                                | WGSL 결과                               | 설명                                                                                                                                                   |
 | --------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `uniform Block { … } name;`             | [`declare const name: uniform<Block>`](/guide/authoring/layouts-and-resources/)       | `@group`/`@binding` `var<uniform>`      | std140 레이아웃은 `reflect()`에서 얻으므로 오프셋을 손으로 셀 일이 없습니다                                                                            |
-| 따로 선언한 `uniform float u_x;`        | 유니폼 구조체의 필드                                                                  | `var<uniform>` 구조체의 필드            | `declare const u_x: uniform<f32>`는 GLSL 백엔드에서 아직 지원하지 않습니다(규칙 10.3). 구조체를 사용합니다                                             |
+| 따로 선언한 `uniform float u_x;`        | 유니폼 구조체의 필드                                                                  | `var<uniform>` 구조체의 필드            | `declare const u_x: uniform<f32>`도 컴파일되며, 멤버가 하나인 std140 블록이 됩니다                                             |
 | 호스트의 prelude가 선언한 심볼이나 블록 | 없음. IR 빌더의 `externVar`, `hostUniform`, `hostBlock`                               | 같은 참조를 타깃별 표기로               | [`docs/ir-builder.md`](docs/ir-builder.md)에 있습니다                                                                                                  |
 | 함수 매개변수의 `in` / `out` / `inout`  | 없음 / [함수가 쓰는 객체](#an-object-a-function-writes-and-a-value-it-gives-back)     | 포인터 매개변수                         | 객체는 호출한 쪽의 것이고, 값은 돌려줍니다                                                                                                             |
 | 이 모듈이 결정하는 `#ifdef FEATURE`     | [변형마다 파일 하나](/guide/authoring/conditional-programs/)                          | 전처리기 없음                           | 바인딩을 선언하지 않는 변형에는 그 바인딩이 아예 없습니다                                                                                              |
@@ -80,4 +80,4 @@ export function fsCoord(pos: builtin<"position">): FragOut {
 
 중립 이름은 구문 표기이며 GLSL 생성기의 지원 범위를 제한하지 않습니다. 일부 규칙은 WebGL2 출력의 동작을 명확히 정합니다. `round`는 `roundEven`으로 생성하며, float `%`는 GLSL ES 3.00에서 컴파일할 수 있는 trunc-mod로 생성합니다.
 
-스칼라 유니폼, 드로에서 사용하는 `"read_write"` 스토리지 바인딩, `{ interpolate: "linear" }` 처럼 GLSL 백엔드에서 아직 지원하지 않는 형태를 써도 파일은 컴파일할 수 있습니다. `compile()`은 WGSL을 유지하고 `glsl`은 undefined로 두며, 이유를 `TS8015` 경고로 보고합니다. 반대로 `gl_PointSize`처럼 언어에 아직 표기가 없는 GLSL 구문은 `"use typeshade"` 파일에서 아직 지원하지 않습니다. 이런 구문을 생성해야 하는 엔진은 IR 빌더의 raw 문(statement)을 사용합니다. 사용법과 raw 문이 모듈의 나머지 처리에 미치는 제약은 [`docs/ir-builder.md`](docs/ir-builder.md)에 설명되어 있습니다.
+드로에서 사용하는 `"read_write"` 스토리지 바인딩, `{ interpolate: "linear" }`처럼 GLSL 백엔드에서 아직 지원하지 않는 형태를 써도 파일은 컴파일할 수 있습니다. `compile()`은 WGSL을 유지하고 `glsl`은 undefined로 두며, 이유를 `TS8015` 경고로 보고합니다. 반대로 `gl_PointSize`처럼 언어에 아직 표기가 없는 GLSL 구문은 `"use typeshade"` 파일에서 아직 지원하지 않습니다. 이런 구문을 생성해야 하는 엔진은 IR 빌더의 raw 문(statement)을 사용합니다. 사용법과 raw 문이 모듈의 나머지 처리에 미치는 제약은 [`docs/ir-builder.md`](docs/ir-builder.md)에 설명되어 있습니다.

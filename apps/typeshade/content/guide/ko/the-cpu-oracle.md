@@ -1,7 +1,7 @@
 ---
 id: the-cpu-oracle
-source: 317b6f0aa26621af877bd30f2e0f8418d4699c98c25b6766abea42ea9b4b7669
-sourceLine: 1538
+source: 8174f78207bc24b178ecbeb0bfa4adb7b4e28c921c7f0b74744ed84ab3166756
+sourceLine: 1536
 rules: 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 7.2 U_DQCOkMqfC4hVMeydNae8lOsMhNvfL4MCeStWSVOUs=, 3.9 j21A2OnK345SQdkYEnuvbQR_q5ije-5fCdfLHGDCdAA=, 8.25 6WYVyDJAEvRH8XnBpn4QHVDp6rRw4tqZuP-W5SzVquM=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 9Xt1hG5bkOdi9Cr_y7YxbV1K5mwwFBEmFkXf2DXk-gA=, 11.7 SWlbR_ZIhIOrS2W_lKCTDb6SaVRLrnHtC34J1nXCAZ0=, 11.8 FlYx0kpg3c2kPMVKTZbokx6iqpLYIzp3H5YDplgjOr0=, 8.24 5MN90DYuzFt49AkF2T49c0ebn5yvL4Y3Z_99B0wCgtk=, 11.23 8q84m4oC2SE72KzUv6yBnCVi6AQgXP6_Jbg7qS34Zsg=, 8.23 -X--EK4hybw9piZv1jDn2kHvW_9M-shWWkXr5ke6nvU=, 6.7 7fQUyYSJmunEfXykf6lu8pZWsJk0bO1ouuIjljBgVZE=
 ---
 
@@ -441,7 +441,7 @@ const { wgsl, diagnostics } = compile(read('src/clouds.shade.ts')!, {
 생성됩니다.
 
 가져온 파일에 있는 실수는 그 파일의 줄과 열에서 보고됩니다. 컴파일러가 따라갈 수 없는 가져오기는
-그 가져오기 자리에서 `TS8072`가 됩니다. 파일을 가리키지 않는 경로, 지시문으로 시작하지 않고 그 이름의 상수도 없는 파일,
+그 가져오기 자리에서 `TS8072`가 됩니다. 파일을 가리키지 않는 경로, 지시문으로 시작하지 않는 파일(셰이더가 담을 수 있는 값을 가진 상수를 가져오는 경우는 제외),
 어느 `node_modules`에도 없는 패키지, 패키지의 `exports`에 없는 하위 경로, 그 파일이 내보내지 않는
 이름, 기본 가져오기가 여기에 해당합니다. 가져오기의 모든 형태와 모듈이 생성하는 이름,
 거부하는 경우는 `docs/use-typeshade-surface.md` §68에 모두 있습니다.

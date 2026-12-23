@@ -838,7 +838,7 @@ export const en = {
         CONSOLE_NOT_RECORDED:
           "A warning under `compile(src, { console: 'gpu' })`: a `console` call that the WGSL does not record. The message gives the reason: a vertex entry reaches the call, an argument has no fixed size or is not a value, or the stage has no room for another storage buffer. The call still reaches the sink on the CPU (Rule 11.9).",
         IMPORT:
-          "An import that the compiler does not follow (Rule 3.9): a path that names no file or one that this compile cannot read, a file that is not a shader module and has no constant of that name to import, a package that no `node_modules` holds, a subpath that a package's `exports` does not name, a name that the module does not export, or a form that a shader module has no use for (a default import or export, an import that names nothing, `import(...)`, `require`).",
+          "An import that the compiler does not follow (Rule 3.9): a path that names no file or one that this compile cannot read, a file that is not a shader module (unless the import names a constant whose value a shader can hold), a re-export from such a file, a package that no `node_modules` holds, a subpath that a package's `exports` does not name, a name that the module does not export, or a form that a shader module has no use for (a default import or export, an import that names nothing, `import(...)`, `require`).",
         REFERENCE:
           "A reference form that is not supported yet (Rule 8.8, change 0142): `@inout` or `@out`, which are removed because an object parameter is the caller's object with no mark, and a call that may give back an object that has a name. The message names the edit.",
         REFERENCE_ALIAS:
@@ -1599,7 +1599,7 @@ export const en = {
         ],
         [
           'Writing a shader',
-          'Start a shader file with `"use typeshade"`. This tells the compiler to apply TypeShade\'s shader types and compilation rules. Define your functions and resources in this file, and import other shader modules as needed.',
+          'Start a shader file with `"use typeshade"`. This tells the compiler to apply TypeShade\'s shader types and compilation rules. Define your functions and resources in this file, and import other shader modules as needed. A shader file also imports the value of a constant from a plain TypeScript file, one without the directive.',
           'use-typeshade-is-the-language-boundary',
         ],
         [
@@ -2400,7 +2400,7 @@ export const en = {
       convertItems: [
         `From GLSL: [Migrating a GLSL shader](internalsGlslShader) covers what a whole shader carries, such as uniform blocks, \`#ifdef\`, \`#include\` and \`#extension\`. [${glsl} in TypeShade](languageFromGlsl) has the types, uniforms, builtin variables and functions.`,
         'From WGSL: [WGSL in TypeShade](languageFromWgsl) gives each WGSL construct its TypeShade spelling.',
-        'Only in WGSL: a file that uses such a construct still compiles. A scalar uniform, a `"read_write"` storage binding in a draw and `{ interpolate: "linear" }` are examples. `compile()` then keeps the WGSL, leaves `glsl` undefined and says why in a `TS8015` warning.',
+        'Only in WGSL: a file that uses such a construct still compiles. A `"read_write"` storage binding in a draw and `{ interpolate: "linear" }` are examples. `compile()` then keeps the WGSL, leaves `glsl` undefined and says why in a `TS8015` warning.',
       ],
       furtherH: 'Further reading',
       furtherItems: [
@@ -3669,7 +3669,7 @@ export const en = {
           booleanType: { name: '`boolean`', p: 'A `boolean` written as a type is a `bool`.' },
           integerLiteral: {
             name: 'Integer literal',
-            p: 'A number written as an integer takes the type that the places reading it ask for. An unannotated `let` initialized by one, as `let n = -1` is, takes its type from every place it reaches: an operand beside a typed peer, an argument of a declared function, constructor or method, an index, a `return` in a function with a declared result, or an assignment from a typed value. Module variables, static fields that code writes and class fields initialized by integer-written numbers are read the same way. A `select` or a `?:` whose two arms are such values is read the same way. Where no use decides, the value is an `f32`. Uses that ask for `i32` and for `u32`, or an integer use beside a float use, produce `TS8003`; an annotation settles the type. A `/` whose operands are integers only by inference is refused too (`TS8003`), so that the meaning of a division does not depend on another line. Float-written initializers stay `f32`, a `const` of written numbers takes the type of each place that reads it, and a counter that a `for` header declares with no annotation keeps the type of Rule 7.5, which reads it as `f32(i)` where a float is wanted.',
+            p: 'A number written as an integer takes the type that the places reading it ask for. An unannotated `let` initialized by one, as `let n = -1` is, takes its type from every place it reaches: an operand beside a typed peer, an argument of a declared function, constructor or method, an index, a `return` in a function with a declared result, or an assignment from a typed value. Module variables, static fields that code writes and class fields initialized by integer-written numbers are read the same way. A `select` or a `?:` whose two arms are such values is read the same way. Where no use decides, the value is an `f32`. Uses that ask for `i32` and for `u32`, or an integer use beside a float use, produce `TS8003`; an annotation settles the type. A `/` whose operands are integers only by inference is refused too (`TS8003`), so that the meaning of a division does not depend on another line. Float-written initializers stay `f32`, a `const` of written numbers takes the type of each place that reads it, and a counter that a `for` header declares with no annotation or cast keeps the type of Rule 7.5, which reads it as `f32(i)` where a float is wanted. `i / 2` there is refused; write `f32(i) / 2`.',
           },
           increment: {
             name: 'Increment and decrement',

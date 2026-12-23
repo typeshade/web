@@ -663,3 +663,10 @@ id first, then the pull request that did the work.
 - 0207: a `for` counter with no written type is read as a float where one is wanted: the Korean
   guide's loop and value sections and the integer literal row of the TypeScript mapping (en and
   ko), handled in #96.
+- 0202: a written integer type no longer chooses between the two readings of a value: the integer
+  literal row of the TypeScript mapping and the rule fingerprints were read, handled in #96.
+- 0205: `typeshade init` writes a section for coding agents: the Korean guide's `init` text,
+  handled in #96.
+- 0208: a shader file imports the constants of a plain TypeScript file: the `TS8072` line, the
+  language page's sentence on a shader file and the guide's `TS8072` sentence (en and ko),
+  handled in #96.
