@@ -653,7 +653,8 @@ cards takes the column. A third measure needs a reason.
   `typecheck` scripts that run `typeshade sync --allow-empty` and `typeshade check --allow-empty`,
   `vite.config.ts` with the `typeshade()` plugin, a `tsconfig.json` for the host code that
   reads each shader through the view `typeshade sync` writes, and `tsconfig.shade.json` for the
-  shaders. Until the compiler is released on npm, `package.json` depends by URL on the compiler
+  shaders. The project installs TypeScript 7.1.2, the compiler's, and `@webgpu/types` for an editor
+  on an older TypeScript; the host code's `skipLibCheck` lets the two declare WebGPU together. Until the compiler is released on npm, `package.json` depends by URL on the compiler
   package the site hosts at `/packages/typeshade-<version>-<pin commit>.tgz`, which the build
   packs from `vendor/shader-dsl` (`scripts/compiler-package.mjs`), so a project depends on the
   exact compiler the site documents. A program the project cannot carry yet is refused with the

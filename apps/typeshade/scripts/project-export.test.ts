@@ -43,6 +43,8 @@ describe('the configuration', () => {
     const host = JSON.parse(text(files, 'tsconfig.json'));
     expect(host.compilerOptions.moduleSuffixes).toEqual(['.typeshade', '']);
     expect(host.exclude).toContain('**/*.shade.ts');
+    expect(host.compilerOptions.types).toContain('@webgpu/types');
+    expect(host.compilerOptions.skipLibCheck).toBe(true);
     const shade = JSON.parse(text(files, 'tsconfig.shade.json'));
     expect(shade.compilerOptions.types).toEqual(['typeshade/shade']);
     expect(shade.include).toEqual(['**/*.shade.ts']);

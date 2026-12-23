@@ -64,7 +64,7 @@ async function readOnly(route) {
 }
 
 async function playground() {
-  const route = '/playground/#example=julia';
+  const route = '/playground/#example=julia-twin';
   const page = await open(route);
   try {
     let blocked = 0;
