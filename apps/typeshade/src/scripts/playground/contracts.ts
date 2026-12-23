@@ -160,6 +160,7 @@ export interface PlaygroundCopy {
     readonly files: string;
     readonly newFile: string;
     readonly download: string;
+    readonly downloadRefused: string;
     readonly openInVsCode: string;
     readonly newFileName: string;
     readonly badName: string;
