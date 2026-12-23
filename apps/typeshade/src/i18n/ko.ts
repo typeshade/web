@@ -1389,8 +1389,12 @@ export const ko: Copy = {
     playground: '온라인에서 실행',
     quickStart: '시작하기',
     why: '왜 TypeShade인가요?',
-    attractors: {
-      title: 'GPU에서 움직이는 파티클',
+    pictures: {
+      mugunghwa: '차례로 피어나는 무궁화 가지',
+      ilwol: '일월오봉도: 붉은 해, 흰 달, 다섯 봉우리, 폭포, 소나무, 물결',
+      again: '다시 보기',
+      closer: '크게 보기',
+      whole: '전체 보기',
     },
     language: {
       h: 'TypeScript로 셰이더 작성하기',

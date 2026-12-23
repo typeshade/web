@@ -1,0 +1,227 @@
+---
+import ilwolStill from '../../pictures/ilwol/still.webp';
+import mugunghwaStill from '../../pictures/mugunghwa/still.webp';
+import { copyFor, type Locale } from '../../i18n/index.ts';
+import { PictureButton } from '../ui/PictureButton.tsx';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const f = copyFor(locale).front.pictures;
+const pictures = [
+  { id: 'mugunghwa', title: f.mugunghwa, still: mugunghwaStill },
+  { id: 'ilwol', title: f.ilwol, still: ilwolStill },
+];
+---
+
+<script is:inline>
+  // Before the first paint: a light page has the mugunghwa on its own ground, a dark one the
+  // Irworobongdo on lapis.
+  {
+    const root = document.documentElement;
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    const lay = () => {
+      const { theme } = root.dataset;
+      root.dataset.ground = (theme ? theme === 'dark' : dark.matches) ? 'lapis' : 'paper';
+    };
+    lay();
+    dark.addEventListener('change', lay);
+    new MutationObserver(lay).observe(root, { attributeFilter: ['data-theme'] });
+  }
+</script>
+
+<section class="sky" aria-labelledby="front-title">
+  <div class="sky-copy mx-auto max-w-[820px] px-5 sm:px-8">
+    <slot />
+  </div>
+  {
+    pictures.map(({ id, title, still }) => (
+      <div class:list={['picture', id]} data-picture={id}>
+        <canvas role="img" aria-label={title} />
+        <img
+          data-src={still.src}
+          width={still.width}
+          height={still.height}
+          alt={title}
+          decoding="async"
+          hidden
+        />
+        <div class="picture-bar" hidden>
+          <PictureButton label={f.again} />
+          <PictureButton label={f.closer} closer={f.closer} whole={f.whole} />
+        </div>
+      </div>
+    ))
+  }
+</section>
+
+<style>
+  /* No frame: the words and the picture stand on one ground, which runs under the header too. */
+  .sky {
+    --sky-ground: var(--color-ground);
+    position: relative;
+    margin-block-start: calc(-1 * var(--nav-height));
+    padding-block-start: var(--nav-height);
+    overflow: clip;
+    background: var(--sky-ground);
+  }
+  /* The lapis of the old screens, the same as in ilwol/show.shade.ts. */
+  :global([data-ground='lapis']) .sky {
+    --sky-ground: #1f1c80;
+    --color-text-2: #c9c9ea;
+  }
+  /* The picture runs up behind the words, and takes no press that is meant for them. */
+  .sky-copy {
+    position: relative;
+    z-index: 1;
+    padding-block-start: clamp(28px, 5vw, 64px);
+    pointer-events: none;
+  }
+  .sky-copy :global(:is(a, button, h1, p)) {
+    pointer-events: auto;
+  }
+  /* A sideways drag turns the picture, and the page still scrolls. */
+  .picture {
+    position: relative;
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    margin-block-start: -3vw;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: grab;
+  }
+  .picture:active {
+    cursor: grabbing;
+  }
+  .ilwol,
+  :global([data-ground='lapis']) .mugunghwa {
+    display: none;
+  }
+  :global([data-ground='lapis']) .ilwol {
+    display: block;
+    background: linear-gradient(to bottom, var(--sky-ground) 60%, var(--color-ground));
+  }
+  .picture canvas,
+  .picture img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+  .ilwol canvas,
+  .ilwol img {
+    mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 86%, transparent);
+  }
+  .picture-bar {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 20px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .picture-bar :global(button) {
+    pointer-events: auto;
+    background-color: color-mix(in srgb, var(--color-ground) 82%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  .picture [hidden] {
+    display: none;
+  }
+  @media (max-width: 47.999rem) {
+    /* Each picture has an arrangement of its own for a tall frame. */
+    .mugunghwa {
+      aspect-ratio: 7 / 10;
+      margin-block-start: 0;
+    }
+    .ilwol {
+      aspect-ratio: 0.95;
+      margin-block-start: 0;
+    }
+    /* The still is the wide arrangement, so it needs no tall frame. */
+    .picture[data-still] {
+      aspect-ratio: 16 / 9;
+      margin-block-start: 24px;
+    }
+  }
+  /* The stage runs under the header, so the header has to stay on top to take clicks. */
+  :global(body:has(.sky) .site-header) {
+    position: relative;
+    z-index: 2;
+    transition:
+      background-color var(--motion),
+      border-color var(--motion);
+  }
+  :global(body:has(.sky) .site-header:not([data-scrolled])) {
+    background: transparent;
+    border-color: transparent;
+  }
+</style>
+
+<script>
+  const header = document.querySelector('.site-header');
+  const mark = () => header?.toggleAttribute('data-scrolled', scrollY > 8);
+  addEventListener('scroll', mark, { passive: true });
+  mark();
+
+  // Each picture is a chunk of its own, fetched only for the theme that shows it.
+  const starts = {
+    mugunghwa: async () => (await import('../../pictures/mugunghwa/run.ts')).runMugunghwa,
+    ilwol: async () => (await import('../../pictures/ilwol/run.ts')).runIlwol,
+  };
+  const root = document.documentElement;
+  const started = new Map<string, Promise<(() => void) | false>>();
+
+  const start = async (id: keyof typeof starts) => {
+    const stage = document.querySelector<HTMLElement>(`[data-picture='${id}']`)!;
+    const bar = stage.querySelector<HTMLElement>('.picture-bar')!;
+    const canvas = stage.querySelector('canvas')!;
+    try {
+      const run = await starts[id]();
+      const again = await run(canvas, stage, stage.querySelector('[data-zoom]')!);
+      if (again) {
+        stage.querySelector<HTMLElement>('[data-again]')!.onclick = again;
+        bar.hidden = false;
+        return again;
+      }
+    } catch (error) {
+      console.error(error);
+    }
+    // Without WebGPU a still picture stands in its place.
+    const still = stage.querySelector('img')!;
+    still.src = still.dataset.src!;
+    still.hidden = false;
+    canvas.hidden = true;
+    stage.dataset.still = '';
+    return false;
+  };
+
+  let shown = '';
+  const show = async () => {
+    const id = root.dataset.ground === 'lapis' ? 'ilwol' : 'mugunghwa';
+    if (id === shown) return;
+    shown = id;
+    const before = started.get(id);
+    if (!before) started.set(id, start(id));
+    else {
+      // It plays from the beginning when the theme comes back to it.
+      const again = await before;
+      if (again) again();
+    }
+  };
+
+  // Nothing here competes with the page: it waits for `load`, then for an idle moment.
+  const begin = () => {
+    void show();
+    new MutationObserver(show).observe(root, { attributeFilter: ['data-ground'] });
+  };
+  const later = () => {
+    if ('requestIdleCallback' in window) requestIdleCallback(begin, { timeout: 2000 });
+    else setTimeout(begin, 200);
+  };
+  if (document.readyState === 'complete') later();
+  else addEventListener('load', later, { once: true });
+</script>

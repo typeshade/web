@@ -5,6 +5,8 @@
 
 class Look {
   light: f32;
+  // 1 for the trails of the stems and leaves.
+  green: f32;
 }
 
 declare const look: uniform<Look>;
@@ -46,7 +48,7 @@ export function vs(vi: builtin<"vertex_index">): vec4 {
 @fragment
 export function fs(at: builtin<"position">): vec4 {
   // On a light page a wide glow reads as a smudge, so there is less of it.
-  const halo = glow(at.xy) * mix(0.74, 0.28, look.light);
+  const halo = glow(at.xy) * mix(0.74, 0.28, look.light) * mix(1.0, mix(0.5, 0.35, look.light), look.green);
   const sum = textureLoad(trail, vec2i(at.xy), 0).rgb + halo;
   const bright = max(sum.x, max(sum.y, sum.z));
   // Paint settles in the hollows of the paper, most where it is thin.
@@ -54,6 +56,11 @@ export function fs(at: builtin<"position">): vec4 {
   const thin = exp(-bright * 1.6);
   const cover = (1.0 - thin) * (1.0 + tooth * thin * look.light * 0.5);
   const hue = sum / max(bright, 0.0001);
-  const ink = mix(hue, hue * hue * 0.7, look.light);
+  // As ink every hue is deeper, but yellow would turn to olive, so it stays gold.
+  const gold = smoothstep(0.12, 0.4, min(hue.x, hue.y) - hue.z);
+  const petal = mix(hue * hue * 0.7, hue * vec3(0.97, 0.86, 0.5), gold);
+  // Where many of them meet, the paint is darker.
+  const leaf = hue * mix(0.76, 0.34, 1.0 - exp(-bright * 0.8));
+  const ink = mix(hue * mix(1.0, 0.72, look.green), mix(petal, leaf, look.green), look.light);
   return vec4(ink * cover, cover);
 }

@@ -681,21 +681,17 @@ The front page answers "what is it" in about 350 words, the length of comparable
 front pages (htmx, esbuild, wgpu, TypeGPU are 250 to 350). Everything that explains how or
 why lives on its own page.
 
-- `/`: a full-bleed stage under a transparent header. `Attractors` draws a particle storm on a
-  transparent canvas on the page's own ground, with `HomeIntro`'s headline and actions over it
-  and no frame between them; on a light page the particles are ink, on a dark one light. Six
-  attractors pull and spin the storm in pairs that lie opposite each other through the middle, so
-  a red and a blue stream wind into each other and the eye completes a taegeuk (closure, in Gestalt
-  terms). Nothing draws or forces that shape. The maintainer chose the arrangement. What lies behind
-  is paler and a few particles drift far out, so the storm has a body and no edge. The colours pass
-  through violet and rose without a border. Speed warms a particle to gold. On a dark page the
-  same particles draw a mugunghwa instead: they run from a crimson heart along the veins of five
-  petals over thin sheets of watercolour, and at a change of theme the particles of one picture fly into the
-  other. On a phone the picture lies behind the words, faint under them. Trails, perspective
-  and a quarter-size bloom show path and depth. The pointer pulls too. The simulation chunk
-  loads after the page's `load` event and fades in. A drag turns the flower
-  freely and the storm within limits, and the storm springs back to the front. The
-  words on the stage explain nothing about it. Without WebGPU the ground stays plain. The
+- `/`: a full-bleed stage under a transparent header, with `HomeIntro`'s headline and actions
+  centred over a picture and no frame between them. The maintainer made the two pictures, and
+  `Pictures` shows one for each theme: on a light page a branch of mugunghwa opens its flowers on
+  the page's own white; on a dark page an Irworobongdo is painted on lapis, and the stage and the
+  header take that lapis too. `<html data-ground>` names the ground (`paper` or `lapis`), and a
+  script sets it before the first paint. Each picture has a box of its own: 16:9 on a wide screen, a taller
+  one on a phone. Nothing enlarges by itself: a button, two fingers or ctrl and the wheel do. While
+  the whole picture shows, a sideways drag turns it and the page scrolls up and down as usual. A
+  second button plays it again, and so does a change back to its theme. Each picture is a chunk
+  that loads after the page's `load` event, and only for the theme that shows it. Without WebGPU a
+  still stands in its place, and with reduced motion the finished picture. The
   maintainer reopened the home's design on 2026-12-23. `HomeSection` gives each later topic the
   same columns and separators: source beside generated code, three
   language concepts, the two backend stills, six example tiles and the install command. The

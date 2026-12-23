@@ -5,17 +5,17 @@ interface Props {
 const { title } = Astro.props;
 ---
 
-<div class="front-hero">
+<div class="front-hero text-center">
   <h1
     id="front-title"
     class="m-0 text-balance text-[clamp(2.5rem,4.8vw,4.25rem)] font-semibold leading-[1.08] tracking-[-0.03em]"
   >
     {title}
   </h1>
-  <div class="mbs-5 max-inline-[44ch] text-[17px] leading-[1.7] text-text-2">
+  <div class="mx-auto mbs-5 max-inline-[52ch] text-[17px] leading-[1.7] text-text-2">
     <slot />
   </div>
-  <div class="mbs-7 flex flex-wrap gap-3">
+  <div class="mbs-7 flex flex-wrap justify-center gap-3">
     <slot name="actions" />
   </div>
   <div class="mbs-5 text-ui">

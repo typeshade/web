@@ -222,6 +222,11 @@ export default defineConfig({
           find: /^typeshade\/runtime$/,
           replacement: path.join(root, 'vendor/shader-dsl/src/runtime.ts'),
         },
+        // `astro dev` adds this import to each shader module; a build does not.
+        {
+          find: /^typeshade\/fuse$/,
+          replacement: path.join(root, 'vendor/shader-dsl/src/fuse.ts'),
+        },
       ],
     },
     worker: { rollupOptions: { output: { inlineDynamicImports: true } } },
