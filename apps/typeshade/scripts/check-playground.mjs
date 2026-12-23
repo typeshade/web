@@ -1927,6 +1927,27 @@ async function checkDeclarations(page, problems) {
     problems.push(`the declaration tab's close button is ${strip.over}px past the row of tabs`);
   if (strip.moved !== 0) problems.push(`opening the tab moved the page by ${strip.moved}px`);
 
+  // On a phone the buttons beside the tabs keep their icons whole.
+  const wide = page.viewportSize();
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: wide.height });
+    await page.waitForTimeout(200);
+    const icons = await page.evaluate(() =>
+      [...document.querySelectorAll('.file-bar button')]
+        .filter((button) => button.querySelector('svg') && button.getClientRects().length > 0)
+        .map((button) => {
+          const icon = button.querySelector('svg:not([hidden])');
+          return { button: button.ariaLabel, width: icon.getBoundingClientRect().width };
+        }),
+    );
+    if (icons.length < 3) problems.push(`at ${width}px the bar shows ${icons.length} icon buttons`);
+    for (const icon of icons)
+      if (icon.width < 16)
+        problems.push(`at ${width}px the icon of ${icon.button} is ${icon.width}px wide, not 16`);
+  }
+  await page.setViewportSize(wide);
+  await page.waitForTimeout(200);
+
   // The close button takes the tab away and leaves the file that was up.
   await page.click(DECLARATION_TAB);
   await page.click(`${DECLARATION_TAB} + .file-close`);
