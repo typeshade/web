@@ -121,29 +121,31 @@ function lean(p: vec3): vec3 {
 }
 
 // How far a petal has opened at the distance r from the heart, 0 to 1. The petals follow each
-// other, and the tips unfurl last.
+// other. The tips turn out first, so the furled column becomes a trumpet and then a flat flower.
 function opened(k: f32, r: f32): f32 {
-  return smoothstep(0.0, 1.0, world.bloom * 1.6 + 0.15 - k * 0.09 - r * 0.39);
+  return smoothstep(0.0, 1.0, world.bloom * 1.6 - 0.02 - k * 0.07 - (1.0 - min(r, 1.0)) * 0.3);
 }
 
 function vein(id: u32, age: f32): vec3 {
   const r = max(reach(id, age), 0.0);
   const stray = vec3(hash(id * 7 + 3), hash(id * 7 + 4), hash(id * 7 + 5)) - 0.5;
   if (stamen(id)) {
-    return lean(vec3(stray.xy * (0.12 + 0.22 * r), r * 1.05 * (0.35 + 0.65 * smoothstep(0.35, 0.95, world.bloom))));
+    return lean(vec3(stray.xy * (0.12 + 0.22 * r), r * 1.05 * smoothstep(0.35, 1.0, world.bloom)));
   }
   const u = across(id);
   const k = f32(id % 5);
   const sway = sin(world.time * 0.5 + k * 1.9) * 0.05;
   const open = 0.26 + 0.42 * smoothstep(0.0, 0.6, r);
   const bud = 1.0 - opened(k, r);
-  const angle = 1.5708 + k * 1.256637 + u * open + r * r * 0.22 + sway * r - bud * (r * 1.9 + 0.3);
+  const angle = 1.5708 + k * 1.256637 + u * open + r * r * 0.22 + sway * r - bud * (r * 2.6 + 0.3);
   const ruffle = sin(u * 8.0 + k * 2.3 + world.time * 0.7) * 0.035;
   const far = PETAL * r * (1.0 - abs(u) ** 3.0 * 0.4 + ruffle * r);
-  const cup = mix(0.95 * r * r + u * r * 0.28 + ruffle * 3.0 * r * r - 0.45, r * 1.7 - 0.45, bud);
-  const near = 1.0 - bud * (0.52 + 0.24 * r);
+  const cup = mix(0.95 * r * r + u * r * 0.28 + ruffle * 3.0 * r * r - 0.45, r * 2.1 - 0.45, bud);
+  // The bud is a narrow column that closes at its tip.
+  const column = PETAL * 0.17 * sin(3.1416 * min(0.14 + r * 0.8, 1.0));
+  const wide = mix(far, column, bud);
   const loose = hash(id * 7 + 4) > 0.82 ? 0.9 : 0.12;
-  return lean(vec3(cos(angle) * far * near, sin(angle) * far * near, cup)) + stray * (loose * (0.3 + r) * (1.0 - bud * 0.55));
+  return lean(vec3(cos(angle) * wide, sin(angle) * wide, cup)) + stray * (loose * (0.3 + r) * (1.0 - bud * 0.8));
 }
 
 // The heart is crimson and runs out along the veins into rose, lilac and a pale rim.
@@ -253,11 +255,13 @@ export function particleVs(
   const inside = 1.0 - smoothstep(0.7, 1.3, length(from.xy)) * 0.8;
   const moving = 0.4 + 0.6 * smoothstep(0.1, 0.8, length(vel));
   const rim = 0.5 + 0.9 * smoothstep(0.6, 1.0, r) + 0.45 * smoothstep(0.4, 1.0, abs(across(ii)));
+  // The furled petals hide the stamens until the flower has opened half way.
+  const show = smoothstep(0.5, 0.8, world.bloom);
   // The bud holds as many particles in less room, so each gives less light.
-  const spread = 0.16 + 0.84 * opened(f32(ii % 5), r) ** 1.5;
+  const spread = 0.12 + 0.88 * opened(f32(ii % 5), r) ** 1.5;
   const petal =
     spread *
-    smoothstep(0.0, 0.08, r) * (1.0 - smoothstep(0.95, 1.05, r)) * (stamen(ii) ? 1.0 : rim);
+    smoothstep(0.0, 0.08, r) * (1.0 - smoothstep(0.95, 1.05, r)) * (stamen(ii) ? show : rim);
   const here = project(body.xyz);
   const before = project(body.xyz - vel * world.dt);
   // A nearer particle is larger and brighter, which shows the depth.
