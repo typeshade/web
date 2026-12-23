@@ -133,8 +133,8 @@ export const links = {
   mirror: { label: 'GitHub', href: mirror },
   docs: { label: 'README', href: at('README.md') },
   npm: { label: 'typeshade', href: 'https://www.npmjs.com/package/typeshade' },
-  // The editor extension and the agent server live in one repository of their own, and each
-  // is published where an editor or an agent client looks for it.
+  // The editor extension lives in a repository of its own and the agent server in the
+  // compiler's, and each is published where an editor or an agent client looks for it.
   extensionMarketplace: {
     label: 'Visual Studio Marketplace',
     href: 'https://marketplace.visualstudio.com/items?itemName=typeshade.vscode-typeshade',
@@ -147,10 +147,11 @@ export const links = {
     label: 'typeshade/vscode-typeshade',
     href: 'https://github.com/typeshade/vscode-typeshade',
   },
+  compilerRepository: { label: 'typeshade/typeshade', href: mirror },
   mcpPackage: { label: '@typeshade/mcp', href: 'https://www.npmjs.com/package/@typeshade/mcp' },
   mcpReadme: {
     label: 'the @typeshade/mcp README',
-    href: 'https://github.com/typeshade/vscode-typeshade/blob/main/packages/mcp-server/README.md',
+    href: 'https://github.com/typeshade/typeshade/blob/main/packages/mcp/README.md',
   },
   llms: { label: 'llms.txt', href: '/llms.txt' },
   // Products built on TypeShade, each in a repository of its own and served at its own host.

@@ -2538,7 +2538,7 @@ export const en = {
     agentsP2:
       'The other clients run `npx -y @typeshade/mcp`, and [the package README](mcpReadme) has the settings for each.',
     sourceP:
-      'The extension and the server are developed in [typeshade/vscode-typeshade](extensionSource).',
+      'The extension is developed in [typeshade/vscode-typeshade](extensionSource), and the server in [typeshade/typeshade](compilerRepository).',
   },
 
   examples: {

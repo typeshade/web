@@ -2452,7 +2452,8 @@ export const ko: Copy = {
     agentsLabel: 'Claude Code 플러그인 설치',
     agentsP2:
       '다른 클라이언트는 `npx -y @typeshade/mcp`를 실행하며, 클라이언트별 설정은 [패키지 README](mcpReadme)에 있습니다.',
-    sourceP: '확장과 서버는 [typeshade/vscode-typeshade](extensionSource) 저장소에서 개발합니다.',
+    sourceP:
+      '확장은 [typeshade/vscode-typeshade](extensionSource) 저장소에서, 서버는 [typeshade/typeshade](compilerRepository) 저장소에서 개발합니다.',
   },
 
   examples: {
