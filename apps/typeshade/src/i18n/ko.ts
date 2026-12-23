@@ -523,14 +523,14 @@ export const ko: Copy = {
         '셰이더를 쓰는 사람을 위한 참조입니다. 호스트 애플리케이션과 [`fn()`](apiFn) 빌더가 부르는 쪽은 [컴파일러 API 참조](api)에 있습니다.',
       reference: '참조',
       breadcrumbs: '현재 위치',
-      note: `시그니처와 이름 아래 문장, 컴파일러 메시지는 커밋 ${facts.pinnedCommit}의 컴파일러가 쓴 영어 원문입니다.`,
+      note: `시그니처와 설명, 예제, 컴파일러 메시지는 커밋 ${facts.pinnedCommit}의 컴파일러가 쓴 영어 원문입니다.`,
       readingH: '항목 읽는 법',
       numberP:
         '매개변수나 반환 위치에 쓰인 `number`는 스칼라가 들어갈 자리입니다. 앰비언트 파일은 GPU 스칼라를 브랜드가 붙은 number로 선언하고 그 브랜드는 선택이라서, 리터럴도 브랜드가 붙은 스칼라도 이 자리에 들어갑니다.',
       widthP:
         '타입으로 쓴 `number`는 쓰이는 곳을 보고 추론하며, `f32`, `i32`, `u32`는 너비를 고정합니다. 그 행과 컴파일러가 낸 결과는 [TypeScript에서](languageFromTypescript) 페이지에 있습니다.',
-      positionsP:
-        '`a0`, `a1`처럼 자리로만 붙은 매개변수 이름은 앰비언트 파일이 만들어 낸 것입니다. 호출은 인자를 순서대로 넘기고 이름은 쓰지 않습니다.',
+      formsSummary: (n: number) => `호출 형태별 설명 ${n}개`,
+      specNotice: '명세 인용문의 W3C 고지',
       helpersP:
         '시그니처에는 앰비언트 파일이 스스로 쓰려고 선언한 타입이 나올 수 있습니다. 아래가 그 선언입니다.',
       swizzlesP: (n: number) =>

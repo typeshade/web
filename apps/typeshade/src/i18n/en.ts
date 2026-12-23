@@ -450,14 +450,17 @@ export const en = {
         'This reference is for shader authors. Host applications and the [`fn()`](apiFn) builder use the [compiler API reference](api).',
       reference: 'Reference',
       breadcrumbs: 'Breadcrumbs',
-      note: `The signature, the sentence and any message are the compiler's own text at commit ${facts.pinnedCommit}.`,
+      note: `The signature, the descriptions, the examples and any message are the compiler's own text at commit ${facts.pinnedCommit}.`,
       readingH: 'Reading an entry',
       numberP:
         'A `number` in a parameter or a return position is the scalar slot. The ambient file declares a GPU scalar as a branded number whose brand is optional, so a literal and any branded scalar both fill it.',
       widthP:
         "A `number` you write as a type is inferred from its uses, and `f32`, `i32` and `u32` fix a width; [the TypeScript constructs page](languageFromTypescript) carries that row with the compiler's emit.",
-      positionsP:
-        'A parameter named by position (`a0`, `a1`) carries a name the ambient file generates. A call passes its arguments in order and names none of them.',
+      // Under a parameter or the return value that the overloads describe in more ways than a
+      // short list holds.
+      formsSummary: (n: number) => `${n} descriptions, one for each form of the call`,
+      // The licence of the specification's text a function page quotes under Description.
+      specNotice: 'W3C notice for the specification text',
       helpersP:
         'A signature may name a type the ambient file declares for its own use. These are those declarations.',
       swizzlesP: (n: number) =>
@@ -1233,11 +1236,11 @@ export const en = {
     galleryLink: 'Gallery',
     // Shown while the file declares no `@vertex` entry of its own, which is when the page
     // compiles it behind the fullscreen triangle src/lib/live-shader-contract.ts fixes.
+    // The link to the notices of the third-party material the Playground's scripts carry.
+    notices: 'Third-party notices',
     preludeNote:
       'This file declares no `@vertex` entry, so it is compiled behind a fullscreen triangle that hands the fragment stage a `uv` running 0 to 1. The tabs and the canvas show that program.',
     // The emit options the compiler takes, as controls over what the code tabs show.
-    // The link to the notices of the third-party material the Playground's scripts carry.
-    notices: 'Third-party notices',
     emit: {
       title: 'Emit options',
       optimization: 'WGSL optimization',
@@ -1295,13 +1298,13 @@ export const en = {
       mainNameSlash: 'The main file stays at the top of the workspace, so its name has no slash.',
       importsRenamed: 'Renamed {old} to {new}. The imports of it in {files} now use the new name.',
       deleteFile: 'Delete {file}',
-      confirmDelete: 'Delete {file}? A file that imports it stops compiling.',
-      play: 'Play',
-      pause: 'Pause',
       // Go to definition on a built-in name opens the declaration file: the tooltip of its tab,
       // what the editor says to a keystroke in it, and the button that closes the tab.
       declaration: 'Declarations of the built-in names. This file is read-only.',
       closeFile: 'Close {file}',
+      confirmDelete: 'Delete {file}? A file that imports it stops compiling.',
+      play: 'Play',
+      pause: 'Pause',
       restart: 'Restart',
       fullscreen: 'Full screen',
       exitFullscreen: 'Exit full screen',

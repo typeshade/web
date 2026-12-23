@@ -1,0 +1,43 @@
+---
+// The `@remarks` of a declaration, which quotes the WGSL specification, and the W3C notice its
+// licence asks every copy to carry (compiler change 0201). Both texts are the compiler's: the
+// remarks off the declaration and the notice from `WGSL_SPEC_NOTICE`, neither retyped.
+import { WGSL_SPEC_NOTICE } from '../../vendor/shader-dsl/src/language-service/wgsl-spec/descriptions.ts';
+import { markdownBlocks, type Span } from '../lib/declaration-docs.ts';
+
+interface Props {
+  remarks: readonly string[];
+  /** The label of the disclosure that holds the licence's full text. */
+  noticeLabel: string;
+}
+const { remarks, noticeLabel } = Astro.props;
+const [attribution, ...licence] = WGSL_SPEC_NOTICE.split('\n').filter((line) => line.trim() !== '');
+---
+
+{remarks.map((text) => (
+  <blockquote class="ref-remarks" lang="en">
+    {markdownBlocks(text).map((block) => {
+      const inline = (list: readonly Span[]) => list.map((s) =>
+        s.kind === 'code' ? <code>{s.value}</code> : s.kind === 'link' ? <a href={s.href}>{s.value}</a> : s.value,
+      );
+      if (block.kind === 'p') return <p>{inline(block.spans)}</p>;
+      const List = block.kind;
+      return <List>{block.items.map((item) => <li>{inline(item)}</li>)}</List>;
+    })}
+  </blockquote>
+))}
+<div class="ref-notice" lang="en" data-spec-notice data-pagefind-ignore>
+  <p>{attribution}</p>
+  <details>
+    <summary>{noticeLabel}</summary>
+    {licence.map((line) => <p>{line}</p>)}
+  </details>
+</div>
+
+<style>
+  .ref-remarks { margin-block: 16px 0; margin-inline: 0; padding-inline-start: 14px; border-inline-start: 2px solid var(--color-line-2) }
+  .ref-remarks p, .ref-remarks ul, .ref-remarks ol { margin-block: 8px 0; overflow-wrap: anywhere }
+  .ref-notice { margin-block-start: 12px; font-size: var(--text-ui); color: var(--color-text-3); overflow-wrap: anywhere }
+  .ref-notice p { margin-block: 6px 0 }
+  .ref-notice summary { margin-block-start: 6px; cursor: pointer }
+</style>
