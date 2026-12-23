@@ -916,12 +916,13 @@ export class BindingsModel {
       return why((this.storage[0]?.binding ?? this.storageTextures[0]!).name, 'a storage binding');
     const uniforms: Record<string, FillValue> = {};
     for (const block of this.uniforms) {
+      // A `size: vec2<f32>` is the canvas size the page fills itself (lib/bare-uniform.ts), so
+      // main.ts writes the live resolution there, as it does for a reserved field.
       if (block.bare) {
         const field = block.fields[0]!;
-        uniforms[block.binding.name] = hostValue(
-          field.shape,
-          this.values.get(this.fieldKey(block, field)) ?? [],
-        );
+        uniforms[block.binding.name] = isSizeUniform(field.name, field.type)
+          ? { live: 'resolution' }
+          : hostValue(field.shape, this.values.get(this.fieldKey(block, field)) ?? []);
         continue;
       }
       const value: Record<string, unknown> = {};
@@ -930,7 +931,9 @@ export class BindingsModel {
           ? field.name === 'mouse'
             ? { live: 'mouse', components: componentCount(field.shape) }
             : { live: field.name as 'time' | 'resolution' | 'frame' | 'timeDelta' }
-          : hostValue(field.shape, this.values.get(this.fieldKey(block, field)) ?? []);
+          : isSizeUniform(field.name, field.type)
+            ? { live: 'resolution' }
+            : hostValue(field.shape, this.values.get(this.fieldKey(block, field)) ?? []);
         setPath(value, field.path, leaf);
       }
       uniforms[block.binding.name] = value as FillValue;
