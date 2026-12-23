@@ -55,6 +55,8 @@ interface DownloadDeps {
     readonly hostReady: boolean;
     hostText(): string;
   };
+  /** Resolves when the compiler has failed to start, so that nothing waits for it. */
+  readonly compilerStopped: () => Promise<void>;
 }
 
 /** A project, or why a binding keeps the workspace from being one. */
@@ -142,10 +144,12 @@ function helperSpecifiers(text: string): string[] {
 
 export function createProjectDownload(deps: DownloadDeps) {
   const { root, library, copy, bindings, currentChoice, state, workspace, host } = deps;
+  const { compilerStopped } = deps;
   const w = copy.workspace;
   // The compiler package the site hosts, packed from the pin (scripts/compiler-package.mjs),
   // on the origin the page is served from.
   const compilerPath = root.dataset.compilerPackage ?? '';
+  const cliPath = root.dataset.cliPackage ?? '';
 
   /** A pass's bindings in a downloaded project, as the canvas draws the pass (passPayload in
    *  gpu-program.ts): a texture named like a pass reads its output, a sampler reads it linearly
@@ -197,7 +201,13 @@ export function createProjectDownload(deps: DownloadDeps) {
   const projectOf = async (): Promise<Project> => {
     const model = state.model;
     if (!model) return { why: '' };
-    await host.ensureHost();
+    // The starter host.ts is the compiler's to write, and a compiler that did not start
+    // answers nothing.
+    const stopped = await Promise.race([
+      host.ensureHost().then(() => false),
+      compilerStopped().then(() => true),
+    ]);
+    if (stopped) return { why: copy.compilerFailed };
     const example = state.openedExample;
     const name =
       (example || state.fileName.replace(/\.shade\.ts$/, '') || 'typeshade-program')
@@ -217,8 +227,11 @@ export function createProjectDownload(deps: DownloadDeps) {
       const path = specifier.replace(/^\.\//, '');
       if (files[path] === undefined && library[path] !== undefined) files[path] = library[path];
     }
-    const compiler = compilerPath ? new URL(compilerPath, window.location.href).href : '';
-    const base = { name, compiler, files, main, passes, texturesModule, host: hostText };
+    const absolute = (path: string): string =>
+      path ? new URL(path, window.location.href).href : '';
+    const compiler = absolute(compilerPath);
+    const cli = absolute(cliPath);
+    const base = { name, compiler, cli, files, main, passes, texturesModule, host: hostText };
     if (state.hostResult) {
       if (hostText === undefined) return { why: 'host.ts: not loaded' };
       const call = hostCallOf(hostText, example);

@@ -1,7 +1,8 @@
 // The Playground's language worker. It holds the one thing the page must not: the TypeShade
-// front end and the TypeScript compiler it is built on, about a megabyte gzipped, which is
-// what a language service costs and what a main thread cannot carry without stuttering on
-// every keystroke.
+// front end and the TypeScript 7.1 it reads source through, a wasm build of about 13.5 MB with
+// gzip, which a main thread cannot carry without stuttering on every keystroke. The page's first
+// message starts that build (./compiler-start.ts), and the page holds every other message until
+// it runs (./compiler-link.ts), so nothing below asks a compiler that is not there.
 //
 // It owns one `createTypeshadeLanguageService` and answers the page's questions against it.
 // An `update` stores the text and answers nothing; a query answers for the document at the
@@ -21,6 +22,7 @@ import {
   type TypeshadeLanguageService,
 } from '../../vendor/shader-dsl/src/language-service/index.ts';
 import type { Analysis, LanguageReply, LanguageRequest } from './playground-language.ts';
+import { isCompilerStart, startCompiler, type CompilerStart } from './compiler-start.ts';
 import { mergeCompileDiagnostics } from './playground-diagnostics.ts';
 import {
   hostBuild,
@@ -82,8 +84,12 @@ function analyse(languageService: TypeshadeLanguageService, uri: string): Analys
   };
 }
 
-self.addEventListener('message', (event: MessageEvent<LanguageRequest>) => {
+self.addEventListener('message', (event: MessageEvent<LanguageRequest | CompilerStart>) => {
   const request = event.data;
+  if (isCompilerStart(request)) {
+    void startCompiler(request.build);
+    return;
+  }
   try {
     if (request.kind === 'files') {
       files.clear();

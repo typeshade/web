@@ -149,6 +149,10 @@ export interface PlaygroundCopy {
   readonly resultTab: string;
   readonly starting: string;
   readonly serviceFailed: string;
+  /** The status line while the compiler downloads, with `{loaded}` and `{total}` megabytes. */
+  readonly downloading: string;
+  readonly compilerFailed: string;
+  readonly tryAgain: string;
   readonly sourceTypescript: string;
   readonly sourceTypeshade: string;
   /** The gallery, the file tabs and the transport, in src/i18n under `playground.workspace`. */

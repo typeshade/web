@@ -36,6 +36,8 @@ const atomicNames = [
   'atomicExchange',
   'atomicCompareExchangeWeak',
 ];
+/** The two calls that take an `atomic<vec2u>`: the low word in `x`, the high word in `y`. */
+const wideAtomicNames = ['atomicStoreMax', 'atomicStoreMin'];
 const textureNames = [
   'textureSample',
   'textureLoad',
@@ -143,6 +145,28 @@ export function operationModel(name: string): OperationModel | undefined {
         };
       }),
       related: atomicNames.filter((x) => x !== name).slice(0, 5),
+    };
+  }
+  if (wideAtomicNames.includes(name)) {
+    const vec = ([x, y]: readonly [number, number]): string => `vec2u(${x}, ${y})`;
+    // The high words decide twice, and equal high words leave it to the low words once.
+    const rows = [
+      { old: [9, 1], v: [2, 3] },
+      { old: [9, 1], v: [2, 1] },
+      { old: [2, 1], v: [9, 0] },
+    ] as const;
+    return {
+      setup: 'location: atomic<vec2u>',
+      cases: rows.map(({ old, v }) => {
+        const vWins = v[1] === old[1] ? v[0] > old[0] : v[1] > old[1];
+        return {
+          input: `${name}(location, ${vec(v)})`,
+          output: 'void',
+          before: vec(old),
+          after: vec(vWins === (name === 'atomicStoreMax') ? v : old),
+        };
+      }),
+      related: [...wideAtomicNames.filter((x) => x !== name), 'atomicMax', 'atomicMin'],
     };
   }
   if (textureNames.includes(name)) {

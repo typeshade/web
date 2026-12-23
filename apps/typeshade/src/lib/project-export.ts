@@ -15,17 +15,17 @@
 //   runtime (src/lib/project-runtime-main.ts), with every value the canvas draws them with
 //   written out where the reader can change it.
 //
-// The configuration is what `tshc init` writes for a Vite project (the compiler's
-// src/cli/init.ts), so `tshc init` in the project changes nothing (scripts/check-projects.mjs).
+// The configuration is what `typeshade init` writes for a Vite project (the compiler's
+// src/cli/init.ts), so `typeshade init` in the project changes nothing (scripts/check-projects.mjs).
 // This file imports nothing of the page and touches no DOM.
 import { data, json, type HostArgument, type HostCall, type ProjectFill } from './project-model.ts';
 import { computeMainTs, runtimeMainTs } from './project-runtime-main.ts';
 
 export type * from './project-model.ts';
 
-/** The scripts `tshc init` writes (the compiler's src/cli/init.ts, `SYNC` and `CHECK`). */
-const SYNC = 'tshc sync --allow-empty';
-const CHECK = 'tshc check --allow-empty';
+/** The scripts `typeshade init` writes (the compiler's src/cli/init.ts, `SYNC` and `CHECK`). */
+const SYNC = 'typeshade sync --allow-empty';
+const CHECK = 'typeshade check --allow-empty';
 
 /** The extension's id on the Marketplace and on Open VSX. */
 const EXTENSION = 'typeshade.vscode-typeshade';
@@ -63,7 +63,7 @@ export function projectFiles(fill: ProjectFill): Record<string, string | Uint8Ar
       : 'draws it every frame with the program runtime (`typeshade/runtime`), with the values the Playground gave its bindings';
   }
   const files: Record<string, string | Uint8Array> = {
-    'package.json': packageJson(fill.name, fill.compiler),
+    'package.json': packageJson(fill.name, fill.compiler, fill.cli),
     'vite.config.ts': VITE_CONFIG,
     'tsconfig.json': TSCONFIG,
     'tsconfig.shade.json': TSCONFIG_SHADE,
@@ -86,7 +86,7 @@ export function projectFiles(fill: ProjectFill): Record<string, string | Uint8Ar
   return files;
 }
 
-function packageJson(name: string, compiler: string): string {
+function packageJson(name: string, compiler: string, cli: string): string {
   return json({
     name,
     private: true,
@@ -99,7 +99,12 @@ function packageJson(name: string, compiler: string): string {
       preview: 'vite preview',
     },
     dependencies: { typeshade: compiler },
-    devDependencies: { '@webgpu/types': '^0.1.74', typescript: '^5.6.3', vite: '^7.3.7' },
+    devDependencies: {
+      '@typeshade/cli': cli,
+      '@webgpu/types': '^0.1.74',
+      typescript: '^5.6.3',
+      vite: '^7.3.7',
+    },
   });
 }
 
@@ -113,9 +118,9 @@ export default defineConfig({
 });
 `;
 
-// The host files, as \`tshc init\` writes them: \`moduleSuffixes\` makes a host file's import of a
-// shader read the view \`tshc sync\` writes beside it, which \`npm install\` runs. The shaders are
-// left to tsconfig.shade.json, \`tshc check\` and the editor's TypeShade plugin, which know the
+// The host files, as \`typeshade init\` writes them: \`moduleSuffixes\` makes a host file's import of a
+// shader read the view \`typeshade sync\` writes beside it, which \`npm install\` runs. The shaders are
+// left to tsconfig.shade.json, \`typeshade check\` and the editor's TypeShade plugin, which know the
 // language.
 const TSCONFIG = json({
   compilerOptions: {
@@ -133,7 +138,7 @@ const TSCONFIG = json({
   exclude: ['node_modules', 'bower_components', 'jspm_packages', '**/*.shade.ts'],
 });
 
-// The shader files, as `tshc init` writes tsconfig.shade.json.
+// The shader files, as `typeshade init` writes tsconfig.shade.json.
 const TSCONFIG_SHADE = json({
   compilerOptions: {
     lib: [],
@@ -216,9 +221,9 @@ function readme(fill: ProjectFill, summary: string): string {
 A TypeShade program, downloaded from the Playground at https://typeshade.dev/playground/.
 
 \`\`\`sh
-npm install        # installs TypeShade and writes the host views of the shaders (tshc sync)
+npm install        # installs TypeShade and writes the host views of the shaders (typeshade sync)
 npm run dev        # opens it in the browser and redraws it on every save
-npm run typecheck  # checks the shaders (tshc check) and the host code (tsc)
+npm run typecheck  # checks the shaders (typeshade check) and the host code (tsc)
 npm run build      # checks it again and writes the site to dist/
 \`\`\`
 

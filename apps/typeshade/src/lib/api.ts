@@ -55,6 +55,8 @@ const ENTRY_POINTS: readonly {
   { file: BARREL, specifier: PACKAGE_NAME },
   { file: 'src/runtime.ts', specifier: `${PACKAGE_NAME}/runtime` },
   { file: 'src/emit.ts', specifier: `${PACKAGE_NAME}/emit` },
+  // The explicit start of a compiler that runs in a page or a Worker (compiler change 0198).
+  { file: 'src/wasm.ts', specifier: `${PACKAGE_NAME}/wasm` },
   { file: 'src/core/ir/index.ts', specifier: `${PACKAGE_NAME}/core/ir` },
   // A Node build script imports compile() and reflect() from here: its import graph needs no
   // DOM lib (compiler change 0179). Every name is also a name of the barrel.
@@ -143,11 +145,11 @@ export const API_CATEGORIES: readonly ApiCategory[] = [
       'What a shader says through console.log: the events the CPU delivers, and the decoder for the ones the GPU records.',
   },
   {
-    // Not 'runtime', which is the page of typeshade/runtime's runtime() export.
+    // The -api suffix, as for Reflection: a bare 'runtime' is the slug of an export of that name.
     slug: 'runtime-api',
     name: 'Runtime',
     summary:
-      'The program runtime that runs compiled programs on WebGPU, the array a kernel call keeps on the device, and the host types a host view spells values with.',
+      'The program runtime that runs compiled programs on WebGPU and WebGL2, the array a kernel call keeps on the device, and the host types a host view spells values with.',
   },
   {
     slug: 'diagnostics',
@@ -207,6 +209,8 @@ const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
   'src/core/ir/nodes/struct-decl.ts': 'ir',
   'src/core/ir/nodes/host-interface-decls.ts': 'ir',
   'src/core/ir/nodes/operators.ts': 'ir',
+  'src/core/ir/nodes/raw-stmt.ts': 'ir',
+  'src/core/ir/nodes/function-readers.ts': 'ir',
   'src/core/ir/nodes/module-var-decl.ts': 'ir',
   'src/core/ir/types/predicates.ts': 'types',
   'src/core/ir/types/key-of.ts': 'types',
@@ -216,6 +220,10 @@ const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
   'src/compiler/ts/source-file.ts': 'authoring',
   'src/compiler/ts/diagnostic.ts': 'authoring',
   'src/compiler/ts/directive.ts': 'authoring',
+  // The directive statement and `USE_TYPESHADE`, apart from the front end (compiler change 0198).
+  'src/compiler/ts/directive-statement.ts': 'authoring',
+  // typeshade/wasm, the explicit start of a compiler that runs in a page or a Worker.
+  'src/wasm.ts': 'authoring',
   'src/compiler/ts/pack.ts': 'reflection-api',
   'src/core/manifest-types.ts': 'reflection-api',
   'src/core/manifest.ts': 'reflection-api',
@@ -239,6 +247,7 @@ const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
   // The device owner of a host's calls (compiler change 0071) and the report of a plan, which
   // typeshade/runtime re-exports without the planner (change 0071, Amendment 2).
   'src/runtime/device.ts': 'runtime-api',
+  'src/runtime/geometry.ts': 'runtime-api',
   'src/core/reflect/structs.ts': 'reflection-api',
   'src/core/reflect/field-shape.ts': 'reflection-api',
   'src/core/reflect/sampler-pairs.ts': 'reflection-api',
@@ -252,6 +261,7 @@ const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
   'src/core/host-entry.ts': 'runtime-api',
   'src/runtime/chunk.ts': 'runtime-api',
   'src/core/passes/determinism.ts': 'tooling',
+  'src/core/passes/determinism/host.ts': 'tooling',
   'src/core/passes/determinism/types.ts': 'tooling',
   'src/core/passes/determinism/accuracy.ts': 'tooling',
   'src/core/ir/builder.ts': 'authoring',
@@ -346,6 +356,8 @@ const EMIT_TARGET_BY_FILE: Readonly<Record<string, 'wgsl' | 'glsl' | 'cpu'>> = {
 // RENDERER string.
 // prettier-ignore
 const ACRONYMS = new Set([ // <!-- ok -->
+  'KB',
+  'MB',
   'WGSL', 'GLSL', 'IR', 'GPU', 'CPU', 'IO', 'API', 'CSP', 'JS', 'TS', 'ESM', 'TSL', 'DSL', 'ES',
   'GL', 'UI', 'DX', 'SD', 'PI', 'TAU', 'UV', 'LUT', 'LOD', 'RGBA', 'MSAA', 'SSBO', 'UBO', 'LHS',
   'MVP', 'ECEF', 'DSFUN', 'EFT', 'MSL', 'HLSL', 'IEEE', 'CSE', 'LICM', 'ABI', 'RHI', 'FXC',

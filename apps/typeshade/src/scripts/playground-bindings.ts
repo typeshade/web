@@ -136,8 +136,9 @@ function layoutOf(
 ): { size: number; align: number } {
   switch (t.kind) {
     case 'scalar':
-    case 'atomic':
       return { size: 4, align: 4 };
+    case 'atomic':
+      return t.elem === 'vec2u' ? { size: 8, align: 8 } : { size: 4, align: 4 };
     case 'f64':
       return { size: 8, align: 8 };
     case 'vec':
@@ -210,7 +211,13 @@ function slotsOf(
         { offset: base, scalar: t.scalar === 'bool' ? 'u32' : (t.scalar as Slot['scalar']), label },
       ];
     case 'atomic':
-      return [{ offset: base, scalar: t.elem, label }];
+      // An `atomic<vec2u>` holds two u32 words, x low and y high.
+      return t.elem === 'vec2u'
+        ? [
+            { offset: base, scalar: 'u32', label: `${label}.x` },
+            { offset: base + 4, scalar: 'u32', label: `${label}.y` },
+          ]
+        : [{ offset: base, scalar: t.elem, label }];
     case 'f64':
       return [
         { offset: base, scalar: 'f32', label: `${label}.hi` },
@@ -1200,6 +1207,10 @@ export class BindingsModel {
       switch (t.kind) {
         case 'scalar':
         case 'atomic': {
+          if (t.kind === 'atomic' && t.elem === 'vec2u')
+            return Array.from({ length: 2 }, (_, c) =>
+              patternValue(choice.pattern, i * 2 + c, length * 2, true),
+            );
           const integer = t.kind === 'atomic' || t.scalar !== 'f32';
           // An f32 element is the value the GPU's buffer holds, rounded to 32 bits, so the
           // oracle reads what the GPU reads; a double here made a CPU run log and compute

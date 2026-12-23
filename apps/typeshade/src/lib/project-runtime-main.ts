@@ -52,7 +52,7 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
     `// Draws ${main.file} every frame with the program runtime (typeshade/runtime), with the`,
     `// values the Playground gave it.${programs.length > 1 ? ' The passes typeshade.json names are drawn first, each into a' : ''}`,
     ...(programs.length > 1 ? [`// texture the programs after it read by the pass's name.`] : []),
-    `import { createRuntime } from 'typeshade/runtime';`,
+    `import { createDevice } from 'typeshade/runtime';`,
   );
   const generated = programs.flatMap((p) =>
     Object.values(p.textures).filter((t) => t.kind === 'generated'),
@@ -70,10 +70,11 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
     `  document.body.insertAdjacentHTML('beforeend', '<p>This page draws with WebGPU, which this browser does not have.</p>');`,
     `  throw new Error('WebGPU is not available');`,
     `}`,
-    `const rt = await createRuntime<GPUDevice>({ programs: [${programs.map((p) => idOf.get(p)).join(', ')}] });`,
+    `const device = await createDevice({ prefer: ['webgpu'], programs: [${programs.map((p) => idOf.get(p)).join(', ')}] });`,
+    `const gpu = device.native as GPUDevice;`,
     `const context = canvas.getContext('webgpu')!;`,
     `const format = navigator.gpu.getPreferredCanvasFormat();`,
-    `context.configure({ device: rt.device, format, alphaMode: 'opaque' });`,
+    `context.configure({ device: gpu, format, alphaMode: 'opaque' });`,
   );
 
   // ── Textures and samplers, made once ──
@@ -163,7 +164,7 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
         samplerVars.set(k, v);
         const compare = s.compare ? `, compare: '${s.compare}'` : '';
         textureLines.push(
-          `const ${v} = rt.sampler({ filter: '${s.filter}', address: '${s.address}'${compare} });`,
+          `const ${v} = device.sampler({ filter: '${s.filter}', address: '${s.address}'${compare} });`,
         );
       }
       pairs.push([name, v]);
@@ -183,7 +184,7 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
         : []),
     ];
     out(
-      `const ${idOf.get(p)}Pipeline = await rt.load(${idOf.get(p)}).render({ ${state.join(', ')} });`,
+      `const ${idOf.get(p)}Pipeline = await device.load(${idOf.get(p)}).render({ ${state.join(', ')} });`,
     );
   }
   // ── Pass targets ──
@@ -194,7 +195,7 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
     const count = history.has(p.pass!) ? 2 : 1;
     out(
       `// ${count === 2 ? 'Two textures, swapped each frame: a program that reads this pass after it drew, or before it draws, reads the frame before.' : 'What this pass drew, read by the programs after it in the same frame.'}`,
-      `const ${v} = [${Array.from({ length: count }, () => `rt.texture({ size: [1, 1], format: '${PASS_FORMAT}' })`).join(', ')}];`,
+      `const ${v} = [${Array.from({ length: count }, () => `device.texture({ size: [1, 1], format: '${PASS_FORMAT}' })`).join(', ')}];`,
     );
   }
 
@@ -232,7 +233,7 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
   if (lives.has('timeDelta')) out(`  const timeDelta = (now - last) / 1000;`);
   if (lives.has('resolution')) out(`  const resolution = [width, height];`);
   if (lives.has('frame')) out(`  const frame = frames;`);
-  out(`  const encoder = rt.frame();`);
+  out(`  const encoder = device.frame();`);
   programs.forEach((p, at) => {
     const pairs: string[] = [];
     for (const [name, v] of Object.entries(p.uniforms)) pairs.push(property(name, expression(v)));
@@ -299,9 +300,9 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
       '',
       `/** A texture of RGBA8 texels, one array per layer. */`,
       `function uploaded(width: number, height: number, layers: Uint8Array<ArrayBuffer>[], dimension: '2d' | '3d' = '2d', format = 'rgba8unorm') {`,
-      `  const texture = rt.texture({ size: [width, height, layers.length], format, dimension });`,
+      `  const texture = device.texture({ size: [width, height, layers.length], format, dimension });`,
       `  layers.forEach((texels, layer) =>`,
-      `    rt.device.queue.writeTexture(`,
+      `    gpu.queue.writeTexture(`,
       `      { texture: texture.texture as GPUTexture, origin: [0, 0, layer] },`,
       `      texels,`,
       `      { bytesPerRow: width * 4, rowsPerImage: height },`,
@@ -317,8 +318,8 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
       `/** A texture of a picture in public/. */`,
       `async function image(url: string) {`,
       `  const bitmap = await createImageBitmap(await (await fetch(url)).blob());`,
-      `  const texture = rt.texture({ size: [bitmap.width, bitmap.height], format: 'rgba8unorm' });`,
-      `  rt.device.queue.copyExternalImageToTexture({ source: bitmap }, { texture: texture.texture as GPUTexture }, [bitmap.width, bitmap.height]);`,
+      `  const texture = device.texture({ size: [bitmap.width, bitmap.height], format: 'rgba8unorm' });`,
+      `  gpu.queue.copyExternalImageToTexture({ source: bitmap }, { texture: texture.texture as GPUTexture }, [bitmap.width, bitmap.height]);`,
       `  return texture;`,
       `}`,
     );
@@ -329,13 +330,13 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
       ` *  draws into no 1d texture, so this one is WebGPU's own, which the runtime binds as it is. */`,
       `function uploaded1d(texels: Uint8Array<ArrayBuffer>) {`,
       `  const width = texels.length / 4;`,
-      `  const texture = rt.device.createTexture({`,
+      `  const texture = gpu.createTexture({`,
       `    size: [width],`,
       `    dimension: '1d',`,
       `    format: 'rgba8unorm',`,
       `    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,`,
       `  });`,
-      `  rt.device.queue.writeTexture({ texture }, texels, { bytesPerRow: width * 4 }, [width]);`,
+      `  gpu.queue.writeTexture({ texture }, texels, { bytesPerRow: width * 4 }, [width]);`,
       `  return texture;`,
       `}`,
     );
@@ -350,20 +351,19 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
       `  layers: (Uint8Array<ArrayBuffer> | Float32Array<ArrayBuffer>)[],`,
       `  { depth = false, samples = 1 }: { depth?: boolean; samples?: number },`,
       `) {`,
-      `  const device = rt.device;`,
-      `  const texture = device.createTexture({`,
+      `  const texture = gpu.createTexture({`,
       `    size: [width, height, layers.length],`,
       `    format: depth ? 'depth32float' : 'rgba8unorm',`,
       `    sampleCount: samples,`,
       `    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,`,
       `  });`,
-      `  const staging = device.createTexture({`,
+      `  const staging = gpu.createTexture({`,
       `    size: [width, height, layers.length],`,
       `    format: depth ? 'r32float' : 'rgba8unorm',`,
       `    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,`,
       `  });`,
       `  layers.forEach((texels, layer) =>`,
-      `    device.queue.writeTexture(`,
+      `    gpu.queue.writeTexture(`,
       `      { texture: staging, origin: [0, 0, layer] },`,
       `      texels,`,
       `      { bytesPerRow: width * 4, rowsPerImage: height },`,
@@ -382,8 +382,8 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
       "@fragment fn fs(v: V) -> ${depth ? '@builtin(frag_depth) f32' : '@location(0) vec4f'} {",
       "  return textureLoad(src, vec2i(v.p.xy), i32(v.layer), 0)${depth ? '.r' : ''};",
       '}`;',
-      `  const module = device.createShaderModule({ code });`,
-      `  const pipeline = device.createRenderPipeline({`,
+      `  const module = gpu.createShaderModule({ code });`,
+      `  const pipeline = gpu.createRenderPipeline({`,
       `    layout: 'auto',`,
       `    vertex: { module, entryPoint: 'vs' },`,
       `    fragment: { module, entryPoint: 'fs', targets: depth ? [] : [{ format: 'rgba8unorm' }] },`,
@@ -392,11 +392,11 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
       `      ? { depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'always' } }`,
       `      : {}),`,
       `  });`,
-      `  const group = device.createBindGroup({`,
+      `  const group = gpu.createBindGroup({`,
       `    layout: pipeline.getBindGroupLayout(0),`,
       `    entries: [{ binding: 0, resource: staging.createView({ dimension: '2d-array' }) }],`,
       `  });`,
-      `  const encoder = device.createCommandEncoder();`,
+      `  const encoder = gpu.createCommandEncoder();`,
       `  layers.forEach((_, layer) => {`,
       `    const view = texture.createView({ dimension: '2d', baseArrayLayer: layer, arrayLayerCount: 1 });`,
       `    const pass = encoder.beginRenderPass(`,
@@ -412,7 +412,7 @@ export function runtimeMainTs(programs: readonly ProgramFill[]): string {
       `    pass.draw(3, 1, 0, layer);`,
       `    pass.end();`,
       `  });`,
-      `  device.queue.submit([encoder.finish()]);`,
+      `  gpu.queue.submit([encoder.finish()]);`,
       `  staging.destroy();`,
       `  return texture;`,
       `}`,
@@ -433,7 +433,7 @@ export function computeMainTs(p: ProgramFill, c: ComputeFill): string {
     `// Runs ${p.file}'s compute entry \`${c.entry}\` once with the program runtime`,
     `// (typeshade/runtime), with the values the Playground gave its bindings, and lists what it`,
     `// wrote.`,
-    `import { ${written.size > 0 ? 'array, ' : ''}createRuntime } from 'typeshade/runtime';`,
+    `import { createDevice } from 'typeshade/runtime';`,
     `import ${id} from './${p.file}';`,
     '',
     `const main = document.querySelector('main')!;`,
@@ -441,8 +441,8 @@ export function computeMainTs(p: ProgramFill, c: ComputeFill): string {
     `  document.body.insertAdjacentHTML('beforeend', '<p>This page runs on WebGPU, which this browser does not have.</p>');`,
     `  throw new Error('WebGPU is not available');`,
     `}`,
-    `const rt = await createRuntime<GPUDevice>({ programs: [${id}] });`,
-    `const ${c.entry}Pipeline = await rt.load(${id}).compute('${c.entry}');`,
+    `const device = await createDevice({ prefer: ['webgpu'], programs: [${id}] });`,
+    `const ${c.entry}Pipeline = await device.load(${id}).compute('${c.entry}');`,
     '',
     `// The values the Playground gave each binding. What the entry writes is an array() buffer,`,
     `// which stays on the device and is read back after the dispatch.`,
@@ -465,19 +465,19 @@ export function computeMainTs(p: ProgramFill, c: ComputeFill): string {
     }
     const v = variable(name);
     names.push(property(name, v));
-    out(`const ${v} = ${written.has(name) ? `array(${expr})` : expr};`);
+    out(`const ${v} = ${written.has(name) ? `device.array(${expr})` : expr};`);
   }
   for (const [name, t] of Object.entries(c.storageTextures)) {
     const v = variable(name);
     names.push(property(name, v));
     out(
-      `const ${v} = rt.texture({ size: [${t.width}, ${t.height}], format: '${t.format}', storage: true });`,
+      `const ${v} = device.texture({ size: [${t.width}, ${t.height}], format: '${t.format}', storage: true });`,
     );
   }
   const bindings = `{ ${names.join(', ')} }`;
   out(
     '',
-    `const frame = rt.frame();`,
+    `const frame = device.frame();`,
     `${bindings.length <= 60 ? `frame.dispatch(${c.entry}Pipeline, ${bindings}, ${c.workgroups});` : `frame.dispatch(\n  ${c.entry}Pipeline,\n  {\n${names.map((n) => `    ${n},`).join('\n')}\n  },\n  ${c.workgroups},\n);`}`,
     `await frame.submit();`,
   );

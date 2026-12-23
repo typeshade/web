@@ -7,3 +7,10 @@ declare module 'virtual:playground-host-types' {
   const url: string;
   export default url;
 }
+
+// The TypeScript wasm build the compiler runs on, with gzip (scripts/compiler-wasm.mjs).
+declare module 'virtual:compiler-wasm' {
+  export const url: string;
+  /** The size of the file at `url`. */
+  export const bytes: number;
+}

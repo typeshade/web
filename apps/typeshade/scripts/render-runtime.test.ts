@@ -30,6 +30,7 @@ test('render pipelines consume the manifest and override controls on the shared 
   const descriptors: { vertex: { constants: object }; fragment: { constants: object } }[] = [];
   const device = {
     features: new Set(),
+    lost: new Promise<never>(() => {}),
     createShaderModule(d: { code: string }) {
       modules.push(d.code);
       return {};
@@ -54,7 +55,7 @@ test('render pipelines consume the manifest and override controls on the shared 
   expect(modules).toEqual([manifest.wgsl]);
   expect(descriptors[0]?.vertex.constants).toEqual({ quality: 3 });
   expect(descriptors[0]?.fragment.constants).toEqual({ quality: 3 });
-  made.runtime.destroy();
+  await made.owner.dispose();
   await expect(
     renderProgram(device, manifest, 'vertex', 'fragment', 'rgba8unorm', { missing: 1 }),
   ).rejects.toThrow('missing');
@@ -143,6 +144,7 @@ test('frame captures use the recorded manifest, retain source events and report 
   };
   const device = {
     features: new Set(),
+    lost: new Promise<never>(() => {}),
     createShaderModule(d: { code: string }) {
       text.push(d.code);
       return {};

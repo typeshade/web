@@ -30,12 +30,29 @@ export function compilerPackage() {
   const commit = execFileSync('git', ['-C', VENDOR, 'rev-parse', 'HEAD'], {
     encoding: 'utf8',
   }).trim();
-  const file = `typeshade-${version}-${commit.slice(0, 12)}.tgz`;
-  return { version, commit, file, path: `/packages/${file}` };
+  const named = (name) => {
+    const file = `${name}-${version}-${commit.slice(0, 12)}.tgz`;
+    return { file, path: `/packages/${file}` };
+  };
+  // `@typeshade/cli` installs the `typeshade` command (compiler change 0204); the two packages
+  // have one version.
+  return { version, commit, ...named('typeshade'), cli: named('typeshade-cli') };
 }
 
 const run = (command, args) =>
   execFileSync(command, args, { cwd: VENDOR, stdio: ['ignore', 'inherit', 'inherit'] });
+
+/** Packs `@typeshade/cli`, which is plain JavaScript with nothing to build. */
+function packCli(into) {
+  mkdirSync(into, { recursive: true });
+  execFileSync('npm', ['pack', '--pack-destination', into], {
+    cwd: path.join(VENDOR, 'packages/cli'),
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  const packed = readdirSync(into).find((f) => /^typeshade-cli-.*\.tgz$/.test(f));
+  if (!packed) throw new Error('compiler-package: npm pack wrote no command package');
+  return path.join(into, packed);
+}
 
 /** Packs the pin as the compiler's publish workflow does, and leaves its tracked files as they
  *  were: `publish-manifest.ts --write` rewrites package.json for the tarball. */
@@ -67,15 +84,21 @@ function pack(into) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dist = path.resolve(process.argv[2] ?? path.join(SITE, 'dist'));
-  const { file } = compilerPackage();
-  const cached = path.join(CACHE, file);
-  if (!existsSync(cached)) {
-    const work = path.join(CACHE, 'work');
-    rmSync(work, { recursive: true, force: true });
-    copyFileSync(pack(work), cached);
-    rmSync(work, { recursive: true, force: true });
+  const { file, cli } = compilerPackage();
+  const into = path.join(dist, 'packages');
+  mkdirSync(into, { recursive: true });
+  for (const [name, make] of [
+    [file, pack],
+    [cli.file, packCli],
+  ]) {
+    const cached = path.join(CACHE, name);
+    if (!existsSync(cached)) {
+      const work = path.join(CACHE, 'work');
+      rmSync(work, { recursive: true, force: true });
+      copyFileSync(make(work), cached);
+      rmSync(work, { recursive: true, force: true });
+    }
+    copyFileSync(cached, path.join(into, name));
+    console.log(`compiler-package: dist/packages/${name}`);
   }
-  mkdirSync(path.join(dist, 'packages'), { recursive: true });
-  copyFileSync(cached, path.join(dist, 'packages', file));
-  console.log(`compiler-package: dist/packages/${file}`);
 }

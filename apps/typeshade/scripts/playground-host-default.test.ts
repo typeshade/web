@@ -37,12 +37,17 @@ test('the image starter follows renamed files and functions', () => {
   expect(host).toContain('void transform(image, target, width, height)');
 });
 
-test('a different storage format keeps the fallback instead of displaying bytes as RGBA8', () => {
+test('a different storage format keeps the fallback instead of displaying bytes as RGBA8', async () => {
   const changed = source.replaceAll('rgba8unorm', 'rgba16float');
   const host = hostStarter(uri, (file) => (file === uri ? changed : undefined));
   expect(host).toContain('program.entries');
   expect(host).not.toContain('putImageData');
-});
+  // The starter is a template string, so only this finds a name the runtime no longer exports.
+  const reads = (file: string) => (file === uri ? changed : undefined);
+  const types = `data:application/json;base64,${Buffer.from(hostTypes(process.cwd())).toString('base64')}`;
+  expect(await hostDiagnostics(host, types, reads)).toEqual([]);
+  expect(hostBuild(host, reads).problems).toEqual([]);
+}, 30_000);
 
 // The Result tab is host.ts's frame only where the starter calls an entry. A starter that lists
 // the entries draws nothing, so the site's runner keeps such a module

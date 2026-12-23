@@ -1,7 +1,6 @@
-// The compiler, in the browser, for one live example. This module is imported lazily and is
-// the only place the page reaches the vendored compiler from, so TypeScript (about a megabyte
-// gzipped) stays out of a page until a reader edits something. Every instance on a page
-// awaits the same import, so the chunk is fetched once however many canvases are on it.
+// The compiler for one live example, in the live examples' worker (./live-shader-worker.ts).
+// No page imports this module: ./live-shader-compiler.ts opens the worker on a reader's first
+// edit, so the compiler stays out of a page that is only read.
 
 import { needsFullscreenVertex, withFullscreenVertex } from '../lib/fullscreen-vertex.ts';
 import { projectOptions, type LiveProject } from '../lib/live-shader-project.ts';
