@@ -119,6 +119,9 @@ export async function runIlwol(
   }
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  // Where the reader asked for less motion the finished picture stands still. A press of the button that
+  // plays it again is a wish to see it, so it plays once.
+  let asks = false;
   const spin = { yaw: 0, tip: 0, held: false };
   let clock = 0;
   let began = 0;
@@ -172,15 +175,16 @@ export async function runIlwol(
       last = 0;
       now = performance.now();
     }
-    const elapsed = last ? Math.min((now - last) / 1000, 1 / 20) : 1 / 60;
+    const elapsed = last ? Math.min((now - last) / 1000, 1 / 10) : 1 / 60;
     last = now;
-    if (!still.matches) clock += elapsed;
+    if (!still.matches || asks) clock += elapsed;
+    if ((clock - began) * PACE > 10) asks = false;
     if (!spin.held) {
       const back = still.matches ? 0 : Math.exp(-4 * elapsed);
       spin.yaw *= back;
       spin.tip *= back;
     }
-    const since = still.matches ? 99 : (clock - began) * PACE;
+    const since = still.matches && !asks ? 99 : (clock - began) * PACE;
     unit = 2 / (stage.clientHeight * whole);
     const moving = closer.step(
       elapsed,
@@ -235,7 +239,7 @@ export async function runIlwol(
     });
     await f.submit();
     asked = false;
-    if (visible && (!still.matches || spin.held || moving)) wake();
+    if (visible && (!still.matches || asks || spin.held || moving)) wake();
   };
   function wake() {
     if (asked || !visible) return;
@@ -253,6 +257,8 @@ export async function runIlwol(
   wake();
   return () => {
     began = clock;
+    last = 0;
+    asks = true;
     closer.whole();
     wake();
   };

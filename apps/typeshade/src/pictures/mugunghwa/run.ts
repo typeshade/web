@@ -5,6 +5,8 @@ import foliageProgram from './foliage.shade.ts';
 import { layOut } from './garden.ts';
 import { lookCloser, standing } from '../view.ts';
 
+/** How fast the branch grows. The times below and in the garden are for 1. */
+const PACE = 1.4;
 /** How long a flower takes to open, in seconds. */
 const BLOOM = 1.4;
 /** Points of the stamens of a flower. */
@@ -64,12 +66,14 @@ export async function runMugunghwa(
     }),
     loaded.render({
       vertex: 'petalVs',
+      primitive: { topology: 'triangle-strip' },
       fragment: 'petalFs',
       targets: [{ format, blend: { color: over, alpha: over } }],
       depth: behind,
     }),
     loaded.render({
       vertex: 'petalVs',
+      primitive: { topology: 'triangle-strip' },
       fragment: 'depthFs',
       targets: [{ format, writeMask: 0 }],
       depth: {
@@ -129,6 +133,9 @@ export async function runMugunghwa(
   });
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  // Where the reader asked for less motion the finished picture stands still. A press of the button that
+  // plays it again is a wish to see it, so it plays once.
+  let asks = false;
   const deep = (size: [number, number]) => device.texture({ size, format: 'depth24plus' });
   // How far back the nearest petal lies.
   let front = deep([1, 1]);
@@ -168,7 +175,7 @@ export async function runMugunghwa(
     const took = now - last;
     if (last && took < 200) {
       spent += took;
-      if (++frames === 45) {
+      if (++frames === 15) {
         if (spent / frames > 26 && sharp > 1) sharp -= 0.5;
         frames = spent = 0;
       }
@@ -189,11 +196,11 @@ export async function runMugunghwa(
       front.destroy();
       front = deep(size);
     }
-    const elapsed = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60;
+    const elapsed = last ? Math.min((now - last) / 1000, 1 / 10) : 1 / 60;
     last = now;
     clock += elapsed;
-    for (let i = 0; i < 4; i++) {
-      const dt = elapsed / 4;
+    for (let i = 0; i < 8; i++) {
+      const dt = elapsed / 8;
       spin.vy += ((spin.toYaw - spin.yaw) * 70 - spin.vy * 8) * dt;
       spin.vt += ((spin.toTip - spin.tip) * 70 - spin.vt * 8) * dt;
       spin.yaw += spin.vy * dt;
@@ -219,7 +226,8 @@ export async function runMugunghwa(
     const { view } = closer;
     const enlarged = whole * share * view.size;
     const middle = [view.x, view.y + low / enlarged] as const;
-    const since = still.matches ? 99 : clock - began;
+    if ((clock - began) * PACE > 6) asks = false;
+    const since = still.matches && !asks ? 99 : (clock - began) * PACE;
     const light = document.documentElement.dataset.ground === 'dark' ? 0 : 1;
     const seats = new Float32Array(bed.flowers.length * 12);
     // The wind and a drag bend the flowers as they bend the stems.
@@ -288,13 +296,13 @@ export async function runMugunghwa(
       pass.draw(shades, flower, { count: 4, instances: many });
       // Each petal has a front and a back.
       for (const pipeline of [petalDepth, petals])
-        pass.draw(pipeline, flower, { count: 28 * 20 * 6, instances: 10 * many });
+        pass.draw(pipeline, flower, { count: 28 * 44, instances: 10 * many });
       pass.draw(sepals, flower, { count: 14 * 8 * 6, instances: 5 * many });
       pass.draw(stamens, flower, { count: 4, instances: GRAINS * many });
     });
     await f.submit();
     running = false;
-    if (visible && (!still.matches || moving || clock < 2)) wake();
+    if (visible && (!still.matches || asks || moving || clock < 2)) wake();
   };
   // Many events ask for a frame, and only one may be on its way: each would start a loop.
   function wake() {
@@ -311,6 +319,8 @@ export async function runMugunghwa(
   wake();
   return () => {
     began = clock;
+    last = 0;
+    asks = true;
     closer.whole();
     wake();
   };
