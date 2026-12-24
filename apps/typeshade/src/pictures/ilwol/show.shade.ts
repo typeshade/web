@@ -138,6 +138,11 @@ function inside(uv: vec2): f32 {
   return uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0 ? 1.0 : 0.0;
 }
 
+// On a screen that is wider than the picture the paint thins out to both sides.
+function sides(p: vec2): f32 {
+  return 1.0 - smoothstep(4.1, 4.7, abs(p.x) + (cloud(p * 1.7 + 23.0) - 0.5) * 0.5);
+}
+
 // Ink that has touched wet paper and bleeds. x is the ink itself, y the dark line where it has
 // stopped, z the thin colour that the water carries on past it.
 function blot(p: vec2, size: f32, t: f32, own: f32): vec3 {
@@ -195,7 +200,8 @@ export function showFs(at: location<0, vec2>): vec4 {
   const end = 1.0 - smoothstep(-0.015, 0.015, -at.y - scene.deep + (cloud(vec2(at.x * 2.2, at.y * 5.0)) - 0.5) * 0.16);
   // One pine is the mirror of the other.
   const pineUv = within(vec2(abs(t.x), t.y) + sway, scene.pineAt);
-  const pineEnd = inside(pineUv) * end;
+  // The rocks thin out. The pines on them stay whole.
+  const pineEnd = inside(pineUv) * end * mix(sides(t), 1.0, smoothstep(-1.1, -0.6, t.y));
   const pines = textureSampleLevel(pine, smooth, pineUv, 0.0) * pineEnd;
 
   let w = unplace(at, 0.4);
@@ -209,7 +215,7 @@ export function showFs(at: location<0, vec2>): vec4 {
   }
   const swim = vec2(sin(scene.time * 0.6 + w.y * 2.4) * 0.05, sin(w.x * 1.1 + scene.time * 0.8) * 0.03) * calm;
   const seaUv = within(w + swim, scene.seaAt);
-  const seaEnd = end * inside(seaUv);
+  const seaEnd = end * inside(seaUv) * sides(w);
   const waters = textureSampleLevel(sea, smooth, seaUv, 0.0) * seaEnd;
 
   let l = unplace(at, -0.3);
@@ -221,7 +227,7 @@ export function showFs(at: location<0, vec2>): vec4 {
     l = vec2(l.x, -1.2 + (l.y + 1.2) / (rise * swell));
   }
   const landUv = within(l, scene.landAt);
-  const landEnd = inside(landUv) * smoothstep(-1.34, -1.16, l.y + (cloud(l * 5.0) - 0.5) * 0.14);
+  const landEnd = inside(landUv) * sides(l) * smoothstep(-1.34, -1.16, l.y + (cloud(l * 5.0) - 0.5) * 0.14);
   const lands = textureSampleLevel(land, smooth, landUv, 0.0) * landEnd;
 
   const beforeSky = (1.0 - pines.w) * (1.0 - lands.w);

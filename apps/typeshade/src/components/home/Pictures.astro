@@ -131,6 +131,22 @@ const pictures = [
   .picture [hidden] {
     display: none;
   }
+  @media (min-width: 48rem) and (min-aspect-ratio: 1 / 1) {
+    /* The picture takes what the words leave of the first screen, so that all of it is seen. */
+    .sky {
+      display: flex;
+      flex-direction: column;
+      min-block-size: 100svh;
+    }
+    .sky-copy {
+      inline-size: 100%;
+    }
+    .picture {
+      flex: 1 0 360px;
+      aspect-ratio: auto;
+      max-block-size: 56.25vw;
+    }
+  }
   @media (max-width: 47.999rem) {
     /* Each picture has an arrangement of its own for a tall frame. */
     .mugunghwa {

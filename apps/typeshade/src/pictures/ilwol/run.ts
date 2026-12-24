@@ -3,7 +3,7 @@ import { createDevice } from 'typeshade/runtime';
 import bakeProgram from './bake.shade.ts';
 import showProgram from './show.shade.ts';
 import { lookCloser } from '../view.ts';
-import { paintLand, paintPine, paintSea } from './picture.ts';
+import type { Strokes } from './paint.worker.ts';
 
 /** Numbers in one stroke. */
 const FLOATS = 24;
@@ -16,9 +16,9 @@ const SHEETS = ['', 'Flat', 'Draft', 'Wet'];
 const within = (angle: number, most: number) => most * Math.tanh(angle / most);
 /** Where each layer lies in the picture: its middle, and half its size. */
 const LAYERS = {
-  land: { middle: [0, 0.3], half: [5, 1.65], paint: paintLand },
-  sea: { middle: [0, -2.05], half: [5.2, 1.65], paint: paintSea },
-  pine: { middle: [3.5, -0.65], half: [1.6, 2.65], paint: paintPine },
+  land: { middle: [0, 0.3], half: [5, 1.65] },
+  sea: { middle: [0, -2.05], half: [5.2, 1.65] },
+  pine: { middle: [3.5, -0.65], half: [1.6, 2.65] },
 } as const;
 type Name = keyof typeof LAYERS;
 const NAMES = Object.keys(LAYERS) as Name[];
@@ -27,6 +27,20 @@ const NAMES = Object.keys(LAYERS) as Name[];
 const REACH = 4.3;
 /** It can be enlarged this much. */
 const MOST = 3;
+
+function layOutStrokes() {
+  return new Promise<Strokes>((resolve, reject) => {
+    const worker = new Worker(new URL('./paint.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }: MessageEvent<Strokes>) => {
+      worker.terminate();
+      resolve(data);
+    };
+    worker.onerror = (event) => {
+      worker.terminate();
+      reject(new Error(event.message || 'the strokes of the picture could not be laid out'));
+    };
+  });
+}
 
 export async function runIlwol(
   canvas: HTMLCanvasElement,
@@ -41,19 +55,18 @@ export async function runIlwol(
   const format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device: raw, format, alphaMode: 'opaque' });
   const over = { srcFactor: 'one' as const, dstFactor: 'one-minus-src-alpha' as const };
-  const [marks, show] = await Promise.all([
-    device
-      .load(bakeProgram)
-      .render({
-        primitive: { topology: 'triangle-strip' },
-        targets: [{ format: 'rgba8unorm', blend: { color: over, alpha: over } }],
-      }),
+  const [laid, marks, show] = await Promise.all([
+    layOutStrokes(),
+    device.load(bakeProgram).render({
+      primitive: { topology: 'triangle-strip' },
+      targets: [{ format: 'rgba8unorm', blend: { color: over, alpha: over } }],
+    }),
     device.load(showProgram).render({ targets: [format] }),
   ]);
   const smooth = raw.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const strokes = Object.fromEntries(
     NAMES.map((name) => {
-      const data = LAYERS[name].paint();
+      const data = laid[name];
       const buffer = raw.createBuffer({
         size: data.byteLength,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
