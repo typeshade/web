@@ -665,9 +665,10 @@ cards takes the column. A third measure needs a reason.
   exact compiler the site documents. A program the project cannot carry yet is refused with the
   binding's name, under the file tabs. The zip is stored without compression and every entry
   carries one fixed time, so a workspace gives the same bytes each time.
-  `scripts/check-projects.mjs` downloads every picker example from the built site, installs,
+  `scripts/check-projects.mjs` downloads picker examples from the built site, installs,
   checks and builds each project, and compares its frame with the Playground's at the same
-  clock, by the mean colour of 8 by 8 blocks.
+  clock, by the mean colour of 8 by 8 blocks. CI runs it over the whole picker with a new
+  compiler pin, and over one example of each kind otherwise.
   The button after it, Open in VS Code, takes the link Share would copy, the Worker's short
   one or the page's own URL where there is none, and hands the editor
   `vscode://typeshade.vscode-typeshade/open?link=<the link, percent-encoded twice>` by an

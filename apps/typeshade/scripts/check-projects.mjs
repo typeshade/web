@@ -679,9 +679,17 @@ async function main() {
       return 2;
     }
     await settle(page);
-    const ids = (
-      await page.$$eval('[data-example] option', (options) => options.map((o) => o.value))
-    )
+    const offered = await page.$$eval('[data-example] option', (options) =>
+      options.map((o) => o.value),
+    );
+    // An example named on the command line and gone from the picker would leave the check with
+    // less than it was asked for.
+    const gone = only.filter((id) => !offered.includes(id));
+    if (gone.length > 0) {
+      console.error(`[projects] the picker does not offer: ${gone.join(', ')}`);
+      return 2;
+    }
+    const ids = offered
       .filter((id) => id && (only.length === 0 || only.includes(id)))
       // PROJECTS_SHARD=k/n takes every n-th example from the k-th, as check-playground.mjs's
       // PLAYGROUND_SHARD does, so CI runs the picker in parts.

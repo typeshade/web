@@ -94,10 +94,12 @@ pin is a step with checks, not a memory:
   that artifact: `typeshade-site-browser` (`test:ui`, `check:null-values`, `check:live`,
   `check:compiler-loading`),
   `typeshade-playground` (3 parts, held to the floors by `typeshade-playground-floors`),
-  `typeshade-function-demos` (4 parts) and `typeshade-projects` (4 parts: every picker example
-  downloaded, built and run as a project, `scripts/check-projects.mjs`). `TypeShade browser
-gate` waits on all of them and on
-  `typeshade-browser`, so a failure in any turns it red.
+  `typeshade-function-demos` (4 parts) and `typeshade-projects` (picker examples
+  downloaded, built and run as projects, `scripts/check-projects.mjs`: one of each kind, and the
+  whole picker in 4 parts with a new compiler pin). A change that touches only the home page and
+  its pictures owes `typeshade-site-browser` alone; the root `scripts/typeshade-checks.mjs`
+  decides. `TypeShade browser gate` waits on every job the change owes, `typeshade-browser`
+  included, so a failure in any turns it red.
   `apps/typeshade/.github/workflows/` is a retained reference and no workflow there runs; the
   root test `scripts/ci-wiring.test.mjs` fails when a check is wired only there.
 
