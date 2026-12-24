@@ -2868,6 +2868,18 @@ async function checkRoute(browser, origin, route) {
         }
         if (hoverRows !== 1)
           problems.push(`the hover widget holds ${hoverRows} answer(s) for the parameter, not one`);
+        // The panel around the editor clips what it holds, so the hover has to stand outside it.
+        const clipped = await page.evaluate(() => {
+          const hover = document.querySelector('.monaco-hover');
+          if (!hover) return 0;
+          const box = hover.getBoundingClientRect();
+          return [box.left + 4, box.right - 4]
+            .flatMap((x) => [box.top + 4, box.bottom - 4].map((y) => [x, y]))
+            .filter(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight)
+            .filter(([x, y]) => !hover.contains(document.elementFromPoint(x, y))).length;
+        });
+        if (clipped > 0)
+          problems.push(`the editor's panel hides ${clipped} corner(s) of the hover widget`);
         await page.keyboard.press('Escape');
       }
 

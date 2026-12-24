@@ -1585,6 +1585,8 @@ function mount(root: HTMLElement): void {
       editor = monaco.editor.create(editorHost, {
         model,
         automaticLayout: true,
+        // The panels clip what they hold, so a hover or a suggestion list is placed on the page.
+        fixedOverflowWidgets: true,
         minimap: { enabled: false },
         fontSize: 13,
         lineHeight: 21,
