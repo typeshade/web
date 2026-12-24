@@ -108,12 +108,12 @@ function sheet(s: Seat, k: f32, u: f32, r: f32): vec3 {
 
 @vertex
 export function petalVs(vi: builtin<"vertex_index">, ii: builtin<"instance_index">): Sheet {
-  const cell = vi / 6;
-  const turn = vi % 6;
-  const right = turn == 1 || turn == 2 || turn == 4 ? 1.0 : 0.0;
-  const up = turn == 2 || turn == 4 || turn == 5 ? 1.0 : 0.0;
-  const u = (f32(cell % ACROSS) + right) / f32(ACROSS) * 2.0 - 1.0;
-  const r = (f32(cell / ACROSS) + up) / f32(ALONG);
+  // One strip runs along all the rows. The first and the last point of a row come twice, which joins it to
+  // the next row without a mark.
+  const row = ACROSS * 2 + 4;
+  const step = clamp(vi % row, 1, row - 2) - 1;
+  const u = f32(step / 2) / f32(ACROSS) * 2.0 - 1.0;
+  const r = f32(vi / row + step % 2) / f32(ALONG);
   // Each petal is two sheets, a front and a back that meet at the foot and at the rim, so that it keeps its
   // body when it is seen from the side.
   const all = seats.length * 5;

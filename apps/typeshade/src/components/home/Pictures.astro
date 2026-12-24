@@ -322,11 +322,9 @@ const pictures = [
     const stage = document.querySelector<HTMLElement>(`[data-picture='${id}']`)!;
     const bar = stage.querySelector<HTMLElement>('.picture-bar')!;
     const canvas = stage.querySelector('canvas')!;
-    // The canvas reaches up to the top of the stage, as far as one screen shows it with its buttons.
+    // The canvas reaches up to the top of the stage, so that no edge of it shows behind the words.
     const reach = () => {
-      if (!stage.clientHeight) return;
-      const above = Math.min(stage.offsetTop, Math.max(0, innerHeight - stage.clientHeight));
-      stage.style.setProperty('--above', `${above}px`);
+      if (stage.clientHeight) stage.style.setProperty('--above', `${stage.offsetTop}px`);
     };
     reach();
     new ResizeObserver(reach).observe(stage);
@@ -365,15 +363,7 @@ const pictures = [
     }
   };
 
-  // Nothing here competes with the page: it waits for `load`, then for an idle moment.
-  const begin = () => {
-    void show();
-    new MutationObserver(show).observe(root, { attributeFilter: ['data-ground'] });
-  };
-  const later = () => {
-    if ('requestIdleCallback' in window) requestIdleCallback(begin, { timeout: 2000 });
-    else setTimeout(begin, 200);
-  };
-  if (document.readyState === 'complete') later();
-  else addEventListener('load', later, { once: true });
+  // It starts as soon as the page is read. Its files and its pipelines load beside the page and hold up nothing.
+  void show();
+  new MutationObserver(show).observe(root, { attributeFilter: ['data-ground'] });
 </script>

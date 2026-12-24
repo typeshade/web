@@ -700,8 +700,9 @@ why lives on its own page.
   TypeScript in that line has the blue of its logo, #3178c6. What covers
   an enlarged picture (the header, the words, the icons, the note) is frosted glass, as the maintainer
   asked on 2026-12-24, and the words step aside while a drag lasts. Each picture is a chunk
-  that loads after the page's `load` event, and only for the theme that shows it. Without WebGPU a
-  still stands in its place, and with reduced motion the finished picture. The
+  that starts to load as soon as the page is read, beside it, and only for the theme that shows it. Without WebGPU a
+  still stands in its place. The pictures
+  move with reduced motion on too, as the maintainer asked on 2026-12-24. The
   maintainer reopened the home's design on 2026-12-23, and on 2026-12-24 found the bold version of that
   day too heavy. So the page is short: the hero with two actions, the source beside its generated code, and the
   install command, in a measure of 1080px under small headings (`HomeSection`). Examples, the language and the

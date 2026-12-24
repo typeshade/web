@@ -42,7 +42,6 @@ export function lookCloser(stage: HTMLElement, button: HTMLButtonElement, rules:
   const speed = { size: 0, x: 0, y: 0 };
   const fingers = new Map<number, { x: number; y: number }>();
   let from = { x: 0, y: 0 };
-  let moved = 0;
   let wheeled = -Infinity;
   const clamp = (v: number, low: number, high: number) => Math.min(Math.max(v, low), high);
   const middle = () => {
@@ -92,7 +91,6 @@ export function lookCloser(stage: HTMLElement, button: HTMLButtonElement, rules:
       Object.assign(finger, { x: e.clientX, y: e.clientY });
       rules.drag(e.clientX - from.x, e.clientY - from.y);
     }
-    moved = e.timeStamp;
     rules.wake();
   });
   const lift = (e: PointerEvent) => {
@@ -109,7 +107,7 @@ export function lookCloser(stage: HTMLElement, button: HTMLButtonElement, rules:
       const same = e.timeStamp - wheeled < 250;
       if (!e.ctrlKey && goal.size <= 1.02 && !same) return;
       e.preventDefault();
-      wheeled = moved = e.timeStamp;
+      wheeled = e.timeStamp;
       if (!e.ctrlKey && goal.size <= 1.02) return;
       const far = e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 33 : 1);
       // A pinch on a trackpad comes as ctrl and small steps, a notch of a mouse as about 100.
@@ -120,7 +118,6 @@ export function lookCloser(stage: HTMLElement, button: HTMLButtonElement, rules:
   );
   stage.addEventListener('dblclick', (e) => {
     if ((e.target as Element).closest('button, a')) return;
-    moved = e.timeStamp;
     if (goal.size > 1.02) Object.assign(goal, { size: 1, x: 0, y: 0 });
     else enlarge(Math.min(2, rules.most), { x: e.clientX, y: e.clientY });
     rules.wake();
@@ -136,30 +133,23 @@ export function lookCloser(stage: HTMLElement, button: HTMLButtonElement, rules:
       Object.assign(goal, { size: 1, x: 0, y: 0 });
     },
     /** Goes on by `elapsed` seconds. The place stays as near the middle as `room` says for the size it goes to. */
-    step(
-      elapsed: number,
-      room: (size: number) => { x: number; up: number; down: number },
-      at_once: boolean,
-    ) {
+    step(elapsed: number, room: (size: number) => { x: number; up: number; down: number }) {
       const most = room(goal.size);
       goal.x = clamp(goal.x, -most.x, most.x);
       goal.y = clamp(goal.y, -most.down, most.up);
-      if (at_once) Object.assign(view, goal);
-      else
-        for (const key of ['size', 'x', 'y'] as const) {
-          // A soft spring that runs a little past its end.
-          for (let i = 0; i < 4; i++) {
-            speed[key] += ((goal[key] - view[key]) * 130 - speed[key] * 18) * (elapsed / 4);
-            view[key] += speed[key] * (elapsed / 4);
-          }
+      for (const key of ['size', 'x', 'y'] as const) {
+        // A soft spring that runs a little past its end.
+        for (let i = 0; i < 4; i++) {
+          speed[key] += ((goal[key] - view[key]) * 130 - speed[key] * 18) * (elapsed / 4);
+          view[key] += speed[key] * (elapsed / 4);
         }
+      }
       view.size = Math.max(view.size, 0.94);
       const label = (goal.size > 1.02 ? button.dataset.whole : button.dataset.closer) ?? '';
       if (button.querySelector('svg')) button.ariaLabel = button.title = label;
       else if (words.textContent !== label) words.textContent = label;
       stage.toggleAttribute('data-close', goal.size > 1.02);
       stage.style.touchAction = goal.size > 1.02 ? 'none' : 'pan-y';
-      return moved > 0 && Math.abs(speed.x) + Math.abs(speed.y) + Math.abs(speed.size) > 0.001;
     },
   };
 }
