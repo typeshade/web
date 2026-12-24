@@ -51,7 +51,7 @@ const textLink =
 
 <Base locale={locale} path="/" searchable searchTitle={f.searchTitle}>
   <Pictures locale={locale}>
-    <HomeIntro title={f.hero}>
+    <HomeIntro name={f.searchTitle} title={f.hero}>
       <p>{f.lede}</p>
       <Fragment slot="actions">
         <LinkButton variant="primary" href={quickStart} label={f.quickStart} />

@@ -1,19 +1,20 @@
 ---
 interface Props {
+  name: string;
   title: string;
 }
-const { title } = Astro.props;
+const { name, title } = Astro.props;
 const parts = title.split(/(TypeScript)/);
 ---
 
 <div class="front-hero text-center">
-  <h1
-    id="front-title"
-    class="m-0 text-balance text-[clamp(2.5rem,5.4vw,5.25rem)] font-semibold leading-[1.02] tracking-[-0.045em]"
-  >
-    {parts.map((part) => (part === 'TypeScript' ? <span class="typescript">{part}</span> : part))}
+  <h1 id="front-title" class="m-0 font-semibold">
+    <span class="name">{name}</span>
+    <span class="line">
+      {parts.map((part) => (part === 'TypeScript' ? <span class="typescript">{part}</span> : part))}
+    </span>
   </h1>
-  <div class="mx-auto mbs-5 max-inline-[60ch] text-balance text-[17px] leading-[1.7] text-text-2">
+  <div class="mx-auto mbs-3 max-inline-[60ch] text-balance text-[16px] leading-[1.7] text-text-2">
     <slot />
   </div>
   <div class="mbs-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-3 text-ui">
@@ -27,8 +28,20 @@ const parts = title.split(/(TypeScript)/);
   .typescript {
     color: #3178c6;
   }
-  h1:lang(ko) {
-    letter-spacing: -0.04em;
-    line-height: 1.12;
+  .name,
+  .line {
+    display: block;
+    text-wrap: balance;
+  }
+  .name {
+    font-size: clamp(3.5rem, 8vw, 7.5rem);
+    line-height: 1;
+    letter-spacing: -0.05em;
+  }
+  .line {
+    margin-block-start: 0.5em;
+    font-size: clamp(1.375rem, 2.5vw, 2.25rem);
+    line-height: 1.25;
+    letter-spacing: -0.03em;
   }
 </style>

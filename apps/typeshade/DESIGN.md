@@ -695,8 +695,9 @@ why lives on its own page.
   or ctrl and the wheel do. Once it is enlarged, the wheel alone enlarges and a drag moves the picture.
   While the whole picture shows, a sideways drag turns it and the page scrolls up and down as usual. Three
   icons stand in the lower right corner: play again, enlarge, and a question mark that opens a note with
-  the name of the picture and how to move it. A change back to its theme plays it again too. The word
-  TypeScript in the headline has the blue of its logo, #3178c6. What covers
+  the name of the picture and how to move it. A change back to its theme plays it again too. The name
+  TypeShade is the headline, and the line under it says what it is. The word
+  TypeScript in that line has the blue of its logo, #3178c6. What covers
   an enlarged picture (the header, the words, the icons, the note) is frosted glass, as the maintainer
   asked on 2026-12-24, and the words step aside while a drag lasts. Each picture is a chunk
   that loads after the page's `load` event, and only for the theme that shows it. Without WebGPU a
