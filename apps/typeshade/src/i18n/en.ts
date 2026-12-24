@@ -3707,11 +3707,11 @@ export const en = {
           },
           f64Builtin: {
             name: 'Builtin on an `f64`',
-            p: 'Ten builtins have an emulated body on a scalar and thirteen on a vector.',
+            p: 'The math builtins have an emulated body on a scalar and on a vector, and geometric functions such as `dot` and `normalize` take doubles.',
           },
           f64Refused: {
             name: 'Builtin with no `f64` body',
-            p: 'Refused at the call, which names the ten and the narrow to write.',
+            p: 'Refused at the call, which names the types the builtin takes.',
           },
           f64Guard: {
             name: '`f64` in a uniform',

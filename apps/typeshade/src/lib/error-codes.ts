@@ -1709,6 +1709,30 @@ export function main(): vec4 {
 }
 `,
   },
+  TS8082: {
+    trigger: `"use typeshade"
+
+let time: f32 = 0.
+
+export function setTime(v: f32) {
+  time = v
+}
+
+@fragment
+export function main(): vec4 {
+  return vec4(time, 0., 0., 1.)
+}
+`,
+    fix: `"use typeshade"
+
+declare const time: uniform<f32>
+
+@fragment
+export function main(): vec4 {
+  return vec4(time, 0., 0., 1.)
+}
+`,
+  },
   TS8099: {
     trigger: `"use typeshade"
 

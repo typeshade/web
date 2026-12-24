@@ -24,6 +24,7 @@ import type {
   ApiSignature,
   ApiTargetSupport,
 } from './api-types.ts';
+import { evaluateRegistry } from './builtin-table.ts';
 import { plain } from './authoring.ts';
 import { editorialSourceText } from './editorial-source.ts';
 import { guideSections } from './guide.ts';
@@ -411,15 +412,12 @@ interface IntrinsicTables {
   readonly preEmit: ReadonlySet<string>;
 }
 
-/** The intrinsic registry, evaluated from its own source: it imports nothing, so the spelling
- *  templates can be run here to show what each target emits. */
+/** The intrinsic registry, evaluated from its own source and the two files it reads tables
+ *  from (`evaluateRegistry`), so the spelling templates can be run here to show what each
+ *  target emits. */
 function intrinsicTables(): IntrinsicTables {
   const file = 'src/core/intrinsics.ts';
-  const js = ts.transpileModule(readFileSync(abs(file), 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const mod: Record<string, unknown> = {};
-  new Function('exports', 'require', js)(mod, () => ({}));
+  const mod = evaluateRegistry();
   const intrinsics = mod.INTRINSICS as Record<string, Spelling> | undefined;
   const portable = mod.PORTABLE_INTRINSICS as ReadonlySet<string> | undefined;
   const preEmit = mod.PRE_EMIT_INTRINSICS as ReadonlySet<string> | undefined;
