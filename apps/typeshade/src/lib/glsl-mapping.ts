@@ -267,7 +267,7 @@ function build(): GlslMapping {
       row(
         'sampler2DShadow',
         pick(shadow, 'sampler2DShadow shadowMap', 'shadow snippet').replace(
-          /^uniform\s+(\S+)\s.*$/,
+          /^uniform\s+(?:highp\s+)?(\S+)\s.*$/,
           '$1',
         ),
         'texture_depth_2d',
@@ -284,7 +284,7 @@ function build(): GlslMapping {
       row('loose', looseBlock, 'declare const scale: uniform<f32>'),
       row(
         'storage',
-        pick(storage, 'uniform sampler2D src;', 'storage snippet'),
+        pick(storage, 'sampler2D src;', 'storage snippet'),
         'declare const src: storage<array<f32>>',
       ),
       row('fetch', pick(storage, 'float _sfetch(', 'storage snippet'), 'src[i32(uv.x)]'),

@@ -1998,23 +1998,16 @@ export function fs(uv: location<1, vec2>): vec4 {
 }
 `,
   },
-  // A matrix of doubles has a df64 body for `*` alone. Since proposal 0008 the front end refuses
-  // `+`, `-` and their compound forms on one by the operands' kind (Rule 7.1), naming the
-  // matrix's own declaration as the remedy, before the fp64 pass could raise SD0041.
+  // `quantizeToF16` reads the format of an f32 and has no df64 body. The front end refuses the
+  // double by the argument's type before the fp64 pass could raise SD0041.
   SD0041: {
     code: 'TS8003',
     program: `"use typeshade"
 
-class Uniforms {
-  m: mat3<f64>
-}
-
-declare const u: uniform<Uniforms>
-
 @fragment
 export function main(uv: location<0, vec2>): vec4 {
-  const k = u.m + u.m
-  return vec4(uv, 0., 1.)
+  const x = quantizeToF16(f64(uv.x))
+  return vec4(f32(x), 0., 0., 1.)
 }
 `,
   },

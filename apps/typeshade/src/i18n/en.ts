@@ -854,6 +854,8 @@ export const en = {
           'A kernel function with `@workgroup_size` that has a loop which reduces (Rule 8.22). A reduction always runs in the tree of 256, so an attribute that asks for another size cannot be honored. The message names the function and the remedy.',
         HOST_RESERVED_FIELD:
           "A field of the class of an exported binding that is named like a member of its host accessor (Rule 6.1): `set` on the class of an exported `uniform<T>` or of the element of an exported storage array, and `needsUpdate` or `dispose` on the class of an exported `uniform<T>`. The host sets a field through its accessor (`camera.pos.set(…)`), so a field of the accessor's own name cannot be reached.",
+        MODULE_VAR_WRITE_LOST:
+          'A warning. A function that no entry reaches writes a top-level `let` or a static field, an entry of the same file reads it, and no host function observes the value. A module variable is per invocation, so the write never reaches that entry. Pass the value from the host as a uniform or storage binding instead.',
         UNSUPPORTED:
           'The catch-all for a diagnostic whose site does not yet deserve its own code. It stays parked at TS8099, past the sequential range.',
       },
@@ -2504,7 +2506,7 @@ export const en = {
       'Prettier 3.6 and later then format `*.shade.ts` files with the `typeshade` parser. On Prettier 3.5, or for a shader file with another name, set that parser in an `overrides` entry. The plugin formats text and does not check the program. It is not released yet.',
     explainH: 'See what a shader costs',
     explainP:
-      "`typeshade explain`, from the `@typeshade/cli` package, reports for each entry and both targets the loops and their turns, how often each function runs, the characters of each function and the texture reads of one run. The report below is for a fragment entry with one loop of eight turns. `--format json` prints the same report as JSON.",
+      '`typeshade explain`, from the `@typeshade/cli` package, reports for each entry and both targets the loops and their turns, how often each function runs, the characters of each function and the texture reads of one run. The report below is for a fragment entry with one loop of eight turns. `--format json` prints the same report as JSON.',
     furtherH: 'Further reading',
     furtherP:
       "The [Playground](playground) is the service at work in a browser. The [design document](languageServiceDesign) in the compiler's repository, at the pinned commit, records the conventions, the adapter contracts and the order of work.",
