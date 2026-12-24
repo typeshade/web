@@ -2,7 +2,7 @@
 id: control-flow
 source: d4aec242179eabea1ccfc76da5d6ae67ebe07c480534bb0e2b1be11a12694008
 sourceLine: 828
-rules: 7.5 bQCl2VSVww-C2ENb0XqHsayO8FCLSz3RfvCaspmqyK0=
+rules: 7.5 XIa2jmV2sHnWaalYrlATtrwkR5ka0BRwxg7uEznjM_0=
 ---
 
 제어 흐름은 셰이더 본문의 분기, 반복, 디스패치를 결정합니다. 문(statement)은 실행할 작업을 정하고, 표현식은 사용할 값을 정합니다. 모든 형태는 TypeScript 문법을 따르며, 대응하는 WGSL과 GLSL 문장으로 생성됩니다.

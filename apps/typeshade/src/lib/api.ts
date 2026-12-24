@@ -268,6 +268,10 @@ const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
   'src/core/ir/builder.ts': 'authoring',
   'src/core/ir/types.ts': 'types',
   'src/core/ir/nodes.ts': 'ir',
+  'src/core/ir/nodes/const-decl.ts': 'ir',
+  // Host symbols of the builder, externFn and externVar (compiler change 0209).
+  'src/core/ir/builder/extern.ts': 'authoring',
+  'src/core/oracle/cpu-module.ts': 'cpu-oracle',
   'src/core/passes/rename-varrefs.ts': 'ir',
   // Forward-mode derivative of a module function, returned as a new module (compiler #194).
   'src/core/passes/grad.ts': 'ir',
@@ -294,6 +298,7 @@ const CATEGORY_BY_FILE: Readonly<Record<string, string>> = {
   'src/core/diagnostics/error.ts': 'diagnostics',
   'src/core/passes/lint/engine.ts': 'diagnostics',
   'src/core/passes/validate.ts': 'diagnostics',
+  'src/core/fp64/df64-lib/split.ts': 'emulated-f64',
   'src/core/fp64/df64-lib.ts': 'emulated-f64',
   'src/core/fp64/flavor-select.ts': 'emulated-f64',
   'src/core/passes/fp64-lower.ts': 'emulated-f64',
@@ -393,8 +398,12 @@ function objectKeys(file: string, names: readonly string[]): Record<string, stri
         );
       }
       // A table the compiler writes as a plain list of ids instead of as a keyed record.
-      if (init && ts.isArrayLiteralExpression(init)) {
-        out[node.name.text] = init.elements.flatMap((el) =>
+      const list =
+        init && ts.isNewExpression(init) && init.expression.getText(source) === 'Set'
+          ? init.arguments?.[0]
+          : init;
+      if (list && ts.isArrayLiteralExpression(list)) {
+        out[node.name.text] = list.elements.flatMap((el) =>
           ts.isStringLiteral(el) ? [el.text] : [],
         );
       }
@@ -441,28 +450,28 @@ function compilerTables(): CompilerTables {
     ...objectKeys('src/core/cpu-runtime/non-math-builtins.ts', ['nonMathBuiltins']),
     ...objectKeys('src/core/cpu-runtime/gpu-stubs.ts', ['GPU_STUBS']),
   };
-  // The one list of builtins the fp64 pass has an emulated-double body for. It sits in a leaf
-  // module so the front end can name it in a refusal without pulling the pass in, and both
-  // halves of the compiler read it from there.
+  // The lists of builtins the fp64 pass has an emulated-double body for. They sit in a leaf
+  // module so the front end can name them in a refusal without pulling the pass in, and both
+  // halves of the compiler read them from there.
   const fp64 = objectKeys('src/core/fp64/twins.ts', [
-    'F64_SCALAR_TWIN_FN',
-    'F64_VEC_TWIN_KIND',
-    'F64_VEC_REDUCTIONS',
+    'F64_BUILTINS',
+    'F64_VECTOR_BUILTINS',
+    'DOUBLE_ONLY_MATH',
   ]);
   const builtins = [...(oracle.BUILTINS ?? []), ...(oracle.nonMathBuiltins ?? [])];
   const stubs = oracle.GPU_STUBS ?? [];
   if (builtins.length === 0 || stubs.length === 0)
     throw new Error('[api] the CPU oracle no longer keeps its builtins in BUILTINS and GPU_STUBS');
-  if ((fp64.F64_SCALAR_TWIN_FN ?? []).length === 0)
-    throw new Error('[api] the fp64 pass no longer keeps its whitelist in F64_SCALAR_TWIN_FN');
+  if ((fp64.F64_BUILTINS ?? []).length === 0)
+    throw new Error('[api] the fp64 pass no longer keeps its whitelist in F64_BUILTINS');
   return {
     ...intrinsicTables(),
     oracleBuiltins: new Set(builtins),
     oracleStubs: new Set(stubs),
     fp64: new Set([
-      ...(fp64.F64_SCALAR_TWIN_FN ?? []),
-      ...(fp64.F64_VEC_TWIN_KIND ?? []),
-      ...(fp64.F64_VEC_REDUCTIONS ?? []),
+      ...(fp64.F64_BUILTINS ?? []),
+      ...(fp64.F64_VECTOR_BUILTINS ?? []),
+      ...(fp64.DOUBLE_ONLY_MATH ?? []),
     ]),
   };
 }

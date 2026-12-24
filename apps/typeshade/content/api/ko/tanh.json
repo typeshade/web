@@ -1,11 +1,11 @@
 {
   "slug": "tanh",
-  "source": "be4951edbf98e127a5da6b02d8970d525e0f723868f50f37094e80ee3fc0d405",
+  "source": "0a13cf7160838ac366947ff59e6b1c34c24c7234a213f4030ac59d54baebb6ac",
   "texts": {
     "summary": "tanh(x): 성분별 쌍곡 탄젠트이며 sinh(x)/cosh(x)와 같습니다. x → ±∞일 때 ±1로 포화합니다.",
     "description": "WGSL과 GLSL ES 3.00에서 같은 이름을 사용합니다.",
-    "targets.wgsl": "`tanh(x)`.",
-    "targets.glsl": "`tanh(x)`.",
+    "targets.wgsl": "`tanh(x)`. `f64` 피연산자에서는 fp64 패스가 이를 `df64` 헬퍼로 다시 씁니다.",
+    "targets.glsl": "`tanh(x)`. `f64` 피연산자에서는 fp64 패스가 이를 `df64` 헬퍼로 다시 씁니다.",
     "targets.cpu": "오라클이 f64로 계산합니다."
   }
 }

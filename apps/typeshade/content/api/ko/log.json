@@ -1,11 +1,11 @@
 {
   "slug": "log",
-  "source": "947bf4e022ebbd657492fd4bd46d9c917dd05afa2656ffa4c2b11e6f8491a062",
+  "source": "ff0f1a8e3ce55f1905e2a1ca7af7ed79373fe0256a781ac5ef232af023aa09b3",
   "texts": {
     "summary": "log(x): 자연로그이며, 성분별로 계산합니다.",
     "description": "[`log2`](/api/log2/)는 밑이 2인 형태입니다. 명세상 `x <= 0`에서는 값이 정의되지 않으므로, 인자가 0에 이를 수 있다면 [`max`](/api/max/)로 인자에 하한을 둡니다.",
-    "targets.wgsl": "`log(x)`로 생성합니다.",
-    "targets.glsl": "`log(x)`로 생성합니다.",
+    "targets.wgsl": "`log(x)`로 생성합니다. `f64` 피연산자에서는 fp64 패스가 이를 `df64` 헬퍼로 다시 씁니다.",
+    "targets.glsl": "`log(x)`로 생성합니다. `f64` 피연산자에서는 fp64 패스가 이를 `df64` 헬퍼로 다시 씁니다.",
     "targets.cpu": "오라클이 f64로 계산합니다."
   }
 }

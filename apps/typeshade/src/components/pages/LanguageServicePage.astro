@@ -14,7 +14,7 @@ import { slugify } from '../../lib/slug.ts';
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 const c = copyFor(locale).languageService;
-const headings = [c.layersH, c.requestsH, c.documentsH, c.packagingH, c.exampleH, c.formatH, c.furtherH].map((h) => ({ depth: 2, slug: slugify(h), text: h }));
+const headings = [c.layersH, c.requestsH, c.documentsH, c.packagingH, c.exampleH, c.formatH, c.explainH, c.furtherH].map((h) => ({ depth: 2, slug: slugify(h), text: h }));
 const sample = `import { createTypeshadeLanguageService } from '${PACKAGE_NAME}/language-service'
 
 // readDocument reads a file a document imports that the editor has not opened.
@@ -28,6 +28,19 @@ const output = service.getCompiledOutput(uri, 'wgsl')
 
 service.updateDocument(uri, nextSource)
 service.closeDocument(uri)`;
+
+const explainReport = `$ npx typeshade explain waves.shade.ts
+waves.shade.ts
+
+main, @fragment, line 4
+
+                                          WGSL  GLSL
+  characters in the functions it reaches   406   357
+  texture reads in one run, at least         0     0
+  texture reads in one run, at most          0     0
+
+  loops   turns  at most in one run         WGSL         GLSL  why it stays a loop
+  line 6      8                   8  written out  written out`;
 
 const prettierrc = `{
   "plugins": ["@typeshade/prettier-plugin"]
@@ -74,6 +87,12 @@ const prettierrc = `{
     <p><Rich text={c.formatP} locale={locale} /></p>
     <Code code={prettierrc} lang="json" title=".prettierrc" locale={locale} />
     <p><Rich text={c.formatNote} locale={locale} /></p>
+  </section>
+
+  <section>
+    <h2 id={slugify(c.explainH)}>{c.explainH}</h2>
+    <p><Rich text={c.explainP} locale={locale} /></p>
+    <Code code={explainReport} lang="text" title="terminal" locale={locale} />
   </section>
 
   <section>
