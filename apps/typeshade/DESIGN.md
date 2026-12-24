@@ -689,8 +689,9 @@ why lives on its own page.
   is only a dim glow behind the peaks: a stage that was lapis all over tired the eyes, as the
   maintainer said on 2026-12-24. `<html data-ground>` names the ground (`paper` or `night`), and a
   script sets it before the first paint. Each picture has a box of its own: 16:9 on a wide screen, a taller
-  one on a phone. Nothing enlarges by itself: a button, two fingers or ctrl and the wheel do. While
-  the whole picture shows, a sideways drag turns it and the page scrolls up and down as usual. A
+  one on a phone. Nothing enlarges by itself: a button, a double click, two fingers
+  or ctrl and the wheel do. Once it is enlarged, the wheel alone enlarges and a drag moves the picture.
+  While the whole picture shows, a sideways drag turns it and the page scrolls up and down as usual. A
   second button plays it again, and so does a change back to its theme. Each picture is a chunk
   that loads after the page's `load` event, and only for the theme that shows it. Without WebGPU a
   still stands in its place, and with reduced motion the finished picture. The

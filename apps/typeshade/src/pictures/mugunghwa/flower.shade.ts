@@ -114,7 +114,8 @@ function vein(s: Seat, id: u32, age: f32): vec3 {
   // The bud is a narrow column that closes at its tip.
   const column = PETAL * 0.17 * sin(3.1416 * min(0.14 + r * 0.85, 1.0)) * smoothstep(-0.02, 0.1, r);
   const wide = mix(far, column, bud);
-  const loose = hash(id * 7 + 4) > 0.817 ? 0.653 : 0.12;
+  // Only a few leave the petal, and not far.
+  const loose = hash(id * 11 + 8) > 0.96 ? 0.34 : 0.12;
   const off = stray * (loose * (0.3 + r) * (1.0 - bud * 0.8));
   return lean(vec3(cos(angle) * wide, sin(angle) * wide, cup)) + off;
 }
@@ -227,7 +228,7 @@ export function particleVs(vi: builtin<"vertex_index">, ii: builtin<"instance_in
   const spread = 0.12 + 0.88 * opened(s, f32(id % 5), r) ** 1.5;
   const ends = smoothstep(0.0, 0.08, r) * (1.0 - smoothstep(0.95, 1.05, r));
   const petal = spread * ends * s.give.x * s.give.y * (stamen(id) ? show : calyx(id) ? 2.6 * smoothstep(0.75, 0.3, s.pose.z) / max(spread, 0.1) * 0.4 : rim);
-  const thread = stamen(id) || calyx(id) ? 1.0 : mix(0.4, 0.3, s.give.z) + mix(2.6, 5.5, s.give.z) * hash(id * 7 + 9) ** 6.0;
+  const thread = stamen(id) || calyx(id) ? 1.0 : mix(0.4, 0.3, s.give.z) + 2.6 * hash(id * 7 + 9) ** 6.0;
   const here = project(s, body.xyz);
   const before = project(s, body.xyz - vel * world.dt);
   // A nearer particle is larger and brighter, which shows the depth.

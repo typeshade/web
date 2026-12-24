@@ -1,5 +1,6 @@
-// Looking closer: two fingers, ctrl and the wheel, or the button. While it is enlarged one finger moves
-// the picture. A page around it still scrolls up and down while the whole picture is shown.
+// Looking closer: two fingers, a double click, ctrl and the wheel, or the button. While it is enlarged
+// the wheel alone enlarges too, and a drag moves the picture. A page around it still scrolls up and down
+// while the whole picture is shown.
 
 export interface View {
   /** How much it is enlarged now; 1 shows all of it. */
@@ -28,6 +29,7 @@ export function lookCloser(stage: HTMLElement, button: HTMLButtonElement, rules:
   const fingers = new Map<number, { x: number; y: number }>();
   let from = { x: 0, y: 0 };
   let moved = 0;
+  let wheeled = -Infinity;
   const clamp = (v: number, low: number, high: number) => Math.min(Math.max(v, low), high);
   const middle = () => {
     const box = stage.getBoundingClientRect();
@@ -89,12 +91,26 @@ export function lookCloser(stage: HTMLElement, button: HTMLButtonElement, rules:
   stage.addEventListener(
     'wheel',
     (e) => {
-      if (!e.ctrlKey) return;
+      // The turn of the wheel that ends at the whole picture does not run on into the page.
+      const same = e.timeStamp - wheeled < 250;
+      if (!e.ctrlKey && goal.size <= 1.02 && !same) return;
       e.preventDefault();
-      enlarge(goal.size * Math.exp(-e.deltaY * 0.01), { x: e.clientX, y: e.clientY });
+      wheeled = moved = e.timeStamp;
+      if (!e.ctrlKey && goal.size <= 1.02) return;
+      const far = e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 33 : 1);
+      // A pinch on a trackpad comes as ctrl and small steps, a notch of a mouse as about 100.
+      const rate = e.ctrlKey && Math.abs(far) < 50 ? 0.01 : 0.002;
+      enlarge(goal.size * Math.exp(-far * rate), { x: e.clientX, y: e.clientY });
     },
     { passive: false },
   );
+  stage.addEventListener('dblclick', (e) => {
+    if ((e.target as Element).closest('button, a')) return;
+    moved = e.timeStamp;
+    if (goal.size > 1.02) Object.assign(goal, { size: 1, x: 0, y: 0 });
+    else enlarge(Math.min(2, rules.most), { x: e.clientX, y: e.clientY });
+    rules.wake();
+  });
   button.onclick = () => {
     if (goal.size > 1.02) Object.assign(goal, { size: 1, x: 0, y: 0 });
     else enlarge(rules.most, middle());
