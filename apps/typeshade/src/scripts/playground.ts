@@ -13,6 +13,7 @@ import type {
   View,
 } from './playground/contracts.ts';
 import { createCpuProgram } from './playground/cpu-program.ts';
+import { createDeclarationFile } from './playground/declaration-file.ts';
 import { registerEditorProviders } from './playground/editor-providers.ts';
 import { emitGlsl, emitWgsl } from './playground/emission.ts';
 import { createGpuProgram } from './playground/gpu-program.ts';
@@ -62,6 +63,9 @@ import type {
 import { errorLink } from './error-links.ts';
 import { BindingsModel } from './playground-bindings.ts';
 import { diagnosticsForDocument } from './playground-diagnostics.ts';
+import { bytes, url } from 'virtual:compiler-wasm';
+import { megabytes } from './compiler-link.ts';
+import type { CompilerState } from './compiler-start.ts';
 import { createLanguageClient, type Analysis, type LanguageClient } from './playground-language.ts';
 import { installOracleTextures } from './playground-oracle-textures.ts';
 import { encodeSource, parseAspect, PLAYGROUND_ASPECT } from './source-link.ts';
@@ -132,9 +136,11 @@ function mount(root: HTMLElement): void {
   // note under the frame explains.
   const frameWait = root.querySelector('[data-frame-wait]');
   const frameWaitText = root.querySelector('[data-frame-wait-text]');
-  const waitFor = (step: 'compiling' | 'drawing' | null): void => {
+  const waitFor = (step: 'compiler' | 'failed' | 'compiling' | 'drawing' | null): void => {
     if (!(frameWait instanceof HTMLElement)) return;
     frameWait.hidden = step === null;
+    // Nothing is on its way after a start that failed, so the line stands without its spinner.
+    frameWait.classList.toggle('frame-wait-still', step === 'failed');
     const text = step ? frameWait.dataset[step] : undefined;
     if (text && frameWaitText instanceof HTMLElement) frameWaitText.textContent = text;
   };
@@ -170,6 +176,8 @@ function mount(root: HTMLElement): void {
    *  repaints from it without asking the worker again. */
   let lastAnalysis: Analysis | undefined;
   let analysedVersion = -1;
+  /** The version the last analysis was asked for. */
+  let askedVersion = -1;
   const serviceFailed = (message?: string): void => {
     waitFor(null);
     if (status instanceof HTMLElement) status.textContent = copy.serviceFailed;
@@ -180,26 +188,76 @@ function mount(root: HTMLElement): void {
       ? `${copy.serviceFailed}: ${message}`
       : copy.serviceFailed;
   };
-  /** The language worker, opened as early as the page runs so it boots while Monaco is still
-   *  loading from the CDN; the two arrive in either order and the first analysis waits for
-   *  both. It carries the compiler and the TypeScript it is built on, which is why it is a
-   *  worker: that is a megabyte of script the main thread should never parse or run. */
-  const openLanguageWorker = (): LanguageClient | undefined => {
-    if (typeof Worker !== 'function') return undefined;
-    try {
-      const worker = new Worker(new URL('./playground-language-worker.ts', import.meta.url), {
-        type: 'module',
-      });
-      return createLanguageClient(
-        worker,
-        (asked) => asked === version,
-        (message) => serviceFailed(message),
-      );
-    } catch {
-      return undefined;
+  /** Whether the compiler runs, so an edit during its start leaves the start's line alone. */
+  let compilerRuns = false;
+  /** Set while the compiler's last start is a failure. */
+  let compilerDown = false;
+  /** Told when a start fails, by what waits for an answer of the compiler and can go without. */
+  const onceDown = new Set<() => void>();
+  /** The compiler's start, as the reader sees it: how much has arrived, and, when it does not
+   *  start, what to do. `render()` starts it again too, so an edit is another way to try. */
+  const showCompilerState = (state: CompilerState): void => {
+    compilerDown = state.state === 'failed';
+    if (state.state === 'starting') {
+      root.classList.remove('has-errors');
+      status.textContent = copy.downloading
+        .replace('{loaded}', megabytes(state.loaded))
+        .replace('{total}', megabytes(state.total));
+      if (state.loaded === 0) {
+        diagnosticsPane.textContent = '';
+        waitFor('compiler');
+      }
+      return;
     }
+    if (state.state === 'ready') {
+      compilerRuns = true;
+      status.textContent = editor ? copy.starting : copy.loading;
+      waitFor('compiling');
+      return;
+    }
+    console.error('[playground] the compiler did not start:', state.reason);
+    for (const each of onceDown) each();
+    onceDown.clear();
+    waitFor('failed');
+    status.textContent = copy.errors;
+    root.classList.add('has-errors');
+    root.classList.remove('has-output');
+    const said = document.createElement('li');
+    said.className = 'error';
+    said.textContent = copy.compilerFailed;
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.dataset.compilerRetry = '';
+    again.textContent = copy.tryAgain;
+    again.addEventListener('click', () => {
+      // The button goes with the message, so the focus moves to the line that takes over.
+      status.tabIndex = -1;
+      status.focus();
+      client?.start();
+    });
+    const next = document.createElement('li');
+    next.append(again);
+    diagnosticsPane.replaceChildren(said, next);
   };
-  const client = openLanguageWorker();
+  /** The language worker. It carries the TypeShade front end and TypeScript, which the main
+   *  thread should never parse or run. It opens when the editor shows, and not under the
+   *  gallery's tiles, whose pictures the build made. A link that opens the editor opens it while
+   *  Monaco is still loading from the CDN; the two arrive in either order, and the first
+   *  analysis waits for both. */
+  const client: LanguageClient | undefined =
+    typeof Worker === 'function'
+      ? createLanguageClient(
+          () =>
+            new Worker(new URL('./playground-language-worker.ts', import.meta.url), {
+              type: 'module',
+            }),
+          { url, bytes },
+          (asked) => asked === version,
+          (message) => serviceFailed(message),
+          showCompilerState,
+        )
+      : undefined;
+  const inGallery = (): boolean => root.dataset.view === 'gallery';
   // The files an example imports (Rule 3.9), which the editor does not hold, by the uri an
   // import beside the document resolves to. Sent before the first update, so the worker holds
   // them by the time it reads an import.
@@ -969,7 +1027,7 @@ function mount(root: HTMLElement): void {
    *  the options bar calls this too, and for that the last analysis is repainted at once,
    *  since the document has not changed. Debounced by the caller on an edit. */
   const render = (): void => {
-    if (!editor || !model || !monacoApi) return;
+    if (!editor || !model || !monacoApi || inGallery()) return;
     if (lastAnalysis && analysedVersion === version) {
       paintAnalysis(lastAnalysis);
       return;
@@ -978,9 +1036,13 @@ function mount(root: HTMLElement): void {
       serviceFailed();
       return;
     }
+    client.start();
     const asked = version;
-    status.textContent = analysedVersion < 0 ? copy.starting : copy.idle;
-    if (analysedVersion < 0) waitFor('compiling');
+    askedVersion = asked;
+    if (compilerRuns) {
+      status.textContent = analysedVersion < 0 ? copy.starting : copy.idle;
+      if (analysedVersion < 0) waitFor('compiling');
+    } else if (!compilerDown) waitFor('compiler');
     void client
       .request('analysis', documentUri, asked, {})
       .then(async (analysis) => {
@@ -1287,6 +1349,8 @@ function mount(root: HTMLElement): void {
     currentChoice,
     workspace,
     host,
+    compilerStopped: () =>
+      compilerDown ? Promise.resolve() : new Promise<void>((resolve) => onceDown.add(resolve)),
     state: {
       get model() {
         return model;
@@ -1375,7 +1439,13 @@ function mount(root: HTMLElement): void {
     if (!(gallery instanceof HTMLElement)) return;
     root.dataset.view = view;
     if (view === 'editor') {
+      client?.start();
       editor?.layout();
+      // What the editor holds was not compiled under the tiles. A tile opens its own example
+      // first, which asks for itself.
+      queueMicrotask(() => {
+        if (askedVersion !== version) render();
+      });
       // Back from the tiles: host.ts's frame went with the editor, so it runs again.
       if (resultBy === 'host') host.autoRunHost();
     } else host.stopHost();
@@ -1426,6 +1496,7 @@ function mount(root: HTMLElement): void {
   }
 
   status.textContent = copy.loading;
+  if (!inGallery()) client?.start();
   Promise.all([loadMonaco(), openingLoader.openingSource()])
     .then(([monaco, opening]) => {
       monacoApi = monaco;
@@ -1527,6 +1598,26 @@ function mount(root: HTMLElement): void {
         'semanticHighlighting.enabled': true,
       });
 
+      /** Puts the cursor where go to definition landed, in the file now shown. */
+      const revealIn = (selection: any): void => {
+        if (selection) {
+          if ('startLineNumber' in selection) {
+            editor.setSelection(selection);
+            editor.revealRangeInCenter(selection);
+          } else {
+            editor.setPosition(selection);
+            editor.revealPositionInCenter(selection);
+          }
+        }
+        editor.focus();
+      };
+      const declarationFile = createDeclarationFile(monaco, client, () => version);
+      // The declaration file is read and never written; every other file is edited.
+      editor.onDidChangeModel(() => {
+        const readOnly = editor.getModel() === declarationFile.model;
+        editor.updateOptions({ readOnly, readOnlyMessage: { value: copy.workspace.declaration } });
+      });
+
       registerEditorProviders(
         monaco,
         () => ({
@@ -1543,18 +1634,14 @@ function mount(root: HTMLElement): void {
           modelForPath: (path) => workspace.extras.get(path)?.model,
           openFile: (path, selection) => {
             workspace.showFile(path);
-            if (selection) {
-              if ('startLineNumber' in selection) {
-                editor.setSelection(selection);
-                editor.revealRangeInCenter(selection);
-              } else {
-                editor.setPosition(selection);
-                editor.revealPositionInCenter(selection);
-              }
-            }
-            editor.focus();
+            revealIn(selection);
+          },
+          openDeclaration: (selection) => {
+            workspace.openDeclaration(declarationFile.model);
+            revealIn(selection);
           },
         },
+        declarationFile,
       );
 
       // The files beside it first, then the document: the worker holds each from the moment
@@ -1601,6 +1688,8 @@ function mount(root: HTMLElement): void {
       pendingOpen = undefined;
     })
     .catch((error) => {
+      // No editor, so nothing to compile, and no line about the compiler over this one.
+      client?.dispose();
       status.textContent = copy.errors;
       root.classList.add('has-errors');
       waitFor(null);

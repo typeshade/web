@@ -105,6 +105,12 @@
 //      frame until Run is clicked. Run from the Result tab on loop-fuse, whose run() draws
 //      nothing and returns arrays, keeps the Result tab with the arrays plotted on the frame
 //      and the value on a line under it, as on host-helper, which draws
+//  54. go to definition on a built-in name (compiler change 0201): F12 on a constructor, a
+//      builtin function, a member of `Math`, a resource type and a stage attribute opens the
+//      declaration file in a read-only tab at that declaration; its language is not
+//      `typescript`, it is coloured, it holds no marker and takes no keystroke; the main tab
+//      brings the cursor back; find references lists it and rename offers no edit in it; and
+//      opening another example closes it. The main chunk holds none of its text
 //  50. the workspace: a bare link opens on the gallery, a tile opens that example in the
 //      editor with a tab for each file it imports, an edit to the imported file changes the
 //      emitted WGSL, a new file is a tab the main file can import, the link carries the
@@ -1772,6 +1778,207 @@ async function checkBindings(page, problems) {
   console.log(`  a value across an edit: sun_az held at ${kept}`);
 }
 
+/** The names F12 is asked about, each with what the line it lands on has to hold. */
+const DECLARED = [
+  ['vec4(n', 0, /^declare function vec4\b/],
+  ['normalize(', 0, /^declare function normalize\b/],
+  ['Math.max', 'Math.'.length, /^\s+max\(/],
+  ['uniform<', 0, /^(?:type|declare function) uniform\b/],
+  ['@fragment', 1, /^declare function fragment\b/],
+];
+const DECLARATION_SAMPLE = `"use typeshade";
+declare const tint: uniform<vec4>;
+
+@fragment
+export function fs(): location<0, vec4> {
+  const n = normalize(vec3(1.0, 2.0, 3.0));
+  return vec4(n, Math.max(0.5, 1.0)) + tint;
+}
+`;
+const DECLARATION_TAB = '[data-file-tab="lib.typeshade.d.ts"]';
+
+const editorState = (page) =>
+  page.evaluate(() => {
+    const editor = window.monaco.editor.getEditors()[0];
+    const model = editor.getModel();
+    const position = editor.getPosition();
+    return {
+      uri: model.uri.toString(),
+      language: model.getLanguageId(),
+      line: model.getLineContent(position.lineNumber),
+      at: `${position.lineNumber}:${position.column}`,
+      length: model.getValueLength(),
+      readOnly: editor.getOption(window.monaco.editor.EditorOption.readOnly),
+      markers: window.monaco.editor.getModelMarkers({ resource: model.uri }).length,
+    };
+  });
+
+/** Puts the cursor `into` characters into the first `needle` of the file the editor shows. */
+const cursorOn = (page, needle, into) =>
+  page.evaluate(
+    ([text, offset]) => {
+      const editor = window.monaco.editor.getEditors()[0];
+      const model = editor.getModel();
+      const at = model.getPositionAt(model.getValue().indexOf(text) + offset + 1);
+      editor.setPosition(at);
+      editor.revealPositionInCenter(at);
+      editor.focus();
+    },
+    [needle, into],
+  );
+
+async function checkDeclarations(page, problems) {
+  await typeSource(page, DECLARATION_SAMPLE);
+  const main = await editorState(page);
+  for (const [needle, into, wanted] of DECLARED) {
+    await cursorOn(page, needle, into);
+    const from = await editorState(page);
+    await page.keyboard.press('F12');
+    try {
+      await page.waitForSelector(`${DECLARATION_TAB}[aria-current="true"]`, { timeout: 15_000 });
+    } catch {
+      problems.push(`F12 on ${needle} opened no declaration file`);
+      return;
+    }
+    await page.waitForTimeout(300);
+    const there = await editorState(page);
+    if (there.language === 'typescript')
+      problems.push("the declaration file is a typescript model, which Monaco's worker takes");
+    if (!wanted.test(there.line))
+      problems.push(`F12 on ${needle} landed on ${JSON.stringify(there.line)}`);
+    if (!there.readOnly) problems.push('the declaration file is not read-only');
+    if (there.markers > 0) problems.push(`the declaration file holds ${there.markers} marker(s)`);
+    console.log(`  F12 ${needle}: ${there.line.trim().slice(0, 60)}`);
+    await page.click(`[data-file-tab="${await mainTab(page)}"]`);
+    await page.waitForTimeout(200);
+    const back = await editorState(page);
+    if (back.uri !== main.uri || back.at !== from.at || back.readOnly)
+      problems.push(
+        `going back after F12 on ${needle} showed ${back.uri} at ${back.at}, read-only ${back.readOnly}; it was left at ${from.at}`,
+      );
+  }
+
+  // Open it again from the tab, and look at it as a reader does.
+  await page.click(DECLARATION_TAB);
+  await page.waitForTimeout(800);
+  if (!(await editorState(page)).line.startsWith('declare function fragment'))
+    problems.push('the declaration tab did not come back where it was left');
+  const classes = await page.evaluate(
+    () =>
+      new Set(
+        [...document.querySelectorAll('.monaco-editor .view-line > span > span')].map(
+          (span) => span.className,
+        ),
+      ).size,
+  );
+  if (classes < 3)
+    problems.push(`the declaration file is not coloured: ${classes} token class(es)`);
+  const before = (await editorState(page)).length;
+  await page.keyboard.type('x');
+  if ((await editorState(page)).length !== before)
+    problems.push('a keystroke changed the declaration file');
+  await page.keyboard.press('Escape');
+
+  await page.click(`[data-file-tab="${await mainTab(page)}"]`);
+  await cursorOn(page, 'normalize(', 0);
+  const referenced = await page.evaluate(async () => {
+    const editor = window.monaco.editor.getEditors()[0];
+    editor.trigger('check', 'editor.action.referenceSearch.trigger', null);
+    await new Promise((done) => setTimeout(done, 1_500));
+    return document.querySelector('.reference-zone-widget')?.innerText ?? '';
+  });
+  if (!referenced.includes('lib.typeshade.d.ts'))
+    problems.push('find references on normalize does not list its declaration');
+  await page.keyboard.press('Escape');
+  await cursorOn(page, 'normalize(', 0);
+  await page.keyboard.press('F2');
+  await page.waitForTimeout(1_000);
+  // Monaco opens its box on any word, so what is held is that accepting it changes nothing.
+  const unrenamed = await editorState(page);
+  if (await page.isVisible('.rename-box input')) {
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('renamed');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1_000);
+  }
+  await page.keyboard.press('Escape');
+  const sources = await page.evaluate(() =>
+    window.monaco.editor.getModels().map((model) => model.getValue()),
+  );
+  if (sources.some((source) => /\brenamed\b/.test(source)))
+    problems.push('rename on a built-in name wrote the new name');
+  if ((await editorState(page)).uri !== unrenamed.uri)
+    problems.push('rename on a built-in name left the file');
+
+  // A row with no room for the tab scrolls to it, close button and all, and the page stays put.
+  const strip = await page.evaluate(async (selector) => {
+    const row = document.querySelector('[data-file-tabs]');
+    row.style.maxWidth = '190px';
+    const top = window.scrollY;
+    document.querySelector(selector).click();
+    await new Promise((done) => setTimeout(done, 200));
+    const edge = row.getBoundingClientRect();
+    const close = document.querySelector(`${selector} + .file-close`).getBoundingClientRect();
+    const result = { over: close.right - edge.right, moved: window.scrollY - top };
+    row.style.maxWidth = '';
+    return result;
+  }, DECLARATION_TAB);
+  if (strip.over > 0.5)
+    problems.push(`the declaration tab's close button is ${strip.over}px past the row of tabs`);
+  if (strip.moved !== 0) problems.push(`opening the tab moved the page by ${strip.moved}px`);
+
+  // On a phone the buttons beside the tabs keep their icons whole.
+  const wide = page.viewportSize();
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: wide.height });
+    await page.waitForTimeout(200);
+    const icons = await page.evaluate(() =>
+      [...document.querySelectorAll('.file-bar button')]
+        .filter((button) => button.querySelector('svg') && button.getClientRects().length > 0)
+        .map((button) => {
+          const icon = button.querySelector('svg:not([hidden])');
+          return { button: button.ariaLabel, width: icon.getBoundingClientRect().width };
+        }),
+    );
+    if (icons.length < 3) problems.push(`at ${width}px the bar shows ${icons.length} icon buttons`);
+    for (const icon of icons)
+      if (icon.width < 16)
+        problems.push(`at ${width}px the icon of ${icon.button} is ${icon.width}px wide, not 16`);
+  }
+  await page.setViewportSize(wide);
+  await page.waitForTimeout(200);
+
+  // The close button takes the tab away and leaves the file that was up.
+  await page.click(DECLARATION_TAB);
+  await page.click(`${DECLARATION_TAB} + .file-close`);
+  await page.waitForTimeout(200);
+  if ((await page.locator(DECLARATION_TAB).count()) !== 0)
+    problems.push('the close button left the declaration tab');
+  const closed = await editorState(page);
+  if (closed.uri !== main.uri || closed.readOnly)
+    problems.push(
+      `closing the declaration file showed ${closed.uri}, read-only ${closed.readOnly}`,
+    );
+
+  // Another example replaces the workspace, the declaration tab with it.
+  await cursorOn(page, 'normalize(', 0);
+  await page.keyboard.press('F12');
+  await page.waitForSelector(`${DECLARATION_TAB}[aria-current="true"]`, { timeout: 15_000 });
+  await pickExample(page, 'imported-noise');
+  if ((await page.locator(DECLARATION_TAB).count()) !== 0)
+    problems.push('opening another example left the declaration tab');
+  const picked = await editorState(page);
+  if (picked.uri !== main.uri || picked.readOnly)
+    problems.push(`another example showed ${picked.uri}, read-only ${picked.readOnly}`);
+  if ((await page.locator('[data-file-tab="noise.shade.ts"]').count()) !== 1)
+    problems.push('the example opened after a declaration file has no tab for its import');
+  await pickExample(page, 'hello');
+}
+
+/** The name on the tab of the file the canvas runs, the first of the strip. */
+const mainTab = (page) =>
+  page.evaluate(() => document.querySelector('[data-file-tabs] [data-file-tab]').dataset.fileTab);
+
 async function checkRoute(browser, origin, route) {
   const { page, pageErrors, cdnFailures } = await openPage(browser);
   const problems = [];
@@ -2954,6 +3161,10 @@ async function checkRoute(browser, origin, route) {
           `  rename: ${renamed.name} to Renamed, ${after.fresh} of ${renamed.before} occurrence(s)`,
         );
       }
+      await typeSource(page, sample);
+
+      // ── the declaration file ────────────────────────────────────────────────────────────
+      await checkDeclarations(page, problems);
       await typeSource(page, sample);
 
       // ── semantic tokens ─────────────────────────────────────────────────────────────────

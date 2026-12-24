@@ -40,6 +40,7 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
   data-default-example={opening}
   data-copy={JSON.stringify(runtimeCopy)}
   data-compiler-package={compilerPackage().path}
+  data-cli-package={compilerPackage().cli.path}
   data-blank={seeded ? undefined : blank}
   data-view={seeded ? 'editor' : undefined}
 >
@@ -241,7 +242,7 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
                 compiling it, drawing it. The stylesheet takes it away once a GPU canvas draws or
                 the CPU canvas shows; the script takes it away on a failure, which the note under
                 the frame then explains. */}
-            <div class="frame-wait" data-frame-wait role="status" data-compiling={t.wait.compiling} data-drawing={t.wait.drawing}><span class="frame-wait-spin" aria-hidden="true"></span><span data-frame-wait-text>{t.wait.loading}</span></div>
+            <div class="frame-wait" data-frame-wait role="status" data-compiler={t.wait.compiler} data-failed={t.compilerFailed} data-compiling={t.wait.compiling} data-drawing={t.wait.drawing}><span class="frame-wait-spin" aria-hidden="true"></span><span data-frame-wait-text>{t.wait.loading}</span></div>
           </div>
           {/* The transport: the shader clock the canvas draws at, held or run from zero, and
               the frame on the whole screen. */}
@@ -275,6 +276,9 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
       </div>
     </div>
   </div>
+  {/* The scripts this tool loads carry third-party material, the WGSL specification's text
+      among it; the compiler's notices are served beside them (src/pages/playground/NOTICE.txt.ts). */}
+  <p class="playground-notices"><a href="/playground/NOTICE.txt">{t.notices}</a></p>
 </section>
 
 {/* Which view the tool opens on, set before the first paint so a link to an example never
@@ -306,6 +310,8 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
   /* The two views: the gallery a bare link opens on, and the tool. One is shown at a time, and
      the tool stays mounted under the gallery so the editor is ready when a tile is picked. */
   .ts-playground[data-view='gallery'] > :not([data-gallery]) { display: none; }
+  .playground-notices { margin: 0; padding: 6px 14px; border-block-start: 1px solid var(--color-line-1); font-size: .75rem; text-align: end; }
+  .playground-notices a { color: var(--color-text-3); text-decoration: underline; }
   .ts-playground:not([data-view='gallery']) > [data-gallery] { display: none; }
   .playground-gallery { padding: 20px 14px 28px; background: var(--color-ground); }
   /* The heading and its line on the left, and on the right the one way in that is not an
@@ -360,6 +366,8 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
   .file-tabs :global(input[aria-invalid='true']) { border-color: var(--color-diag); }
   .file-tabs :global(.file-rename) { display: inline-flex; flex: none; align-items: center; }
   .file-tabs :global(.file-suffix) { padding-inline: 2px 8px; color: var(--color-text-3); font: 500 .75rem/1.4 var(--font-mono); }
+  /* The tooltip's box around each button keeps its width, or a phone's bar squeezes the icon. */
+  .file-bar > :global(.ui-tooltip-host) { flex: none; }
   /* The header's icons (SiteHeader.astro): 24-unit strokes of 2, round ends, 16px, currentColor. */
   .file-add svg { inline-size: 16px; block-size: 16px; }
   /* Run host.ts: the 24px face of the buttons beside it, with its word, since a bare triangle
@@ -371,7 +379,7 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
      the three beside it, and the aria-label names it. 32rem leaves the tabs about 280px with
      the word, the width two tabs of an example's names take. */
   @container file-bar (max-width: 32rem) {
-    .file-run { justify-content: center; inline-size: var(--ui-control-height-small); padding: 0; }
+    .file-run, .file-add { justify-content: center; inline-size: var(--ui-control-height-small); min-inline-size: 0; padding: 0; }
     .file-run svg { inline-size: 16px; block-size: 16px; }
     .file-run [data-run-host-label] { display: none; }
   }
@@ -532,6 +540,8 @@ const { t, host, examples, seeded, library, opening, importsBefore, importsAfter
   .gpu-frame:has(> canvas[data-gpu-canvas]:not([data-backend='none'])) > img, .gpu-frame[data-drawn] > img { display: none; }
   .frame-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgb(0 0 0 / 0.62); color: #fff; font: 500 .75rem/1.4 var(--font-sans); white-space: nowrap; pointer-events: none; }
   .frame-wait[hidden], .gpu-frame:has(> canvas[data-gpu-canvas]:not([data-backend='none'])) > .frame-wait, .gpu-frame:has(> canvas[data-canvas]:not([hidden])) > .frame-wait { display: none; }
+  .frame-wait-still { width: max-content; max-width: calc(100% - 24px); border-radius: var(--radius-sm); white-space: normal; text-align: center; }
+  .frame-wait-still .frame-wait-spin { display: none; }
   .frame-wait-spin { width: 12px; height: 12px; border: 2px solid rgb(255 255 255 / 0.35); border-top-color: #fff; border-radius: 50%; animation: frame-wait-spin .8s linear infinite; }
   @keyframes frame-wait-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .frame-wait-spin { animation: none; } }

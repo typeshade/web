@@ -1,5 +1,10 @@
 @layer theme, base, antd, components, utilities;
+/* Astryx takes the component-library slot, so that the order above holds even when a shared
+   component stylesheet declares it first. */
+@layer antd.reset, antd.site-type, antd.astryx-base, antd.astryx-theme;
 @import 'tailwindcss';
+@import '@astryxdesign/core/astryx.css' layer(antd);
+@import '../theme/typeshade.css' layer(antd);
 @import '@typeshade/site-ui/tokens.css';
 @import '@typeshade/site-ui/semantics.css';
 @import '@typeshade/site-ui/tailwind.css';

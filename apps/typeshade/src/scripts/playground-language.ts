@@ -21,10 +21,20 @@ import type {
   TypeshadeTextEdit,
 } from '../../vendor/shader-dsl/src/language-service/index.ts';
 import type { HostBuild } from './playground-host-service.ts';
+import { createCompilerLink } from './compiler-link.ts';
+import type { CompilerBuild, CompilerState } from './compiler-start.ts';
 
 /** The uri the page and the worker know host.ts by: a file at the workspace's root, beside the
  *  main file, so `./<main>.shade.ts` in it names the main file. */
 export const HOST_URI = 'file:///host.ts';
+
+/** The declarations of the built-in names, as a file the editor opens read-only on go to
+ *  definition (compiler change 0201). The service is given this uri with the text, so a location
+ *  in that file names it. The scheme keeps it apart from every file of the workspace. */
+export const DECLARATION_URI = 'typeshade-ambient:/lib.typeshade.d.ts';
+/** The name the tab over that file shows. It is no `.shade.ts` name, so no workspace file
+ *  can take it. */
+export const DECLARATION_FILE = 'lib.typeshade.d.ts';
 
 // ── Requests ───────────────────────────────────────────────────────────────────────────────
 // `update` carries the text and gets no reply: the service stores it and analyses nothing
@@ -82,6 +92,9 @@ export type QueryRequest =
       readonly newName: string;
     })
   | (Asked & { readonly kind: 'semanticTokens' })
+  // The text of DECLARATION_URI. The worker holds it with the compiler, so the page asks for it
+  // the first time it has to show it and its own chunk never carries it.
+  | (Asked & { readonly kind: 'declarationFile' })
   // host.ts (playground-host-service.ts), which is plain TypeScript and no document of the
   // service: each request carries its text, and `types` is the URL of the declarations it is
   // checked against. `hostStarter` asks for the host.ts a module opens with when its example
@@ -131,6 +144,7 @@ export interface ResultByKind {
     { readonly range: TypeshadeRange; readonly placeholder: string } | undefined;
   readonly rename: Readonly<Record<string, readonly TypeshadeTextEdit[]>>;
   readonly semanticTokens: readonly TypeshadeSemanticToken[];
+  readonly declarationFile: string;
   readonly hostDiagnostics: readonly TypeshadeDiagnostic[];
   readonly hostHover: TypeshadeHover | undefined;
   readonly hostCompletions: readonly TypeshadeCompletionItem[];
@@ -152,6 +166,9 @@ export type LanguageReply =
 // ── The client ─────────────────────────────────────────────────────────────────────────────
 
 export interface LanguageClient {
+  /** Opens the worker and starts its compiler, or tries again after a start that failed. What
+   *  the page sends before the compiler runs waits for it, in order. */
+  start(): void;
   /** Hands the worker the files a document may import and the editor does not hold, by uri.
    *  No reply; sent before the first `update`. */
   files(files: Readonly<Record<string, string>>): void;
@@ -173,15 +190,18 @@ export interface LanguageClient {
 }
 
 /**
- * Wraps a worker in the request and reply protocol above. `isCurrent` says whether a version
- * is still the one the editor holds: a reply for any other version is dropped, so a slow
- * answer to an old keystroke never paints over a fast answer to a new one, whatever order the
- * two arrive in.
+ * Wraps a worker in the request and reply protocol above. `open` makes the worker, on
+ * `start()`, and `build` is the wasm build its compiler runs on. `isCurrent` says whether a
+ * version is still the one the editor holds: a reply for any other version is dropped, so a
+ * slow answer to an old keystroke never paints over a fast answer to a new one, whatever order
+ * the two arrive in. `onCompiler` hears how far the compiler's start is, and why it failed.
  */
 export function createLanguageClient(
-  worker: Worker,
+  open: () => Worker,
+  build: CompilerBuild,
   isCurrent: (version: number) => boolean,
   onFailure: (message: string) => void,
+  onCompiler: (state: CompilerState) => void,
 ): LanguageClient {
   let nextId = 1;
   let failed = false;
@@ -192,11 +212,7 @@ export function createLanguageClient(
     for (const resolve of pending.values()) resolve(undefined);
     pending.clear();
   };
-  worker.addEventListener('error', (event) => failPending(event.message));
-  worker.addEventListener('messageerror', () => failPending('DataCloneError'));
-
-  worker.addEventListener('message', (event: MessageEvent<LanguageReply>) => {
-    const reply = event.data;
+  const onReply = (reply: LanguageReply): void => {
     const resolve = pending.get(reply.id);
     if (!resolve) return;
     pending.delete(reply.id);
@@ -210,17 +226,23 @@ export function createLanguageClient(
     }
     onFailure(reply.message);
     resolve(undefined);
+  };
+  const link = createCompilerLink<LanguageRequest, LanguageReply>(open, build, {
+    onState: onCompiler,
+    onReply,
+    onStopped: failPending,
   });
 
   return {
+    start: link.start,
     files(files) {
-      worker.postMessage({ kind: 'files', files } satisfies FilesRequest);
+      link.post({ kind: 'files', files });
     },
     update(uri, text, version) {
-      worker.postMessage({ kind: 'update', uri, text, version } satisfies UpdateRequest);
+      link.post({ kind: 'update', uri, text, version });
     },
     close(uri) {
-      worker.postMessage({ kind: 'close', uri } satisfies CloseRequest);
+      link.post({ kind: 'close', uri });
     },
     request(kind, uri, version, extra) {
       if (failed) return Promise.resolve(undefined);
@@ -228,15 +250,16 @@ export function createLanguageClient(
       nextId += 1;
       return new Promise((resolve) => {
         pending.set(id, resolve as (value: ResultByKind[QueryKind] | undefined) => void);
-        try {
-          worker.postMessage({ ...extra, kind, id, uri, version } as QueryRequest);
-        } catch (error) {
-          failPending(error instanceof Error ? error.message : String(error));
-        }
+        link.post({ ...extra, kind, id, uri, version } as QueryRequest, () => {
+          if (isCurrent(version)) return false;
+          pending.delete(id);
+          resolve(undefined);
+          return true;
+        });
       });
     },
     dispose() {
-      worker.terminate();
+      link.dispose();
       for (const resolve of pending.values()) resolve(undefined);
       pending.clear();
     },

@@ -16,7 +16,7 @@ import { programManifest } from './emission.ts';
 import type { createGpuProgram } from './gpu-program.ts';
 import type { createRasterController } from './raster-controller.ts';
 import type { createTransportController } from './transport-controller.ts';
-import { fillNumbers } from './view-helpers.ts';
+import { fillNumbers, themeColour } from './view-helpers.ts';
 type Engine = EmitChoice['backend'];
 interface ResultState {
   readonly compiled: { readonly module: ModuleDecl } | undefined;
@@ -46,7 +46,7 @@ interface ResultOptions {
    *  not for a module host.ts runs (docs/playground-one-runtime.md, phase 2). */
   siteDraws(): boolean;
   currentChoice(): EmitChoice;
-  waitFor(step: 'compiling' | 'drawing' | null): void;
+  waitFor(step: 'compiler' | 'compiling' | 'drawing' | null): void;
   showConsole: ReturnType<typeof createConsoleView>['showConsole'];
 }
 /** Owns canvas mounts and result revisions across GPU draws, CPU draws and dispatches. */
@@ -262,8 +262,7 @@ export function createResultController({
 
   // ── A compute entry, dispatched ───────────────────────────────────────────────────────
 
-  const accent = (): string =>
-    getComputedStyle(root).getPropertyValue('--color-accent').trim() || '#1677ff';
+  const accent = (): string => themeColour(root, '--color-accent', '#1677ff');
 
   /** Draw a buffer's first number per element as bars, or a storage texture as the image it
    *  is, onto a new 2D canvas in the frame. */
@@ -278,11 +277,10 @@ export function createResultController({
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     node.width = Math.max(1, Math.round((box.width || 320) * dpr));
     node.height = Math.max(1, Math.round((box.height || 240) * dpr));
-    const style = getComputedStyle(root);
     const colors = {
-      ground: style.getPropertyValue('--color-ground').trim() || '#ffffff',
+      ground: themeColour(root, '--color-ground', '#ffffff'),
       accent: accent(),
-      muted: style.getPropertyValue('--color-text-3').trim() || '#999',
+      muted: themeColour(root, '--color-text-3', '#999'),
     };
     if (!drawPlot(node, [{ values, image }], colors, dpr)) return;
     node.dataset.backend = backend;

@@ -443,3 +443,31 @@ Not run: `qa:openseo`, `check:function-demos`, the unit tests of `bun test` beyo
 Playground boundaries, and every GPU frame check. This container installed the site's
 dependencies by pointing `typeplot` and `typeshade` at local clones, a temporary change that
 was reverted before each commit; `pnpm-lock.yaml` is untouched.
+
+## Compiler pin at 0c58a366b (branch `claude/ts71-pin`, web#96)
+
+The pin moves from `6b1b1237b` to `0c58a366b510e4c6dd69878536205586f95f2001`. The compiler's
+CHANGELOG diff and first-parent log for the range were read. The main agent made every change;
+no subagent reviewed the text.
+
+Changed: the Korean guide sections `overview`, `your-first-shader`, `functions-and-entry-points`,
+`values-and-mutation`, `control-flow` and `the-cpu-oracle` (command name, loop counter, integer
+division, `init`), the Korean API entries `compileModuleJs`, `configure`, `hostFace` and
+`HostFaceOptions`, the `TS8072` line and the integer literal row in both locales, and a site
+correction to the guide's `TS8072` sentence, since a plain TypeScript file now gives a shader
+its constants (`src/lib/guide.ts`). The fingerprints of 17 changed design rules were recorded
+after comparing each rule's text at both pins. Where the rule's wording did not change, the
+pages that name it were not read again.
+
+## Declarations of the built-in names in the Playground and the reference (compiler change 0201)
+
+The pin stays at `0c58a366b`. A subagent made the changes, and the main
+agent read the site code and the screenshots.
+
+New site copy, in English and Korean: the declaration tab's title and close label, the label of
+the description disclosure, the label of the W3C notice and the Playground's "Third-party
+notices" link. The reference pages' source note now names the descriptions and examples. The
+declarations' descriptions, the specification's remarks and the notice are the compiler's
+English on both locales, marked `lang="en"`. They were not edited or read one by one.
+
+Checks (Node 24.22.3, Bun 1.4.3, no GPU) are listed on the pull request.

@@ -73,3 +73,16 @@ export function ioRow(
 
 export const fillNumbers = (text: string, values: Record<string, string | number>): string =>
   text.replace(/\{(\w+)\}/g, (whole, key: string) => String(values[key] ?? whole));
+
+/** A theme colour as a canvas takes it. A custom property reads back as it was written, so one
+ *  written with `light-dark()` or `var()` has to be resolved through a real colour property. */
+export const themeColour = (from: Element, property: string, fallback: string): string => {
+  if (!getComputedStyle(from).getPropertyValue(property).trim()) return fallback;
+  const probe = document.createElement('span');
+  probe.style.color = `var(${property})`;
+  probe.hidden = true;
+  from.append(probe);
+  const colour = getComputedStyle(probe).color;
+  probe.remove();
+  return colour || fallback;
+};

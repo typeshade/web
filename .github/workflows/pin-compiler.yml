@@ -58,7 +58,10 @@ jobs:
         if: steps.bump.outputs.changed == 'true'
         continue-on-error: true
         timeout-minutes: 10
-        run: pnpm install --frozen-lockfile
+        # The compiler names its TypeScript, and vendor/package.json follows it.
+        run: |
+          node apps/typeshade/scripts/vendor-typescript.mjs --write
+          pnpm install --no-frozen-lockfile
       - name: Rebuild the regression catalog against the new pin
         id: catalog
         if: steps.bump.outputs.changed == 'true'
@@ -86,7 +89,7 @@ jobs:
             echo "Moves the compiler pin (\`apps/typeshade/vendor/shader-dsl\`) from \`${OLD:0:7}\` to \`${NEW:0:7}\`."
             echo
             if [ "$INSTALL" != success ]; then
-              echo "**\`pnpm install --frozen-lockfile\` failed with this compiler.** The lists below may be incomplete."
+              echo "**The install failed with this compiler.** The lists below may be incomplete."
               echo
             fi
             if [ "$CATALOG" != success ]; then

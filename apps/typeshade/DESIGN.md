@@ -1,6 +1,6 @@
 ---
 name: TypeShade
-description: A shader language you write in TypeScript, documented in Ant Design v5's language as plain CSS tokens.
+description: A shader language you write in TypeScript, documented with the Astryx design system.
 colors:
   primary: "#1677ff"
   primary-hover: "#4096ff"
@@ -187,12 +187,17 @@ judges each passage in context. Comments in code explain implementation decision
 
 ## The system
 
-Ant Design v5's language, written as plain CSS custom properties in `src/styles/tokens.css`.
-There is no React and no antd package: the tokens at the top of that file are the whole
-system, and every component style in the site is built from them. Ant supplies the palette,
-the neutral scale, the radii, the elevation, the control heights and the button, card, list,
-menu, anchor and table shapes. IBM Plex supplies the letterforms, because it is self-hosted
-and has a matching Korean cut.
+[Astryx](https://github.com/meta/astryx), by the maintainer's decision of 2026-12-23, which
+replaces the Ant Design v5 pin of 2026-09-21. `src/theme/typeshade.ts` extends the Astryx
+neutral theme with IBM Plex and the site's blue; `bun run build:theme` writes
+`src/theme/typeshade.css`, which is committed. The names in `src/styles/tokens.css` read
+Astryx tokens, so a colour or a radius changes in the theme.
+
+Astryx React components render at build time (`src/components/ui`), and no page hydrates
+one. A part that needs state keeps its own script.
+
+The colour values, radii and component shapes listed below this section describe the Ant
+rendition and are being replaced by the theme's.
 
 ## Shared implementation
 
@@ -649,11 +654,12 @@ cards takes the column. A third measure needs a reason.
   Playground's own picture generator, `src/lib/texture-sources.ts`) when a texture shows one,
   `public/` for a picture the reader dropped, `typeshade.json` naming the main file and the
   passes, `.vscode/extensions.json` and a README. The configuration is what the pinned
-  compiler's `tshc init` writes for a Vite project: `package.json` with `prepare`, `build` and
-  `typecheck` scripts that run `tshc sync --allow-empty` and `tshc check --allow-empty`,
+  compiler's `typeshade init` writes for a Vite project: `package.json` with `prepare`, `build` and
+  `typecheck` scripts that run `typeshade sync --allow-empty` and `typeshade check --allow-empty`,
   `vite.config.ts` with the `typeshade()` plugin, a `tsconfig.json` for the host code that
-  reads each shader through the view `tshc sync` writes, and `tsconfig.shade.json` for the
-  shaders. Until the compiler is released on npm, `package.json` depends by URL on the compiler
+  reads each shader through the view `typeshade sync` writes, and `tsconfig.shade.json` for the
+  shaders. The project installs TypeScript 7.1.2, the compiler's, and `@webgpu/types` for an editor
+  on an older TypeScript; the host code's `skipLibCheck` lets the two declare WebGPU together. Until the compiler is released on npm, `package.json` depends by URL on the compiler
   package the site hosts at `/packages/typeshade-<version>-<pin commit>.tgz`, which the build
   packs from `vendor/shader-dsl` (`scripts/compiler-package.mjs`), so a project depends on the
   exact compiler the site documents. A program the project cannot carry yet is refused with the
@@ -676,16 +682,23 @@ The front page answers "what is it" in about 350 words, the length of comparable
 front pages (htmx, esbuild, wgpu, TypeGPU are 250 to 350). Everything that explains how or
 why lives on its own page.
 
-- `/`: an editorial home at a 1280px measure. `HomeIntro` owns the headline and action
-  layout; `HomeSection` gives each topic the same heading/content columns, spacing and
-  separators. The hero introduces the language with two actions and a link to its rationale.
-  Three build-time stills of examples (kaleidoscope, plasma, tunnel) sit directly under it, one
-  on a phone, so the first screen shows compiler output before a sentence of explanation.
-  A compact strip names the authoring language and output targets. Three language concepts
-  lead into a native disclosure containing the complete source and generated-code tabs.
-  Verification uses small build-time stills, followed by three example previews and the
-  install command. The home ships no shader runtime. Both locales share these templates.
-  Primary navigation stays beside the brand, with search and preferences at the far edge.
+- `/`: a full-bleed stage under a transparent header, with `HomeIntro`'s headline and actions
+  centred over a picture and no frame between them. The maintainer made the two pictures, and
+  `Pictures` shows one for each theme: on a light page a branch of mugunghwa opens its flowers on
+  the page's own white; on a dark page an Irworobongdo stands on the page's own dark ground. Its lapis
+  is only a dim glow behind the peaks: a stage that was lapis all over tired the eyes, as the
+  maintainer said on 2026-12-24. `<html data-ground>` names the ground (`paper` or `night`), and a
+  script sets it before the first paint. Each picture has a box of its own: 16:9 on a wide screen, a taller
+  one on a phone. Nothing enlarges by itself: a button, a double click, two fingers
+  or ctrl and the wheel do. Once it is enlarged, the wheel alone enlarges and a drag moves the picture.
+  While the whole picture shows, a sideways drag turns it and the page scrolls up and down as usual. A
+  second button plays it again, and so does a change back to its theme. Each picture is a chunk
+  that loads after the page's `load` event, and only for the theme that shows it. Without WebGPU a
+  still stands in its place, and with reduced motion the finished picture. The
+  maintainer reopened the home's design on 2026-12-23. `HomeSection` gives each later topic the
+  same columns and separators: source beside generated code, three
+  language concepts, the two backend stills, six example tiles and the install command. The
+  home ships `typeshade/runtime` and no compiler. Both locales share these templates.
 - `/guide/…`: the documentation, on the layout every documentation site uses (VitePress,
   Docusaurus): a sidebar on the left with eight groups (Getting Started, Coming from, Language, Concepts,
   Examples, Language reference, Compiler API, Project), the document in the middle, and on a
@@ -1123,8 +1136,11 @@ What the page carries and when:
 
 - The compiler is not in a page's initial JavaScript. The block ships the highlighted source
   through Expressive Code, the emitted output under a disclosure, and the program runtime's
-  script. The compiler (about a megabyte gzipped, the same chunk the Playground loads) is
-  imported on the reader's first edit and shared by every example on the page.
+  script. The compiler runs on TypeScript's wasm build, 13.5 MB with gzip. It loads in a worker
+  on the reader's first edit (`src/scripts/live-shader-compiler.ts`), and every example on the
+  page shares that worker. The Playground opens its own worker with its editor, and not under
+  the gallery. Both say what to do when the compiler does not start, and
+  `scripts/check-compiler-loading.mjs` checks all of this in Chromium.
 - The editor is a transparent `<textarea>` over the block Expressive Code rendered, and an
   edited line is coloured by `src/scripts/live-shader-highlight.ts` into the same markup. A
   text field is what a phone keyboard and a Korean input method already know, and it costs a
@@ -1235,6 +1251,8 @@ language, and every page declares its alternates with `hreflang`. A host per lan
   `--source <slug>` prints an export's English and the hash to record; `--worklist <file>`
   writes every export's status, English and hash as one JSON list.
 - `scripts/check-live.mjs` (`bun run check:live`), after the build: a live example in a real browser (Live examples).
+- `scripts/check-compiler-loading.mjs` (`bun run check:compiler-loading`), after the build: the pages that load no compiler, and a compiler start that fails and is tried again.
+- `scripts/check-asset-sizes.mjs`, at the end of the build: no file over the 25 MiB that Cloudflare takes for one static asset.
 - `scripts/check-playground.mjs` (`bun run check:playground`), after the build: the Playground
   in a real browser. It selects every example in the picker in turn, photographs the Result
   tab's canvas and counts the colours in it, and fails where fewer of them paint than the

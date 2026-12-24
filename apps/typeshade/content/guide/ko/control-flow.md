@@ -1,8 +1,8 @@
 ---
 id: control-flow
-source: fa76418a22f27cd8d87772561a6afa979db64fe559d52da9c93ca9301cc0e51b
-sourceLine: 811
-rules: 7.5 04IRQ_odrl79ay5pSC5N82v3R7IJA78XvvnVtlIqM8g=
+source: eff08ce5e68a00658dd7994e30d9fe095aa7ccb95c03fd04f401c36e6eb012e9
+sourceLine: 824
+rules: 7.5 bQCl2VSVww-C2ENb0XqHsayO8FCLSz3RfvCaspmqyK0=
 ---
 
 제어 흐름은 셰이더 본문의 분기, 반복, 디스패치를 결정합니다. 문(statement)은 실행할 작업을 정하고, 표현식은 사용할 값을 정합니다. 모든 형태는 TypeScript 문법을 따르며, 대응하는 WGSL과 GLSL 문장으로 생성됩니다.
@@ -37,6 +37,8 @@ for (let i: u32 = 0; i < 64; i++) {
 시작값이 음수가 아닌 리터럴이고 한계값이 `u32`이면 카운터에 타입을 붙이지 않아도 됩니다. 그
 밖의 경우 카운터는 `i32`입니다. 시작값, 한계값, 증감이 모두 상수일 때 카운터를 한계값에서 멀어지게 하는 증감은 반복이 끝나지 않으므로
 `TS8007`로 거부됩니다. `while (cond)`는 카운터가 없는 열린 반복입니다.
+타입을 붙이지 않은 카운터는 부동소수점 산술에서 변환이 필요 없습니다. `let i = 0`이면 `acc += i * 0.5`는
+`i`를 `f32(i)`로 읽습니다. 위처럼 타입을 붙인 카운터는 변환을 직접 씁니다.
 
 ```ts
 let n: u32 = start;

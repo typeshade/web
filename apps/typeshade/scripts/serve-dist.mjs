@@ -1,5 +1,8 @@
 // A static server for dist/ on loopback, for the capture scripts. Loopback is a secure
 // context, so navigator.gpu exists.
+//
+// `requests` holds the path of every request, a worker's own among them, which a page's events may
+// leave out. `before`, when a check sets it, runs ahead of each answer; false refuses the request.
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
@@ -20,8 +23,15 @@ const TYPES = {
 };
 
 export async function serveDist(dist, port) {
-  const server = createServer((req, res) => {
+  const requests = [];
+  const served = { requests, before: undefined };
+  const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    requests.push(url.pathname);
+    if ((await served.before?.(url.pathname)) === false) {
+      res.writeHead(503).end('refused by the check');
+      return;
+    }
     let file = path.join(dist, decodeURIComponent(url.pathname));
     if (existsSync(file) && statSync(file).isDirectory()) file = path.join(file, 'index.html');
     if (!file.startsWith(dist) || !existsSync(file)) {
@@ -37,6 +47,8 @@ export async function serveDist(dist, port) {
     server.once('error', reject);
     server.listen(port, '127.0.0.1', resolve);
   });
-  const bound = server.address().port;
-  return { url: `http://127.0.0.1:${bound}`, close: () => server.close() };
+  return Object.assign(served, {
+    url: `http://127.0.0.1:${server.address().port}`,
+    close: () => server.close(),
+  });
 }

@@ -1,7 +1,8 @@
 ---
 id: conditional-programs
-source: 52e35f89e7b8b7df11ef07da0220be70c67d7509fadbb04218a20cb044f01265
+source: a6a110024a03ddf416eddde314259a24bbd8a11f0aefe900cdd174c2ba1395f9
 sourceLine: 2206
+rules: 11.8 FlYx0kpg3c2kPMVKTZbokx6iqpLYIzp3H5YDplgjOr0=
 ---
 
 이 페이지는 프로그램 구조가 다른 변형, 상수만 다른 변형, 호스트가 선택하는 변형을 구분하고, 변형별 캐시 키를 구성하는 방법을 설명합니다.
@@ -93,8 +94,8 @@ WGSL은 `override quality: f32 = 1.0;`을 생성하고, 호스트는 파이프�
 `compute(entry, { constants })`로 값을 고정합니다. 가져온 컴퓨트 진입점은 세 번째 인자로
 같은 레코드를 받습니다. GLSL을 직접 생성하는 호스트는
 `emitGlslModule(m, 'fragment', { overrideValues: { quality: 2 } })`로 값을 지정합니다.
-이 경로들은 선언된 상수 목록을 `reflect().overrides`에서 읽습니다. WebGL2 컴퓨트는 일반
-오버라이드 값이 바뀌어도 기본 워크그룹 모양과 배열 길이를 유지합니다.
+이 경로들은 선언된 상수 목록을 `reflect().overrides`에서 읽습니다. WebGL2 tier의 컴퓨트 패스 프로그램은
+오버라이드 값이 바뀌어도 기본 워크그룹 모양과 배열 길이를 유지합니다. 오버라이드로 이를 고르는 것은 WebGL2 tier에서 아직 지원하지 않습니다(규칙 11.8).
 
 최적화 단계는 이 값을 알 수 없으므로 위의 분기를 제거하지 않습니다. 이후 드라이버가 파이프라인 변형별로 분기를 제거하는 전형적인 우버셰이더 방식입니다. 두 변형의 명령어 열이 같고 리터럴만 다르면 override를 사용합니다. 생성되는 코드가 다르면 파일을 나눕니다.
 

@@ -6,7 +6,7 @@
 // change 0112 removed (Rule 9.9: `**` carries every case), and the decorated class field of
 // the form change 0111 replaced, which the compiler warns on (`TS8028`). Until a typeplot
 // release writes the new spelling, the files are read through two rewrites that keep what
-// they compute: the compiler's own codemod for the entry form (`migrateSource`, `tshc
+// they compute: the compiler's own codemod for the entry form (`migrateSource`, `typeshade
 // migrate`), and `pow(a, b)` to `((a) ** (b))`, which the compiler lowers to the same WGSL
 // `pow` (0112, section 2). Nothing else in the files changes. Remove this module, and read
 // `plotShaderFiles` directly, when the pinned typeplot needs neither rewrite: the build then
@@ -54,7 +54,7 @@ function rewrite(name: string, text: string): string {
   const migrated = migrateSource(text, name);
   if (migrated.skipped.length > 0)
     throw new Error(
-      `[typeplot-shaders] tshc migrate leaves ${name} partly decorated: ${migrated.skipped.join('; ')}`,
+      `[typeplot-shaders] typeshade migrate leaves ${name} partly decorated: ${migrated.skipped.join('; ')}`,
     );
   return powToStarStar(migrated.text, name);
 }

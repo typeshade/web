@@ -1,8 +1,8 @@
 {
   "slug": "deviceoptions",
-  "source": "accaec350a4a30feaa284f969342d1b0ce2261cc39dec8bff20fe4ec58a8fff4",
+  "source": "f80247b5ef484cd0d55c3a5d48b9c29a176b01b55681de5886e4c7a241117169",
   "texts": {
     "summary": "createDevice()가 디바이스를 여는 방식입니다.",
-    "description": "`prefer`, `device`, `runtime`은 TypeScript 타입과 런타임에서 모두 상호 배타적입니다(변경 0085). 추가 옵션은 `DeviceOptions & { label?: string }`처럼 교차 타입으로 결합합니다. 인터페이스는 이 유니언 타입을 확장할 수 없습니다."
+    "description": "`createDevice()`가 디바이스를 여는 방법입니다. 여기에 없는 키는 거부하며, `prefer`와 `device`를 함께 주는 것도 거부합니다(변경 0085). 호스트의 타입은 `DeviceOptions & { label?: string }`처럼 키를 더하고(인터페이스는 이 유니언을 확장할 수 없습니다), 호출 전에 그 키를 떼어 냅니다."
   }
 }

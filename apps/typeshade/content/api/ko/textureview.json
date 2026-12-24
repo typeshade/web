@@ -1,0 +1,7 @@
+{
+  "slug": "textureview",
+  "source": "1566640faefee469569d7a8c7d9b97b9e2f5be2dd9f009671a87ade2f5415f72",
+  "texts": {
+    "summary": "texture.view()로 얻는, Texture의 밉 레벨 범위입니다."
+  }
+}

@@ -5,7 +5,7 @@ import { hostShown, type HostState } from '../../lib/example-host-state.ts';
 import { CONSOLE_SHOWN, createConsoleView } from './console-view.ts';
 import type { PlaygroundCopy, PlaygroundExample, View } from './contracts.ts';
 import { renderResult } from './result-view.ts';
-import { fillNumbers } from './view-helpers.ts';
+import { fillNumbers, themeColour } from './view-helpers.ts';
 
 interface HostContext {
   readonly client: LanguageClient | undefined;
@@ -362,8 +362,8 @@ export function createHostController({
     const style = getComputedStyle(from);
     return {
       ground: style.backgroundColor,
-      accent: style.getPropertyValue('--color-accent').trim() || '#1677ff',
-      muted: style.getPropertyValue('--color-text-3').trim() || '#999',
+      accent: themeColour(from, '--color-accent', '#1677ff'),
+      muted: themeColour(from, '--color-text-3', '#999'),
     };
   };
 

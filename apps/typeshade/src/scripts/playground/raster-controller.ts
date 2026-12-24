@@ -15,7 +15,7 @@ import {
   type RasterRequest,
 } from '../playground-raster.ts';
 import type { EmitChoice, PlaygroundCopy } from './contracts.ts';
-import { fillNumbers } from './view-helpers.ts';
+import { fillNumbers, themeColour } from './view-helpers.ts';
 interface RasterState {
   readonly compiled: { readonly module: ModuleDecl } | undefined;
   readonly moduleDrawable: boolean;
@@ -87,8 +87,7 @@ export function createRasterController({
 
   /** The outline on a tile that is being drawn, taken from the page's own accent so it
    *  follows the theme the reader chose. */
-  const outlineColour = (): string =>
-    getComputedStyle(root).getPropertyValue('--color-accent').trim() || '#3178c6';
+  const outlineColour = (): string => themeColour(root, '--color-accent', '#3178c6');
 
   /** One worker per core the browser admits to, and a ceiling so a 64-thread machine does not
    *  open 64 workers to draw a triangle. */

@@ -1,0 +1,11 @@
+{
+  "name": "typeshade-vendored-compiler",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "What the compiler checkout in shader-dsl/ resolves: its own TypeScript. The site keeps TypeScript 5.9.3.",
+  "dependencies": {
+    "@typescript/typescript-wasip1-wasm": "7.1.2",
+    "typescript": "7.1.2"
+  }
+}

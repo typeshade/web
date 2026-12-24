@@ -14,7 +14,7 @@ import { slugify } from '../../lib/slug.ts';
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 const c = copyFor(locale).languageService;
-const headings = [c.layersH, c.requestsH, c.documentsH, c.packagingH, c.exampleH, c.furtherH].map((h) => ({ depth: 2, slug: slugify(h), text: h }));
+const headings = [c.layersH, c.requestsH, c.documentsH, c.packagingH, c.exampleH, c.formatH, c.furtherH].map((h) => ({ depth: 2, slug: slugify(h), text: h }));
 const sample = `import { createTypeshadeLanguageService } from '${PACKAGE_NAME}/language-service'
 
 // readDocument reads a file a document imports that the editor has not opened.
@@ -28,6 +28,10 @@ const output = service.getCompiledOutput(uri, 'wgsl')
 
 service.updateDocument(uri, nextSource)
 service.closeDocument(uri)`;
+
+const prettierrc = `{
+  "plugins": ["@typeshade/prettier-plugin"]
+}`;
 ---
 
 <Docs locale={locale} path={links.languageService.href} title={c.title} description={c.description} headings={headings} editHref={editCopy(locale, 'languageService')}>
@@ -63,6 +67,13 @@ service.closeDocument(uri)`;
     <h2 id={slugify(c.exampleH)}>{c.exampleH}</h2>
     <p>{c.exampleP}</p>
     <Code code={sample} lang="ts" title="editor.ts" locale={locale} />
+  </section>
+
+  <section>
+    <h2 id={slugify(c.formatH)}>{c.formatH}</h2>
+    <p><Rich text={c.formatP} locale={locale} /></p>
+    <Code code={prettierrc} lang="json" title=".prettierrc" locale={locale} />
+    <p><Rich text={c.formatNote} locale={locale} /></p>
   </section>
 
   <section>

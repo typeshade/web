@@ -1,5 +1,5 @@
 import {
-  createRuntime,
+  createDevice,
   type Pack,
   type RenderState,
   type Geometry,
@@ -18,13 +18,15 @@ export async function renderProgram<D extends object>(
   format: string,
   constants?: Readonly<Record<string, number>>,
 ) {
-  const runtime = await createRuntime({ device, console: () => {} });
+  // The host shares `device`, so dispose() does not destroy it. No kernel call runs here, so
+  // the subgroup probe would be wasted GPU work.
+  const owner = await createDevice({ device, subgroups: 'off', console: () => {} });
   try {
-    const program = runtime.load(manifest, { console: false });
+    const program = owner.load(manifest, { console: false });
     const pipeline = await program.render({ vertex, fragment, targets: [format], constants });
-    return { runtime, pipeline };
+    return { owner, pipeline };
   } catch (error) {
-    runtime.destroy();
+    await owner.dispose();
     throw error;
   }
 }
@@ -41,21 +43,22 @@ export async function captureRenderFrame<D extends object>(
   scissor?: readonly [number, number, number, number],
 ) {
   const events: ConsoleEvent[] = [];
-  const runtime = await createRuntime({
+  const owner = await createDevice({
     device,
+    subgroups: 'off',
     console: (event) => events.push(event),
     consoleBytes: 8 + 4 * Math.max(1, Math.floor(words)),
   });
   let target: Texture | undefined;
   try {
-    const program = runtime.load(manifest, { console: true });
+    const program = owner.load(manifest, { console: true });
     const pipeline = await program.render(state);
     const format = state.targets?.[0];
-    target = runtime.texture({
+    target = owner.texture({
       size: [width, height],
       format: typeof format === 'string' ? format : (format?.format ?? 'rgba8unorm'),
     });
-    const frame = runtime.frame();
+    const frame = owner.frame();
     frame.pass({ color: [target] }, (pass) => {
       if (scissor) {
         const [sx, sy, sw, sh] = scissor;
@@ -81,7 +84,7 @@ export async function captureRenderFrame<D extends object>(
     };
   } finally {
     target?.destroy();
-    runtime.destroy();
+    await owner.dispose();
   }
 }
 

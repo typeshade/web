@@ -228,6 +228,16 @@ It also gives the home pages, `/` and `/ko/`, a `Link` header for agent discover
 RFC 9727 section 3). The header points to `/.well-known/api-catalog`, `/openapi.json`, this
 file's "What serves what" table on GitHub, `/llms.txt` and the page's Markdown copy.
 
+## The compiler's wasm build
+
+A static asset is 25 MiB at most. TypeScript's `tsc.wasm` is 53.7 MB, so the build ships it with
+gzip, as `/_astro/tsc.wasm.<hash>.gz` of about 13.5 MB (`scripts/compiler-wasm.mjs`). The browser
+unpacks it in a worker (`src/scripts/compiler-start.ts`). It works in the same way if a server
+names the gzip encoding and the browser unpacks the file first. The name carries the content hash,
+so a reader downloads it once for each TypeScript version. `scripts/check-asset-sizes.mjs` ends the
+build when a file is over the limit. `vendor/package.json` names the TypeScript of the pinned
+compiler, and the build stops when a pin move leaves it behind.
+
 ## Publishing a release
 
 `.github/workflows/publish-examples.yml` runs at :23 and :53 every hour, on

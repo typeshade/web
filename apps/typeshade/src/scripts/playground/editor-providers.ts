@@ -3,12 +3,14 @@ import type {
   TypeshadeDocumentSymbol,
 } from '../../../vendor/shader-dsl/src/language-service/index.ts';
 import {
+  DECLARATION_URI,
   HOST_URI,
   SEMANTIC_TOKEN_MODIFIERS,
   SEMANTIC_TOKEN_TYPES,
   encodeSemanticTokens,
   type LanguageClient,
 } from '../playground-language.ts';
+import type { createDeclarationFile } from './declaration-file.ts';
 import { completionKind, symbolKind } from './monaco.ts';
 import { createSourceCoordinates, type MonacoPosition } from './source-coordinates.ts';
 interface EditorState {
@@ -27,7 +29,9 @@ export function registerEditorProviders(
   workspace: {
     modelForPath: (path: string) => any;
     openFile: (path: string, selection: any) => void;
+    openDeclaration: (selection: any) => void;
   },
+  declarationFile: ReturnType<typeof createDeclarationFile>,
 ) {
   const { inPrelude, outOfDocument, toMonacoRange, toServicePosition } = coordinates;
   // ── The providers, one per service method ─────────────────────────────────────────
@@ -151,18 +155,26 @@ export function registerEditorProviders(
       };
     },
   });
-  // A location in a workspace file lands on that file's model, and the opener below
-  // brings its tab up. One inside the prelude is dropped, since the editor does not hold
+  // A location in a workspace file lands on that file's model, and one in the declaration
+  // file on its read-only model, which is made here the first time; the opener below
+  // brings the tab up. One inside the prelude is dropped, since the editor does not hold
   // those lines, and so is one outside the workspace.
-  const ownLocations = (
+  const ownLocations = async (
     locations:
       | readonly {
           uri: string;
           range: TypeshadeRange;
         }[]
       | undefined,
-  ) =>
-    (locations ?? []).flatMap((location) => {
+  ) => {
+    const declarations = locations?.some((location) => location.uri === DECLARATION_URI)
+      ? await declarationFile.ensure()
+      : undefined;
+    return (locations ?? []).flatMap((location) => {
+      if (location.uri === DECLARATION_URI)
+        return declarations
+          ? [{ uri: declarations.uri, range: monacoRange(location.range, false) }]
+          : [];
       const path = pathOfUri(location.uri);
       if (path === undefined) return [];
       if (path === '') {
@@ -172,10 +184,15 @@ export function registerEditorProviders(
       const target = workspace.modelForPath(path);
       return target ? [{ uri: target.uri, range: monacoRange(location.range, false) }] : [];
     });
+  };
   // Go to definition into another file: the standalone editor opens nothing on its own,
   // so the page switches the tab and puts the cursor where the definition is.
   monaco.editor.registerEditorOpener?.({
     openCodeEditor: (_source: any, resource: any, selectionOrPosition: any) => {
+      if (resource.toString() === declarationFile.model?.uri.toString()) {
+        workspace.openDeclaration(selectionOrPosition);
+        return true;
+      }
       const path = pathOfUri(resource.toString());
       if (path === undefined) return false;
       workspace.openFile(path, selectionOrPosition);

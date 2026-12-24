@@ -26,7 +26,17 @@
 // scripts/check-playground.mjs does, for a sandbox whose browser has no route out.
 
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -169,6 +179,20 @@ function holdClock(srcdocOnly) {
   };
 }
 
+/** Installed before any script of a page runs: `window.__queue` is the GPU queue the page last
+ *  submitted to. A software GPU can be seconds behind the frame callbacks, so a photograph waits
+ *  for `drained` or it shows an earlier frame. */
+function keepQueue() {
+  const queue = window.GPUQueue?.prototype;
+  const submit = queue?.submit;
+  if (submit)
+    queue.submit = function (...args) {
+      window.__queue = this;
+      return submit.apply(this, args);
+    };
+}
+const drained = (page) => page.evaluate(() => window.__queue?.onSubmittedWorkDone());
+
 /** Polls `read` every 100 ms until it returns something truthy, or `timeout` ms pass. Polled on
  *  a timer from here, never on requestAnimationFrame in the page, which Playwright's default
  *  `waitForFunction` does and which would count as the program's frames. */
@@ -286,6 +310,7 @@ async function photographSite(page) {
       ),
     60_000,
   );
+  await drained(page);
   await page.waitForTimeout(200);
   await groundFrame(page, true);
   try {
@@ -404,19 +429,68 @@ function npmEnvironment() {
  *  and `npm install` fetches the compiler package from that server. */
 const run = (cwd, command, args, timeout) =>
   new Promise((resolve, reject) => {
-    execFile(
+    let exited = false;
+    let timedOut;
+    const child = execFile(
       command,
       args,
-      { cwd, env: npmEnvironment(), encoding: 'utf8', timeout, maxBuffer: 64 * 1024 * 1024 },
+      { cwd, env: npmEnvironment(), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
       (error, stdout, stderr) => {
-        if (!error) return resolve(stdout);
-        reject(Object.assign(error, { stdout, stderr }));
+        clearTimeout(timer);
+        if (!error && !timedOut) return resolve(stdout);
+        reject(Object.assign(error ?? new Error('timed out'), { stdout, stderr, timedOut }));
       },
     );
+    child.on('exit', () => (exited = true));
+    // A timer of its own, where execFile has one: what is still alive is read before anything
+    // is killed. A step can have finished and still not end, when a process it started holds
+    // its output open.
+    const timer = setTimeout(() => {
+      const left = processesIn(cwd);
+      timedOut = { after: timeout, exited, left: left.map((p) => `${p.pid} ${p.command}`) };
+      for (const { pid } of left) kill(pid);
+      child.kill('SIGKILL');
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+    }, timeout);
   });
 
-/** The first lines of what a failed step printed, without npm's own `> script` lines. */
+/** The processes whose working directory is `dir` or under it. Linux only, where CI runs. */
+function processesIn(dir) {
+  if (!existsSync('/proc')) return [];
+  const root = realpathSync(dir);
+  return readdirSync('/proc')
+    .filter((name) => /^\d+$/.test(name))
+    .flatMap((pid) => {
+      try {
+        const at = readlinkSync(`/proc/${pid}/cwd`);
+        if (at !== root && !at.startsWith(root + path.sep)) return [];
+        const command = readFileSync(`/proc/${pid}/cmdline`, 'utf8').replaceAll('\0', ' ').trim();
+        return [{ pid: Number(pid), command }];
+      } catch {
+        // The process ended, or is another user's.
+        return [];
+      }
+    });
+}
+
+function kill(pid) {
+  try {
+    process.kill(pid, 'SIGKILL');
+  } catch {
+    // It ended on its own.
+  }
+}
+
+/** The first lines of what a failed step printed, without npm's own `> script` lines. A step
+ *  that ran out of time says so, with what was still alive: its output tells nothing. */
 function failureText(error) {
+  if (error.timedOut) {
+    const { after, exited, left } = error.timedOut;
+    const state = exited ? 'the command itself had ended' : 'the command was still running';
+    const alive = left.length > 0 ? left.join(' | ') : 'none found';
+    return `timed out after ${after / 60_000} min; ${state}; alive in the project: ${alive}`;
+  }
   const text = `${error.stdout ?? ''}\n${error.stderr ?? ''}`
     .split('\n')
     .map((line) => line.trim())
@@ -449,6 +523,10 @@ async function openProject(browser, dir, viewport) {
   return { page, server, errors, shown, close };
 }
 
+/** Whether the project's own code draws again and again, as opposed to a `run` that draws once. */
+const asksForFrames = (dir) =>
+  readFileSync(path.join(dir, 'src', 'main.ts'), 'utf8').includes('requestAnimationFrame(draw)');
+
 /** A drawn project's frame, with the clock held at `SECONDS`: the page's clock reads 0 while
  *  the program starts, then `SECONDS`, and a few frames are drawn at it. A page that asks for
  *  no frame (a host.ts `run` that draws once) is photographed once it has had time to draw. */
@@ -457,19 +535,23 @@ async function projectFrame(browser, dir, size) {
   const project = await openProject(browser, dir, viewport);
   const { page, errors } = project;
   await page.addInitScript(holdClock, false);
+  await page.addInitScript(keepQueue);
   try {
     await page.goto(project.server.url);
     const animating = await poll(
       () => page.evaluate(() => window.__frames > 1 || document.querySelector('body > p') !== null),
-      RUN_DRAW_WAIT,
+      // A heavy shader can take more than ten seconds for two frames on a software GPU. One that
+      // was taken for a page that draws once was photographed at clock 0.
+      asksForFrames(dir) ? 60_000 : RUN_DRAW_WAIT,
     );
     errors.push(...(await project.shown()));
     if (errors.length > 0) return { errors };
     if (animating) {
       await page.evaluate((ms) => (window.__clock = ms), SECONDS * 1000);
       const at = await page.evaluate(() => window.__frames);
-      const drawn = await poll(() => page.evaluate((n) => window.__frames >= n + 3, at), 30_000);
-      if (!drawn) errors.push('drew no frame at the held clock within 30 s');
+      const drawn = await poll(() => page.evaluate((n) => window.__frames >= n + 3, at), 60_000);
+      if (!drawn) errors.push('drew no frame at the held clock within 60 s');
+      await drained(page);
       await page.waitForTimeout(SETTLE_AFTER_HOLD);
     }
     errors.push(...(await project.shown()));
@@ -510,7 +592,8 @@ async function projectListing(browser, dir) {
 }
 
 /** Installs, checks and builds the project in `dir` with its own scripts; the first step that
- *  fails is the problem. */
+ *  fails is the problem. An install that runs out of time is printed and tried once more: one
+ *  did not end in CI after npm had installed everything, and the cause is not known. */
 async function buildProject(dir) {
   for (const [step, args, timeout] of [
     ['npm install', ['install', '--prefer-offline', '--loglevel', 'error'], INSTALL_TIMEOUT],
@@ -520,7 +603,15 @@ async function buildProject(dir) {
     try {
       await run(dir, 'npm', args, timeout);
     } catch (error) {
-      return `${step}: ${failureText(error)}`;
+      if (step !== 'npm install' || !error.timedOut) return `${step}: ${failureText(error)}`;
+      console.error(
+        `[projects] ${path.basename(dir)}: ${step}: ${failureText(error)}; trying once more`,
+      );
+      try {
+        await run(dir, 'npm', args, timeout);
+      } catch (again) {
+        return `${step}: ${failureText(again)}`;
+      }
     }
   }
   return undefined;
@@ -575,6 +666,7 @@ async function main() {
     // host.ts's frame keeps its clock where this script puts it; the page's own is held by
     // `__playground.freeze`.
     await page.addInitScript(holdClock, true);
+    await page.addInitScript(keepQueue);
     await page.goto(`${site.url}/playground/#example=hello`, { waitUntil: 'load' });
     try {
       await page.waitForSelector('.monaco-editor', { timeout: EDITOR_TIMEOUT });

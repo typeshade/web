@@ -1,12 +1,14 @@
 ---
 import { Code } from 'astro-expressive-code/components';
-import LinkButton from '@typeshade/site-ui/astro/LinkButton';
+import { LinkButton } from '../ui/LinkButton.tsx';
+import { ExampleCard } from '../ui/ExampleCard.tsx';
 import TabList from '@typeshade/site-ui/astro/TabList';
 import Tab from '@typeshade/site-ui/astro/Tab';
 import Base from '../../layouts/Base.astro';
 import HomeIntro from '../home/HomeIntro.astro';
 import HomeSection from '../home/HomeSection.astro';
 import CodeFrame from '../CodeFrame.astro';
+import Pictures from '../home/Pictures.astro';
 import InstallCommand from '../InstallCommand.astro';
 import '../CodeTabs.css';
 import { copyFor, localePath, type Locale } from '../../i18n/index.ts';
@@ -29,8 +31,15 @@ const still = (id: string) => {
     throw new Error(`[front] tile '${id}' has no still`);
   return { id, title: tileTitles[id]!, href: localePath(locale, examplePath(id)) };
 };
-const heroStills = ['kaleidoscope-twin', 'plasma-twin', 'tunnel-twin'].map(still);
-const tiles = ['domain-warp-twin', 'ocean-twin', 'julia-twin'].map(still);
+const tiles = [
+  'kaleidoscope-twin',
+  'plasma-twin',
+  'tunnel-twin',
+  'domain-warp-twin',
+  'ocean-twin',
+  'julia-twin',
+].map(still);
+
 const quickStart = localePath(locale, links.quickStart.href);
 const codePanels = [
   { id: 'source', label: f.targets.source, code: useTypeshadeSample, lang: 'ts' },
@@ -42,92 +51,23 @@ const textLink =
 ---
 
 <Base locale={locale} path="/" searchable searchTitle={f.searchTitle}>
-  <div class="front-page mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
+  <Pictures locale={locale}>
     <HomeIntro title={f.hero}>
       <p>{f.lede}</p>
       <Fragment slot="actions">
-        <LinkButton variant="primary" size="large" href={quickStart}>
-          {f.quickStart}
-        </LinkButton>
-        <LinkButton size="large" href={localePath(locale, links.playground.href)}>
-          {f.playground}
-        </LinkButton>
+        <LinkButton variant="primary" href={quickStart} label={f.quickStart} />
+        <LinkButton href={localePath(locale, links.playground.href)} label={f.playground} />
       </Fragment>
       <a slot="more" class={textLink} href={localePath(locale, links.why.href)}>
         {f.why}
-        <span aria-hidden="true">→</span>
       </a>
     </HomeIntro>
+  </Pictures>
 
-    <ul class="front-stills grid gap-5 pbe-12 sm:grid-cols-3 lg:pbe-16" aria-label={f.gallery.h}>
-      {heroStills.map((tile, index) => (
-        <li class:list={['min-inline-0', { 'max-sm:hidden': index > 0 }]}>
-          <a href={tile.href} class="block">
-            <img
-              class="aspect-[2/1] w-full rounded-sm object-cover"
-              src={`/stills/${tile.id}.webp`}
-              alt={tile.title}
-              width="792"
-              height="396"
-              loading={index === 0 ? 'eager' : 'lazy'}
-              fetchpriority={index === 0 ? 'high' : undefined}
-              decoding="async"
-            />
-          </a>
-        </li>
-      ))}
-    </ul>
-
-    <dl class="front-targets grid grid-cols-2 border-y border-line-2 py-6 md:grid-cols-3 md:py-7">
-      <div class="col-span-2 border-be border-be-line-1 pbe-5 mbe-5 md:col-span-1 md:border-be-0 md:pbe-0 md:mbe-0">
-        <dt class="text-ui text-text-2">{f.source}</dt>
-        <dd class="mbs-2 font-mono text-[18px] sm:text-[22px]">TypeScript</dd>
-      </div>
-      <div class="md:border-s md:border-line-2 md:ps-8">
-        <dt class="text-ui text-text-2">WebGPU</dt>
-        <dd class="mbs-2 font-mono text-[18px] sm:text-[22px]">WGSL</dd>
-      </div>
-      <div class="border-s border-line-2 ps-6 md:ps-8">
-        <dt class="text-ui text-text-2">WebGL2</dt>
-        <dd class="mbs-2 font-mono text-[18px] sm:text-[22px]">GLSL ES 3.00</dd>
-      </div>
-    </dl>
-
-    <HomeSection id="language" title={f.language.h}>
-      <Fragment slot="intro">
-        <p>{f.language.p}</p>
-        <a class={`${textLink} mbs-5`} href={localePath(locale, links.guide.href)}>
-          {f.language.more}
-          <span aria-hidden="true">→</span>
-        </a>
-      </Fragment>
-      <dl class="front-language">
-        {f.language.rows.map((row) => (
-          <div class="border-be border-be-line-1 py-6 first:pt-0 last:border-be-0 last:pb-0">
-            <dt class="text-[18px] font-semibold tracking-[-0.015em]">{row.title}</dt>
-            <dd>
-              <code class="mbs-2 block break-words font-mono text-[12px] leading-6 text-text-2 sm:text-[13px]">
-                {row.code}
-              </code>
-              <p class="mbs-2 max-inline-[60ch] text-[15px] leading-[1.7] text-text-2">
-                {row.body}
-              </p>
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </HomeSection>
-
+  <div class="front-page mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
     <HomeSection id="compiler" title={f.targets.h}>
       <p slot="intro">{f.targets.p}</p>
-      <details class="front-source border-y border-line-2">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[15px] font-semibold">
-          {f.targets.summary}
-          <svg class="source-chevron h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" />
-          </svg>
-        </summary>
-        <div class="pbe-6" data-front-tabs>
+      <div class="front-source" data-front-tabs>
           <TabList class="tabs-head flex-wrap" aria-label={f.targets.summary}>
             {codePanels.map((panel, index) => (
               <Tab
@@ -151,8 +91,31 @@ const textLink =
               </CodeFrame>
             </div>
           ))}
-        </div>
-      </details>
+      </div>
+    </HomeSection>
+
+    <HomeSection id="language" title={f.language.h}>
+      <Fragment slot="intro">
+        <p>{f.language.p}</p>
+        <a class={`${textLink} mbs-5`} href={localePath(locale, links.guide.href)}>
+          {f.language.more}
+        </a>
+      </Fragment>
+      <dl class="front-language">
+        {f.language.rows.map((row) => (
+          <div class="border-be border-be-line-1 py-6 first:pt-0 last:border-be-0 last:pb-0">
+            <dt class="text-[18px] font-semibold tracking-[-0.015em]">{row.title}</dt>
+            <dd>
+              <code class="mbs-2 block break-words font-mono text-[12px] leading-6 text-text-2 sm:text-[13px]">
+                {row.code}
+              </code>
+              <p class="mbs-2 max-inline-[60ch] text-[15px] leading-[1.7] text-text-2">
+                {row.body}
+              </p>
+            </dd>
+          </div>
+        ))}
+      </dl>
     </HomeSection>
 
     <HomeSection id="verification" title={f.oracle.h}>
@@ -160,7 +123,6 @@ const textLink =
         <p>{f.oracle.p}</p>
         <a class={`${textLink} mbs-5`} href={localePath(locale, links.checks.href)}>
           {f.oracle.more}
-          <span aria-hidden="true">→</span>
         </a>
       </Fragment>
       <figure>
@@ -192,18 +154,14 @@ const textLink =
         <p>{f.gallery.p}</p>
         <a class={`${textLink} mbs-5`} href={localePath(locale, links.examples.href)}>
           {f.gallery.all}
-          <span aria-hidden="true">→</span>
         </a>
       </Fragment>
       <ul class="front-examples grid gap-3 sm:grid-cols-3 sm:gap-5">
         {tiles.map((tile) => (
           <li class="min-inline-0">
-            <a
-              class="flex items-center gap-4 py-2 text-text-1 no-underline hover:underline sm:block sm:py-0"
-              href={tile.href}
-            >
+            <ExampleCard href={tile.href} label={tile.title}>
               <img
-                class="h-14 w-20 shrink-0 rounded-sm object-cover sm:h-auto sm:aspect-[2/1] sm:w-full"
+                class="aspect-[2/1] w-full rounded-sm object-cover"
                 src={`/stills/${tile.id}.webp`}
                 alt=""
                 width="400"
@@ -211,8 +169,8 @@ const textLink =
                 loading="lazy"
                 decoding="async"
               />
-              <span class="block text-ui font-semibold sm:mbs-3">{tile.title}</span>
-            </a>
+              <span class="mbs-3 block px-1 pbe-1 text-ui font-semibold">{tile.title}</span>
+            </ExampleCard>
           </li>
         ))}
       </ul>
@@ -223,7 +181,6 @@ const textLink =
         <p>{f.install.p}</p>
         <a class={`${textLink} mbs-5`} href={quickStart}>
           {f.install.more}
-          <span aria-hidden="true">→</span>
         </a>
       </Fragment>
       <div class="front-install">
@@ -238,15 +195,6 @@ const textLink =
   /* Generated code and shared component descendants are styled at their owner. */
   .front-page :global(.expressive-code) {
     margin: 0;
-  }
-  .front-targets + :global(.home-section) {
-    border-block-start: 0;
-  }
-  .front-source summary::-webkit-details-marker {
-    display: none;
-  }
-  .front-source[open] .source-chevron {
-    transform: rotate(180deg);
   }
   .front-source :global(.tabs-head) {
     gap: 16px;

@@ -1,5 +1,5 @@
 // The project the Playground's Download writes (src/lib/project-export.ts), read without a
-// browser: the configuration `tshc init` writes, and the main.ts of each mode. The browser check
+// browser: the configuration `typeshade init` writes, and the main.ts of each mode. The browser check
 // (scripts/check-projects.mjs) installs, builds and runs the projects themselves.
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -12,6 +12,7 @@ const CHECK = /const CHECK = '([^']+)'/.exec(INIT)![1]!;
 const base = {
   name: 'demo',
   compiler: 'https://typeshade.dev/packages/typeshade-0.1.0-4b8cc9ddd6bc.tgz',
+  cli: 'https://typeshade.dev/packages/typeshade-cli-0.1.0-4b8cc9ddd6bc.tgz',
   files: { 'demo.shade.ts': '"use typeshade";\n' },
   main: 'demo.shade.ts',
   passes: [],
@@ -30,17 +31,20 @@ describe('the configuration', () => {
     host: 'export function run() {}\n',
     draw: { mode: 'host', call: { call: 'run', args: [] } },
   });
-  test('package.json runs what tshc init writes and depends on the hosted compiler', () => {
+  test('package.json runs what typeshade init writes and depends on the hosted compiler', () => {
     const pkg = JSON.parse(text(files, 'package.json'));
     expect(pkg.scripts.prepare).toBe(SYNC);
     expect(pkg.scripts.build).toBe(`${SYNC} && ${CHECK} && vite build`);
     expect(pkg.scripts.typecheck).toBe(`${SYNC} && ${CHECK} && tsc --noEmit -p ./tsconfig.json`);
     expect(pkg.dependencies.typeshade).toBe(base.compiler);
+    expect(pkg.devDependencies['@typeshade/cli']).toBe(base.cli);
   });
   test('the host tsconfig reads shader views and leaves the shaders to tsconfig.shade.json', () => {
     const host = JSON.parse(text(files, 'tsconfig.json'));
     expect(host.compilerOptions.moduleSuffixes).toEqual(['.typeshade', '']);
     expect(host.exclude).toContain('**/*.shade.ts');
+    expect(host.compilerOptions.types).toContain('@webgpu/types');
+    expect(host.compilerOptions.skipLibCheck).toBe(true);
     const shade = JSON.parse(text(files, 'tsconfig.shade.json'));
     expect(shade.compilerOptions.types).toEqual(['typeshade/shade']);
     expect(shade.include).toEqual(['**/*.shade.ts']);
@@ -110,9 +114,9 @@ describe('runtime mode', () => {
       },
     });
     const main = text(files, 'src/main.ts');
-    expect(main).toContain(`import { createRuntime } from 'typeshade/runtime';`);
+    expect(main).toContain(`import { createDevice } from 'typeshade/runtime';`);
     expect(main).toContain(`import demo from './demo.shade.ts';`);
-    expect(main).toContain(`rt.sampler({ filter: 'linear', address: 'repeat' })`);
+    expect(main).toContain(`device.sampler({ filter: 'linear', address: 'repeat' })`);
     expect(main).toContain('tint: [1, 0.5, 0]');
     expect(Object.keys(files)).toContain('src/textures.ts');
   });
@@ -140,7 +144,7 @@ describe('runtime mode', () => {
       },
     });
     const main = text(files, 'src/main.ts');
-    expect(main).toContain(`import { array, createRuntime } from 'typeshade/runtime';`);
+    expect(main).toContain(`import { createDevice } from 'typeshade/runtime';`);
     expect(main).toContain('array(new Float32Array([1, 2, 3]))');
     expect(main).toContain(`show('data', await data.read());`);
   });

@@ -1,0 +1,33 @@
+---
+// A `@param` or `@returns` of the ambient declarations: the compiler's own sentences, English on
+// every locale, with inline code. Past a short list they sit behind a disclosure, since a name
+// with many forms (`max`) has a description for each.
+import Rich from './Rich.astro';
+import type { Locale } from '../i18n/index.ts';
+
+interface Props {
+  locale: Locale;
+  texts: readonly string[];
+  /** The label of the disclosure, when there are more than it shows openly. */
+  summary: string;
+}
+const { locale, texts, summary } = Astro.props;
+const OPEN = 4;
+---
+
+{texts.length > OPEN ? (
+  <details class="ref-doc">
+    <summary>{summary}</summary>
+    {texts.map((text) => <p lang="en"><Rich text={text} locale={locale} /></p>)}
+  </details>
+) : texts.length > 0 ? (
+  <div class="ref-doc">
+    {texts.map((text) => <p lang="en"><Rich text={text} locale={locale} /></p>)}
+  </div>
+) : null}
+
+<style>
+  .ref-doc { margin-block-start: 4px; color: var(--color-text-2) }
+  .ref-doc p { margin-block: 4px 0 }
+  .ref-doc summary { cursor: pointer; font-size: var(--text-ui) }
+</style>

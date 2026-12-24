@@ -2,6 +2,7 @@ import { copyFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from '
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
+import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import expressiveCode from 'astro-expressive-code';
@@ -20,6 +21,8 @@ import { retiredReferenceRedirects } from './src/lib/retired-reference-pages.mjs
 import { verifyKoreanFonts } from './scripts/fonts.mjs';
 import { typeshade } from './vendor/shader-dsl/src/vite.ts';
 import { playgroundHostTypes } from './scripts/playground-host-types.mjs';
+import { compilerOnNode } from './scripts/compiler-on-node.mjs';
+import { compilerWasm } from './scripts/compiler-wasm.mjs';
 import { oceanPublicPacer } from './scripts/ocean-pacer-plugin.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -92,6 +95,7 @@ export default defineConfig({
       },
     },
     expressiveCode(), // options in ec.config.mjs
+    react(), // Astryx components render at build time; no page hydrates one
     sitemap({
       filter: (page) =>
         ![
@@ -191,17 +195,25 @@ export default defineConfig({
   // A worker script is one IIFE file. The Playground's host frame loads the runtime as such a
   // script (src/scripts/playground-host-run.ts), and the runtime loads its WebGL2 half with a
   // dynamic import, inlined here, since the frame cannot load a chunk split off the script.
-  // One TypeScript in the language worker: the compiler's and the one host.ts is checked with
-  // (src/scripts/playground-host-service.ts). A checkout with the compiler's own dependencies
-  // installed would otherwise bundle a second copy from vendor/shader-dsl/node_modules; CI
-  // installs none there, so this is the copy CI builds with.
   vite: {
     // The ocean demo (src/ocean-demo) imports `*.shade.ts` modules; the compiler's own plugin
     // turns each into its WGSL and layout at build time, so the page ships no compiler.
-    plugins: [tailwindcss(), shadePlugin, playgroundHostTypes(root), oceanPublicPacer(root)],
+    plugins: [
+      tailwindcss(),
+      shadePlugin,
+      playgroundHostTypes(root),
+      compilerOnNode(),
+      compilerWasm(root),
+      oceanPublicPacer(root),
+    ],
     resolve: {
-      dedupe: ['typescript'],
       alias: [
+        // The site ships the wasm build with gzip (scripts/compiler-wasm.mjs), and the package's
+        // own copy, 53.7 MB, stays out of the build.
+        {
+          find: /^@typescript\/typescript-wasip1-wasm$/,
+          replacement: path.join(root, 'src/scripts/compiler-wasm-package.ts'),
+        },
         {
           find: /^typeshade\/runtime\/internal$/,
           replacement: path.join(root, 'vendor/shader-dsl/src/runtime-internal.ts'),
@@ -209,6 +221,11 @@ export default defineConfig({
         {
           find: /^typeshade\/runtime$/,
           replacement: path.join(root, 'vendor/shader-dsl/src/runtime.ts'),
+        },
+        // `astro dev` adds this import to each shader module; a build does not.
+        {
+          find: /^typeshade\/fuse$/,
+          replacement: path.join(root, 'vendor/shader-dsl/src/fuse.ts'),
         },
       ],
     },

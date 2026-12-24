@@ -259,15 +259,19 @@ export async function run(canvas: HTMLCanvasElement) {
   const named = names.length > 0 ? `, { ${names.join(', ')} }` : '';
   return `${HEADER(file)}
 //
-${comment(`${file} has no entry this starter can call, so it opens the program runtime and lists the entries of the compiled program, the module's default export.`)}
-import { runtime } from 'typeshade/runtime';
+${comment(`${file} has no entry this starter can call, so it opens a device and lists the entries of the compiled program, the module's default export.`)}
+import { createDevice } from 'typeshade/runtime';
 import program${named} from '${from}';
 
-/** Open the runtime, and log the program's entries. */
+/** Open a device, and log the program's entries. */
 export async function run(): Promise<void> {
-  const rt = await runtime();
-  const entries = program.entries.map((entry) => \`\${entry.stage} \${entry.name}\`);
-  console.log(\`\${entries.length} entries, runtime on \${rt.tier}:\`, entries.join(', '));
+  const device = await createDevice();
+  try {
+    const entries = program.entries.map((entry) => \`\${entry.stage} \${entry.name}\`);
+    console.log(\`\${entries.length} entries, device on \${device.tier}:\`, entries.join(', '));
+  } finally {
+    await device.dispose();
+  }
 }
 `;
 }

@@ -9,11 +9,40 @@ import { editorialSourceText } from './editorial-source.ts';
 
 export const GUIDE_FILE = 'vendor/shader-dsl/AUTHORING.md';
 
-const guideSource = editorialSourceText(
+/** Passages of AUTHORING.md that the pinned compiler makes false: what it says, what holds. */
+const CORRECTIONS: readonly (readonly [string, string, string])[] = [
+  [
+    '`worst` names the parameter, the point and the components where the two part.',
+    '`worst` names the parameter, the point and the components where the results differ.',
+    'gradCheck description',
+  ],
+  // A plain TypeScript file without the directive gives a shader its constants (change 0208).
+  [
+    'a file that does not begin\nwith the directive, a package',
+    'a file that does not begin\nwith the directive (unless the import names a constant whose value a shader can hold), a package',
+    'TS8072 description',
+  ],
+  // A bare uniform is a std140 block of one member in GLSL ES 3.00 (change 0127).
+  [
+    '`declare const mode: uniform<u32>`, on WGSL.\nThat form is not supported yet by the GLSL backend (Rule 10.3). A module that targets WebGL2 puts\nthe value in a struct, the std140 block GLSL ES 3.00 spells a uniform binding as; for a scalar\nuniform `compile()` keeps the WGSL and reports the GLSL half as a `TS8015` warning.',
+    '`declare const mode: uniform<u32>`.\nGLSL ES 3.00 spells it as a std140 block of one member.',
+    'bare uniform',
+  ],
+  [
+    '`declare const u_x: uniform<f32>` is not supported yet by the GLSL backend (Rule 10.3); use a struct',
+    '`declare const u_x: uniform<f32>` also compiles, as a std140 block of one member',
+    'loose uniform row',
+  ],
+  [
+    'does not support yet, a scalar uniform, a `"read_write"`',
+    'does not support yet, a `"read_write"`',
+    'TS8015 examples',
+  ],
+];
+const guideSource = CORRECTIONS.reduce(
+  (source, [original, replacement, label]) =>
+    editorialSourceText(source, original, replacement, `AUTHORING.md ${label}`),
   readFileSync(path.resolve(process.cwd(), GUIDE_FILE), 'utf8'),
-  '`worst` names the parameter, the point and the components where the two part.',
-  '`worst` names the parameter, the point and the components where the results differ.',
-  'AUTHORING.md gradCheck description',
 );
 export const guideSections: readonly AuthoringSection[] = authoringSections(guideSource);
 
