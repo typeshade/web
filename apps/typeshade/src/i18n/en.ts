@@ -1459,7 +1459,6 @@ export const en = {
     lede: `TypeShade lets you write shaders using TypeScript syntax. Compile your code to WGSL for WebGPU or ${glsl} for WebGL2, and use it in your application.`,
     playground: 'Try it online',
     quickStart: 'Get started',
-    why: 'Why TypeShade?',
     pictures: {
       mugunghwa: {
         name: 'Mugunghwa',
@@ -1482,28 +1481,6 @@ export const en = {
         { how: 'Drag while enlarged', what: 'Move' },
       ],
     },
-    language: {
-      h: 'Write shaders with TypeScript',
-      p: 'Use functions, classes and modules to organize your shaders. TypeShade adds the types and declarations you need to work with GPU data and shader stages.',
-      more: 'Learn the language',
-      rows: [
-        {
-          title: 'GPU types',
-          code: 'f32, vec3, mat4',
-          body: 'Work with scalar, vector and matrix values. Define structured data with classes and type aliases.',
-        },
-        {
-          title: 'Shader stages',
-          code: '@vertex / @fragment / @compute([64])',
-          body: 'Declare vertex, fragment and compute entry points with stage attributes. Use uniform and storage declarations to access data from your application.',
-        },
-        {
-          title: 'Vite integration',
-          code: 'import { fs } from "./scene.shade.ts"',
-          body: 'Import shader files into your application and call their exported functions. The runtime sets up the device and pipelines for compute and fragment entry points.',
-        },
-      ],
-    },
     targets: {
       h: 'Compile to WGSL and GLSL',
       p: 'Use the generated code in your own WebGPU or WebGL2 renderer. Compare the source and compiled output below. Supported features vary by target.',
@@ -1511,22 +1488,6 @@ export const en = {
       source: 'hello.shade.ts',
       wgsl: 'WGSL',
       glsl: `${glsl} fragment`,
-    },
-    oracle: {
-      h: 'Compiler testing',
-      steps: [
-        { where: 'CPU', what: 'Shader calculations are tested.' },
-        { where: 'Tint', what: 'WGSL is compiled.' },
-        { where: 'WebGL2', what: 'GLSL is compiled and linked.' },
-      ],
-      more: 'How TypeShade is tested',
-      caption:
-        'The same gradient shader rendered with WebGPU and WebGL2. Images captured when the site was built.',
-    },
-    gallery: {
-      h: 'Explore shader examples',
-      p: 'Open an example to view its source, edit the code and run it in the Playground.',
-      all: 'Browse examples',
     },
     install: {
       h: 'Get started with TypeShade',

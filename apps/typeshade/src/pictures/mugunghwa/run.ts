@@ -175,11 +175,11 @@ export async function runMugunghwa(
     }
     asked = false;
     running = true;
-    // A large window has enough pixels without the finest scale.
+    // More pixels than the screen has make its edges smooth. A large window gets fewer of them.
     const scale = Math.min(
-      devicePixelRatio,
+      Math.max(devicePixelRatio, 1.5),
       sharp,
-      Math.max(1, Math.sqrt(2.6e6 / Math.max(canvas.clientWidth * canvas.clientHeight, 1))),
+      Math.max(1, Math.sqrt(4e6 / Math.max(canvas.clientWidth * canvas.clientHeight, 1))),
     );
     const w = Math.max(1, Math.round(canvas.clientWidth * scale));
     const h = Math.max(1, Math.round(canvas.clientHeight * scale));
@@ -286,8 +286,9 @@ export async function runMugunghwa(
       const flower = { world, seats: bed.seats };
       const many = bed.flowers.length;
       pass.draw(shades, flower, { count: 4, instances: many });
+      // Each petal has a front and a back.
       for (const pipeline of [petalDepth, petals])
-        pass.draw(pipeline, flower, { count: 28 * 20 * 6, instances: 5 * many });
+        pass.draw(pipeline, flower, { count: 28 * 20 * 6, instances: 10 * many });
       pass.draw(sepals, flower, { count: 14 * 8 * 6, instances: 5 * many });
       pass.draw(stamens, flower, { count: 4, instances: GRAINS * many });
     });

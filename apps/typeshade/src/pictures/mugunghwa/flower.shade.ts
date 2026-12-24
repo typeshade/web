@@ -76,6 +76,7 @@ function depthOf(flower: u32, near: f32): f32 {
 // The petals: five thin sheets of paint that open and turn with the flower.
 const ALONG: u32 = 28;
 const ACROSS: u32 = 20;
+const THICK = 0.1;
 
 interface Sheet {
   pos: builtin<"position">;
@@ -113,8 +114,13 @@ export function petalVs(vi: builtin<"vertex_index">, ii: builtin<"instance_index
   const up = turn == 2 || turn == 4 || turn == 5 ? 1.0 : 0.0;
   const u = (f32(cell % ACROSS) + right) / f32(ACROSS) * 2.0 - 1.0;
   const r = (f32(cell / ACROSS) + up) / f32(ALONG);
-  const s = seats[ii / 5];
-  const k = f32(ii % 5);
+  // Each petal is two sheets, a front and a back that meet at the foot and at the rim, so that it keeps its
+  // body when it is seen from the side.
+  const all = seats.length * 5;
+  const leaf = ii % all;
+  const back = ii >= all ? 1.0 : 0.0;
+  const s = seats[leaf / 5];
+  const k = f32(leaf % 5);
   const here = sheet(s, k, u, r);
   // How the sheet faces the reader gives it light and shade.
   const a = sheet(s, k, u + 0.02, r + 0.01) - sheet(s, k, u - 0.02, r + 0.01);
@@ -122,12 +128,15 @@ export function petalVs(vi: builtin<"vertex_index">, ii: builtin<"instance_index
   const n = cross(a, b);
   // The rim of a rolled petal is seen edge on, and would end in steps.
   const flat = n / max(length(n), 0.00001);
+  const full = smoothstep(0.0, 0.25, r) * (1.0 - 0.9 * max(r, abs(u)) ** 5.0);
+  const there = here + flat * (back * full * THICK);
   const toward = abs(sin(s.pose.y) * flat.y + cos(s.pose.y) * (cos(s.pose.x) * flat.z - sin(s.pose.x) * flat.x));
   const soft = mix(1.0, smoothstep(0.02, 0.4, toward), smoothstep(0.35, 0.1, s.pose.z));
+  // Light comes through a petal, so its back is a deeper pink and not grey.
   const facing = dot(n, normalize(vec3(-0.45, 0.6, 0.66))) / max(length(n), 0.00001);
-  const seen = project(s, here);
+  const seen = project(s, there);
   const flower = onScreen(s.place.xy + seen.xy * s.place.z);
-  return { pos: vec4(flower.xy, depthOf(ii / 5, seen.z), 1.0), at: vec2(u, r), petal: k + f32(ii / 5) * 3.0, shade: abs(facing), mine: vec3(s.pose.w, s.give.y * soft, s.give.z) };
+  return { pos: vec4(flower.xy, depthOf(leaf / 5, seen.z), 1.0), at: vec2(u, r), petal: k + f32(leaf / 5) * 3.0, shade: abs(facing) * (1.0 - 0.4 * back), mine: vec3(s.pose.w, s.give.y * soft, s.give.z) };
 }
 
 function speck(p: vec2): f32 {
