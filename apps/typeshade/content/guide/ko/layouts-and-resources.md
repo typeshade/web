@@ -1,7 +1,7 @@
 ---
 id: layouts-and-resources
-source: ace8861506dff76f701df48fd75337d228a298ef0ef9c1c0db896dd2a0b409a6
-sourceLine: 1028
+source: 446faedebd679f022a8a95c6949919d168ebcb6c51dd96f9a329efdf7ad76c59
+sourceLine: 1036
 rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=, 10.3 n58hWzeF8OKlkCMH5HP__tB45yGOYkd-oBs2EaG1OyY=, 10.5 Phj5yhh5YMV_EYayUhNfVBLp4EsPk3YFbRgAEF_twjI=
 ---
 
@@ -83,7 +83,7 @@ export function vs(pos: vec3): vec4 {
 ```
 
 슬롯은 파일 안에서 선언이 놓인 자리로 정해집니다. `declare const`마다 그룹 0의 다음 바인딩을
-차지하고, `reflect()`가 이를 호스트에 알려 줍니다. 유니폼 버퍼는 읽기 전용이므로 `uniform<T>`는
+차지하고, `reflect()`가 이를 호스트에 알려 줍니다. 가져온 파일의 바인딩은 모듈이 그 그룹에서 그중 하나를 읽으면 자기 자리를 유지합니다(아래 참고). 유니폼 버퍼는 읽기 전용이므로 `uniform<T>`는
 접근 모드를 받지 않습니다.
 
 유니폼에는 스칼라나 벡터 하나만 담을 수도 있습니다(`declare const mode: uniform<u32>`).
@@ -140,9 +140,34 @@ export function twice(gid: builtin<"global_invocation_id">): void {
 `storage<array<vec4>>`는 요소마다 `vec4` 하나를 담고, `src.length`는 바인딩된 버퍼의 요소
 개수입니다.
 
-GLSL ES 3.00에는 스토리지 버퍼 객체가 없습니다. 읽기 바인딩은 코드 생성 시 데이터 텍스처 읽기로 하향 변환되며, 작성한 셰이더 소스는 변경하지 않습니다. 호스트가 할당하는 데이터 텍스처의 내부 포맷은 생성된 샘플러와 일치해야 합니다. float 배열은 R32F, `array<u32>`와 `array<vecN<u32>>`는 R32UI, `array<i32>`와 `array<vecN<i32>>`는 R32I를 사용합니다. 벡터 요소는 std430 레인 수만큼 텍셀을 차지하므로 `vec4u` 하나는 텍셀 넷입니다. 구조체 필드가 모두 float이면 R32F이고, `u32`나 `i32`가 있으면 R32UI입니다. 후자는 std430 바이트를 `Uint32Array`로 업로드하고 float 필드를 `uintBitsToFloat`로 복원합니다. 런타임은 포맷과 샘플러의 일치를 검사하지 않으므로, `reflect()`가 반환하는 바인딩의 `glslDataTexture`(`'r32f'`, `'r32ui'`, `'r32i'`)를 기준으로 할당하고, 따로 관리하지 않습니다.
+GLSL ES 3.00에는 스토리지 버퍼 객체가 없습니다. 읽기 바인딩은 코드 생성 시 데이터 텍스처 읽기로 하향 변환되며, 작성한 셰이더 소스는 변경하지 않습니다. 호스트가 할당하는 데이터 텍스처의 내부 포맷은 생성된 샘플러와 일치해야 합니다. float 배열은 R32F, `array<u32>`와 `array<vecN<u32>>`는 R32UI, `array<i32>`와 `array<vecN<i32>>`는 R32I를 사용합니다. 벡터 요소는 std430 레인 수만큼 텍셀을 차지하므로 `vec4u` 하나는 텍셀 넷입니다. [`f64`](/guide/authoring/fp64/)는 상위 워드와 하위 워드로 이루어지므로, `array<f64>`는 요소마다 텍셀 두 개를 쓰는 R32F 텍스처입니다. 구조체 필드가 모두 float과 double이면 R32F이고, `u32`나 `i32`가 있으면 R32UI입니다. 후자는 std430 바이트를 `Uint32Array`로 업로드하고 float 필드를 `uintBitsToFloat`로 복원합니다. 런타임은 포맷과 샘플러의 일치를 검사하지 않으므로, `reflect()`가 반환하는 바인딩의 `glslDataTexture`(`'r32f'`, `'r32ui'`, `'r32i'`)를 기준으로 할당하고, 따로 관리하지 않습니다.
+
+float 데이터 텍스처는 `uniform highp sampler2D`로 선언합니다. GLSL ES 3.00은 `sampler2D`의 기본 정밀도를 lowp로 정하고, 텍셀 읽기는 그 샘플러의 정밀도로 값을 돌려주기 때문입니다.
 
 이 하향 변환은 gather(읽기 전용 접근)만 지원합니다. 따라서 버텍스나 프래그먼트 진입점에서 사용하는 `"read_write"` 바인딩은 GLSL 백엔드에서 아직 지원하지 않습니다(규칙 10.5). 이 경우 `compile()`은 WGSL을 유지하고 `glsl`은 undefined로 두며 `TS8015` 경고를 보고합니다. 컴퓨트 진입점은 WebGL2에서 패스 프로그램을 통해 이런 바인딩에 씁니다. 방법은 [이식 가능한 컴퓨트 커널](#portable-compute-kernels)에 설명되어 있습니다.
+
+### 그룹을 공유하는 모듈을 위한 레이아웃 파일 하나
+
+따로 컴파일하는 두 모듈이 바인드 그룹 하나를 공유할 수 있습니다. 그룹의 각 바인딩을 레이아웃 파일에 한 번씩 선언하고, 각 모듈은 읽는 것을 가져옵니다.
+
+```ts
+// layout.shade.ts
+'use typeshade';
+export declare const tint: group<1, uniform<vec4>>;
+export declare const image: group<1, texture_2d<f32>>;
+export declare const imageSampler: group<1, sampler>;
+
+// fs.shade.ts
+'use typeshade';
+import { image, imageSampler } from './layout.shade.ts';
+
+@fragment
+export function fs(uv: location<0, vec2>): location<0, vec4> {
+  return textureSample(image, imageSampler, uv);
+}
+```
+
+`image`와 `imageSampler`만 가져오는 모듈에서도 레이아웃 파일만 컴파일할 때와 같이 두 바인딩은 슬롯 1과 2를 받습니다. 이 모듈에서 `tint`의 슬롯은 비어 있습니다. 그룹 전체를 한 파일에 두십시오. 컴파일러 자체의 바인딩은 그룹 0에 놓이므로, 0이 아닌 그룹을 공유하십시오. 호스트는 모듈들의 `reflect()` 항목을 합쳐 바인드 그룹 레이아웃 하나를 만듭니다. `stages`는 합집합으로 하고, 한 모듈이라도 `float`를 보고하면 `sampleType`은 `float`로 합니다.
 
 ### 텍스처와 샘플러
 

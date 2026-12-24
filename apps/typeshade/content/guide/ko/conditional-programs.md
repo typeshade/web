@@ -1,15 +1,15 @@
 ---
 id: conditional-programs
-source: a6a110024a03ddf416eddde314259a24bbd8a11f0aefe900cdd174c2ba1395f9
-sourceLine: 2206
-rules: 11.8 FlYx0kpg3c2kPMVKTZbokx6iqpLYIzp3H5YDplgjOr0=
+source: 827401cc7fdb4a7bd21d76ab63d46415b4bedf16685a529219a453d7826905d3
+sourceLine: 2349
+rules: 11.8 j5xHEMPfl09u3W5EswgDFa-F9ZTdPY1d1pUCYwZmj30=, 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=
 ---
 
 이 페이지는 프로그램 구조가 다른 변형, 상수만 다른 변형, 호스트가 선택하는 변형을 구분하고, 변형별 캐시 키를 구성하는 방법을 설명합니다.
 
 고도 데이터 유무나 3D·평면 구분에 따라 셰이더가 달라지는 경우, GLSL 코드베이스는 `#define`과 `#ifdef` 분기를 사용합니다. 이 패키지에는 전처리기가 없습니다. 프로그램은 진입 파일과 가져오는 파일로 구성되므로, 변형은 컴파일할 파일을 선택해 결정합니다. 공통 코드는 각 변형이 가져오는 파일에 둡니다. 생성된 프로그램에는 선택한 변형의 코드만 포함되며, 이를 선택하는 디스패치 체인은 추가되지 않습니다.
 
-"프로그램이 달라진다"는 말에는 세 가지 질문이 숨어 있고, 질문마다 답이 다릅니다. 프로그램의 구조가 다른 경우, 값 하나만 다른 경우, 선택이 호스트의 몫인 경우입니다. 디바이스에 있을 수도 없을 수도 있는 기능은 네 번째 질문이며, [기능과 확장](/guide/authoring/capabilities-extensions/)이 그 답을 다룹니다.
+"프로그램이 달라진다"는 말에는 네 가지 질문이 숨어 있고, 질문마다 답이 다릅니다. 프로그램의 구조가 다른 경우, 출력만 다른 경우, 값 하나만 다른 경우, 선택이 호스트의 몫인 경우입니다. 디바이스에 있을 수도 없을 수도 있는 기능은 다섯 번째 질문이며, [기능과 확장](/guide/authoring/capabilities-extensions/)이 그 답을 다룹니다.
 
 ### 변형마다 파일 하나
 
@@ -64,6 +64,91 @@ const buildTerrain = (hasElevation: boolean) => {
 
 드로 시점이 되어야 정할 수 있는 선택도 있습니다. 이런 선택은 유니폼에 따른 런타임 분기로 남기고,
 GPU가 계산합니다. 특수화는 빌드할 때 이미 아는 선택에 씁니다.
+
+### 본문 하나, 서로 다른 출력
+
+두 패스가 같은 표면을 서로 다른 렌더 타깃에 그릴 수 있습니다. 색상 패스는 색상을 쓰고, 피킹 패스는 색상과 id를 씁니다. 진입점의 출력은 반환 타입이며, `override`로는 타입을 바꿀 수 없습니다. 한 파일에 본문을 함수로 한 번 작성하고, 출력 조합마다 진입점을 하나씩 작성합니다.
+
+```ts
+"use typeshade";
+
+class Scene {
+  tint: vec4;
+}
+
+declare const scene: uniform<Scene>;
+declare const ids: texture_2d<u32>;
+
+export class Varyings {
+  position: builtin<"position">;
+  uv: location<0, vec2>;
+}
+
+export class Picked {
+  color: location<0, vec4>;
+  id: location<1, u32>;
+}
+
+@vertex
+export function vs(i: builtin<"vertex_index">): Varyings {
+  const uv = vec2(f32((i << 1) & 2), f32(i & 2));
+  return { position: vec4(uv * 2. - 1., 0., 1.), uv };
+}
+
+function shade(v: Varyings): vec4 {
+  if (length(v.uv - 0.5) > 0.5) {
+    discard;
+  }
+  return vec4(v.uv, 0., 1.) * scene.tint;
+}
+
+@fragment
+export function color(v: Varyings): vec4 {
+  return shade(v);
+}
+
+@fragment
+export function pick(v: Varyings): Picked {
+  const id = textureLoad(ids, vec2u(0), 0).x;
+  return { color: shade(v), id };
+}
+```
+
+`shade`를 바꾸면 `discard`를 포함해 두 패스 모두에 반영됩니다.
+
+프로그램 런타임은 WebGPU와 WebGL2에서 파이프라인을 만들 때 진입점을 고릅니다. Vite 플러그인으로 가져온 모듈의 default 내보내기가 그 모듈의 프로그램입니다.
+
+```ts
+import { createDevice } from 'typeshade/runtime'
+import scene from './scene.shade.ts'
+
+const program = (await createDevice()).load(scene)
+const color = await program.render({ vertex: 'vs', fragment: 'color', targets: ['rgba8unorm'] })
+const pick = await program.render({
+  vertex: 'vs',
+  fragment: 'pick',
+  targets: ['rgba8unorm', 'r32uint'],
+})
+```
+
+WebGPU 파이프라인을 직접 만드는 호스트는 WGSL 텍스트 하나를 컴파일하고 파이프라인에 진입점 이름을 지정합니다. WebGL2용으로는 진입점 이름으로 각 프로그램을 생성하며, 그 프로그램의 오버라이드 값을 함께 전달합니다.
+
+```ts
+import { compile, emitGlslStages, packModule } from 'typeshade'
+
+const { module } = compile(source)
+const color = emitGlslStages(module, { fragmentEntry: 'color' })
+const pick = emitGlslStages(module, { fragmentEntry: 'pick' })
+
+// With `declare const quality: override<f32>` in the file:
+const fine = emitGlslStages(module, { fragmentEntry: 'color', overrideValues: { quality: 2 } })
+
+packModule(module).entries // each entry with the `bindings` that it reaches
+```
+
+- 각 GLSL 프로그램은 진입점이 닿는 것만 선언하므로 `color.fragment`는 `ids`를 선언하지 않습니다. WGSL 텍스트에는 두 진입점과 모든 바인딩이 들어 있습니다. 진입점에 필요한 바인딩은 `packModule(module).entries`가 알려 줍니다.
+- 파일에 버텍스 진입점이 없어도 됩니다. 이때 `vertex`에는 `main()`이 없으므로 컴파일하지 마십시오. 호스트의 버텍스 셰이더가 프래그먼트의 입력을 이름으로 씁니다. 여기서는 `out vec2 uv`입니다.
+- 이 파일에서 `compile(source).glsl`은 `undefined`이며, `typeshade check`는 두 진입점의 이름을 담은 `TS8015` 경고를 출력합니다. GLSL ES 3.00 셰이더에는 `main()`이 하나뿐이므로 컴파일러가 진입점을 대신 고르지 않습니다. 진입점 이름을 지정하는 프로그램에는 이 경고가 해당하지 않습니다.
 
 ### override로 다른 값 하나
 

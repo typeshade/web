@@ -1,0 +1,9 @@
+{
+  "slug": "externfndecl",
+  "source": "53665cf5ac3de6ac40b571b1126eb864dbda72e8c0b490121c1e2aed6832636b",
+  "texts": {
+    "summary": "호스트가 제공하는 함수이며, externFn의 .decl이 가리키는 선언입니다.",
+    "description": "두 백엔드 모두 정의도 원형 선언도 생성하지 않으며, 함수는 호스트의 셰이더 텍스트가 정의합니다. 함수에 부수 효과가 있을 수 있으므로, 이를 `externs`에 나열한 모듈은 각 호출을 작성한 위치에 작성한 횟수만큼 유지합니다. 모듈의 함수가 호출하면 `reflect().requires`에 나열됩니다.",
+    "members.spelling": "타깃별 표기입니다. 한쪽을 생략하면 `name`으로 정합니다."
+  }
+}

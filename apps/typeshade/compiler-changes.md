@@ -673,3 +673,15 @@ id first, then the pull request that did the work.
 - 0201: F12 on a built-in name opens the declaration file read-only in the Playground, and the
   reference reads the declarations' TSDoc: parameter and return descriptions, the specification's
   remarks with the W3C notice, examples and see-also links, handled in #102.
+- 0203: the lost-write warning is `TS8082`: its error-code page with a trigger and a fix in both
+  locales, handled in #81. No page of the site quotes surface §24.
+- 0209: host-supplied symbols: the functions page's `declare function`, the resources page's
+  `extern<T>` global and the GLSL migration table's loose-uniform row (en and ko), handled in #81.
+- 0210: one layout file for a shared group: the resources page's and the WGSL mapping's slot
+  paragraphs, and the Korean guide's layout-file section (en and ko), handled in #81.
+- 0211: `typeshade explain`: a section of the language service page with one report (en and ko),
+  handled in #81.
+- 0214: a constant with a function type at the top of a file: one example on the functions page
+  (en and ko), handled in #81.
+- 0215: a constant names the length of an array: the GPU types page's array paragraph (en and
+  ko), handled in #81.

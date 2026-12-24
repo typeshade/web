@@ -1,8 +1,8 @@
 ---
 id: the-cpu-oracle
-source: 8174f78207bc24b178ecbeb0bfa4adb7b4e28c921c7f0b74744ed84ab3166756
-sourceLine: 1536
-rules: 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 7.2 U_DQCOkMqfC4hVMeydNae8lOsMhNvfL4MCeStWSVOUs=, 3.9 j21A2OnK345SQdkYEnuvbQR_q5ije-5fCdfLHGDCdAA=, 8.25 6WYVyDJAEvRH8XnBpn4QHVDp6rRw4tqZuP-W5SzVquM=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 9Xt1hG5bkOdi9Cr_y7YxbV1K5mwwFBEmFkXf2DXk-gA=, 11.7 SWlbR_ZIhIOrS2W_lKCTDb6SaVRLrnHtC34J1nXCAZ0=, 11.8 FlYx0kpg3c2kPMVKTZbokx6iqpLYIzp3H5YDplgjOr0=, 8.24 5MN90DYuzFt49AkF2T49c0ebn5yvL4Y3Z_99B0wCgtk=, 11.23 8q84m4oC2SE72KzUv6yBnCVi6AQgXP6_Jbg7qS34Zsg=, 8.23 -X--EK4hybw9piZv1jDn2kHvW_9M-shWWkXr5ke6nvU=, 6.7 7fQUyYSJmunEfXykf6lu8pZWsJk0bO1ouuIjljBgVZE=
+source: 3acca4c30d273b205519aabb98391f71f3d7ac75e97622408038a446a64aa553
+sourceLine: 1581
+rules: 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 7.2 wlmpRhtlud3YE9W4fihhtnK2P-1wjbRTHmdDN2Jvvdw=, 3.9 Mi_kIWc781Uk29mUbwe28dU4BWb4uO1TeI4OFTHxp94=, 8.25 1LCCBRokDSqNwtT9iZuu8aRCly-ez2r5Qld2hDC9NEo=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 g4kZSfBsO_owwaOeTkCXI_1c0SDpRM11EV0KuXHeftI=, 11.7 l_3W0Bcp_ocThcmyXSkeu8vSXotKnK0bvv8IycU4zJI=, 11.8 j5xHEMPfl09u3W5EswgDFa-F9ZTdPY1d1pUCYwZmj30=, 8.24 gJ5-EhR--KOuQqPUymNuqhNVfwmpcFhb70nOcfMU1gs=, 11.23 8q84m4oC2SE72KzUv6yBnCVi6AQgXP6_Jbg7qS34Zsg=, 8.23 j03qXCHXmRW60sO8BKGJHEVKUo13Ni59d38l0DJLsUE=, 6.7 7fQUyYSJmunEfXykf6lu8pZWsJk0bO1ouuIjljBgVZE=, 8.11 bdI8v2tZMIqWUKswVcS3dBN7MFB95yqPf4U-ob-yoDQ=, 8.17 3dDbjQ83yPgsunyNIqxOqRQlw7OXbqsY-2rqtESUsa8=, 8.8 CRY6RjtTmtH8y6ujFmI17qF-ezEFTrtzDIt8HCb4H4U=
 ---
 
 이 페이지는 같은 모듈을 CPU에서 배정밀도로 실행하고 GPU 결과와 비교하는 방법을 설명합니다.
@@ -10,6 +10,10 @@ rules: 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 7.2 U_DQCOkMqfC4hVMeyd
 CPU 오라클은 WGSL·GLSL 생성기와 같은 IR을 읽는 세 번째 백엔드이며 셰이더의 계산 기준값을 제공합니다. 디바이스나 브라우저 없이 JavaScript에서 실행합니다. 모듈의 각 함수는 수치 인자를 받아 결과를 반환하는 JavaScript 함수가 됩니다. 픽셀 결과에 문제가 있을 때 이 기준값과 GPU 결과를 비교합니다. 검증도 두 GPU 생성기와 같으므로 오라클이 거부하는 모듈은 두 생성기도 거부합니다.
 
 ### CPU용으로 모듈 컴파일하기
+
+`typeshade/runtime`은 호스트 심볼이 있는 프로그램을 아직 로드하지 않습니다. 빌드는 이를 받아들이고 각 심볼을 기록합니다. 빌드에서 직접 작성한 텍스트를 생성된 텍스트와 결합하십시오(surface §79).
+
+호스트 심볼(`declare function`, `extern<T>`, 또는 목록에 적은 `externFn`이나 `externVar`)이 있는 모듈은 각 심볼에 함수나 값을 주는 `externs`와 함께 CPU에서 실행합니다. `compile(source, { externs })`, `compileModule(m, { externs })`, `compileModuleJs(m, { externs })`가 이를 받습니다(surface §79).
 
 `compileModule(m)`은 `CpuModule`을 반환합니다. 함수 이름을 키로 삼는 `fns` 레코드와,
 모듈이 읽는 리소스에 값을 넣는 `setBinding` 메서드로 이루어져 있습니다. 진입점과 헬퍼
@@ -180,7 +184,16 @@ compileModule(d.module).fns[d.name](0.5, 2) // → cos(1) * 0.5 * 2 + sin(1) = 1
 `trunc`, `sign`, `step`의 미분은 영입니다. 불연속 지점을 빼면 어디서나 맞는 값입니다. 벡터
 매개변수라면 `{ direction: [...] }`을 넘기고, 결과는 그 방향을 따라 구한 방향 미분이 됩니다.
 
-미분 규칙이 없는 구성 요소에 매개변수가 도달하면 `SD0118`로 거부하고 진단에 요소 이름을 표시합니다. 텍스처 샘플, 미분 내장 함수, 매개변수가 전달되는 구조체가 그 예입니다. 매개변수가 도달하지 않는 요소는 이 거부 조건에 해당하지 않습니다. 유도할 수 없는 미분을 영으로 대체하지 않습니다. 생성된 함수는 오라클에서 중앙 유한 차분과 비교해 검사합니다. 직접 작성한 함수도 같은 방법으로 검사할 수 있습니다.
+미분 규칙이 없는 구성 요소에 매개변수가 도달하면 `SD0118`로 거부하고 진단에 요소 이름을 표시합니다. 텍스처 샘플, 미분 내장 함수, `f64`를 변환하는 식, 매개변수가 전달되는 구조체가 그 예입니다. 매개변수가 도달하지 않는 요소는 이 거부 조건에 해당하지 않습니다. 유도할 수 없는 미분을 영으로 대체하지 않습니다. `f64`를 변환한 값은 결과가 그 값까지 읽는 경우에만 거부합니다. 이 패스는 문(statement)을 순서대로 따라가며 레인, 필드, 요소를 각각 추적합니다. 결과가 읽기 전에 덮어쓴 값은 받아들이고, `v.x`에 변환 결과가 있을 때의 `v.y`도 받아들입니다. 다음 네 가지는 전체를 대표합니다. 상수가 아닌 인덱스의 요소, 길이가 64를 넘는 배열의 요소, 행렬과 벡터 또는 행렬의 곱, `dot`처럼 성분을 섞는 내장 함수입니다.
+분기는 실행될 수도 안 될 수도 있는 것으로 보며, 반복 본문도 마찬가지입니다.
+
+미분은 구조체, 배열, 선택적 값, 다른 함수가 쓰는 변수를 거치는 값을 따라가지 않습니다. 두 모드 모두 결과가 거기에서 값을 읽으면 그 함수를 `SD0118`로 거부합니다. `mk(x).a`, `mb(x) ?? 2.`, `rd({ a: x, b: 1. })`, 클로저가 쓰는 지역 변수가 그 예입니다. 대신 숫자를 받아 숫자를 반환하는 함수를 작성하십시오.
+
+값의 비트도 마찬가지입니다. `bitcast<u32>(x)`와 `pack2x16float(v)`는 비트를 정수에 넘기며, 두 모드 모두 그 비트로 다시 결과를 만드는 함수를 거부합니다. `bitcast<f32>(bitcast<u32>(x) ^ 0x80000000)`나 비트의 해시가 그 예입니다. `-x`, `abs(x)`나 산술식을 직접 쓰거나, 역방향 모드에서는 비트를 다루는 함수에 `opts.custom`(아래)으로 수반을 지정하십시오. 부호와 지수만 읽으면 `floor`처럼 계단 함수이므로 `f32((bitcast<u32>(x) >> 23) & 255)`는 미분이 영이며 받아들입니다. 이 패스는 상수를 사용하는 시프트, `&`, `|`, `^`를 통해서만 이를 알아봅니다. 조건 검사, 반복 횟수, 인덱스는 어떤 비트든 읽을 수 있습니다. `f32(i32(x))` 같은 변환과 `pack4x8unorm`처럼 반올림하는 pack도 미분이 영입니다.
+
+헬퍼는 객체 안의 난수 시퀀스 카운터처럼 매개변수에 의존하지 않는 위치를 바꿀 수 있습니다. 미분은 이런 헬퍼를 두 번 이상 실행하며, 실행 사이에 그 위치를 되돌려 놓습니다. 지역 변수와 모듈 변수는 이렇게 처리할 수 있고, 매번 변수 전체를 복사합니다. 스토리지 버퍼와 workgroup 메모리는 처리할 수 없습니다. 이런 곳에 쓰는 호출은 그 값이 매개변수에 의존하면 거부되며, 역방향 모드에서는 반복 안에 있거나 역방향 순회가 다시 읽는 값 뒤에 있는 경우에도 거부됩니다. 이런 쓰기는 문으로 호출하는 함수에 두고, 반복 밖이면서 매개변수가 도달하는 헬퍼 밖에서 호출하십시오.
+
+생성된 함수는 오라클에서 중앙 유한 차분과 비교해 검사합니다. 직접 작성한 함수도 같은 방법으로 검사할 수 있습니다.
 
 `grad(m, fn, wrt, { mode: 'reverse' })`는 `wrt`에 적은 모든 이름에 대해 한 번에 미분한다(변경
 제안 0056). 새 함수의 기본 이름은 `<fn>_vjp`입니다. 이 함수는 같은 인수 뒤에 결과 타입의 시드
@@ -201,13 +214,14 @@ compileModule(r.module).fns[r.name](0.5, 2, 1) // → { x: …, k: … }
 얻습니다. 반복의 상태는 `ceil(N / C)`회마다 `C`개의 슬롯(`opts.checkpoints`, 기본값 32)에
 저장되고, 각 구간은 자기 슬롯에서 다시 실행됩니다. 반복이 `C²`회 이하이면 본문은 앞으로 세 번쯤,
 뒤로 한 번 실행됩니다. `C²`회를 넘으면 시간이 `N² / C`에 비례해 늘어납니다. `d.tapeBytes`는 이
-일정이 호출마다 차지하는 함수 메모리를 알려 줍니다. 반복을 다시 실행할 때 효과가 되풀이될 호출이나
-`discard`는 `SD0118`로 거부되고, 모듈 변수나 바인딩에 쓰는 것도 마찬가지로 거부됩니다.
+일정이 호출마다 차지하는 함수 메모리를 알려 줍니다. 반복 자체에 있는 `discard`나 `console.log()` 같은 호출은
+반복을 다시 실행할 때 효과가 되풀이되므로 `SD0118`로 거부되고, 바인딩에 쓰는 것도 마찬가지로 거부됩니다. 모듈 변수에 쓰는 것은
+값이 매개변수에 의존하지 않으면 받아들입니다.
 
 `opts.custom`은 함수에 작성자가 직접 쓴 수반(adjoint)을 줍니다. `{ custom: { g: 'g_adjoint' } }`를
 넘기면 `g`를 부를 때마다 `g_adjoint(g's arguments, dy)`에서 수반을 받습니다. 이 함수는 `g`의
-부동소수점 매개변수마다 필드가 하나씩 있는 구조체를 반환합니다. 앞에서 뒤로 합성할 때의 투과율처럼
-역으로 풀 수 있는 점화식에 이 옵션을 씁니다.
+부동소수점 매개변수마다 필드가 하나씩 있는 구조체를 반환합니다. 수반은 그 매개변수만 대신하므로, `g`의 결과가 `f64`를 거쳐서도 매개변수를 읽으면(인자, 객체의 필드, 모듈 변수) 그 호출은 `SD0118`로 거부됩니다. 수반은 예를 들어 기울기를 누적하기 위해 스토리지 버퍼에 쓸 수 있습니다. 이 버퍼는 역방향 순회가 읽지 않는 것이어야 합니다. 앞에서 뒤로 합성할 때의 투과율처럼
+역으로 풀 수 있는 점화식에 수반을 사용합니다.
 
 `gradCheck(m, fn, { wrt, at, mode })`는 어느 모드의 미분이든 인수 목록 `at`에서 `f64` 오라클의 중앙
 차분과 비교하고 `{ ok, checked, worst }`를 반환합니다. `worst`는 두 값이 갈라지는 매개변수, 지점,
@@ -448,7 +462,7 @@ const { wgsl, diagnostics } = compile(read('src/clouds.shade.ts')!, {
 
 ### 함수가 쓰는 객체와 함수가 돌려주는 값
 
-객체는 구조체, 클래스의 인스턴스, 또는 배열이며 JavaScript 객체와 같은 동일성을 가집니다. 함수가 매개변수의 필드나 요소에 쓰면 호출한 쪽이 넘긴 객체가 바뀌고, 작성자는 어느 쪽에도 표시를 달지 않습니다. 숫자, `bool`, 벡터, 행렬은 JavaScript의 원시 값처럼 값이므로, 이를 바꾸는 함수는 값을 돌려주며, `[a, b] = f(a, b)`는 둘 이상에 대입합니다. `@inout`과 `@out`은 제거되었고(`TS8073`), `typeshade migrate`가 객체 매개변수에서 이를 지웁니다.
+객체는 구조체, 클래스의 인스턴스, 또는 배열이며 JavaScript 객체와 같은 동일성을 가집니다. 함수가 매개변수의 필드나 요소에 쓰면 호출한 쪽이 넘긴 객체가 바뀌고, 작성자는 어느 쪽에도 표시를 달지 않습니다. 숫자, `bool`, 벡터, 행렬은 JavaScript의 원시 값처럼 값이므로, 이를 바꾸는 함수는 값을 돌려주며, `[a, b] = f(a, b)`는 둘 이상에 대입합니다. `@inout`과 `@out`은 제거되었고(`TS8073`), `typeshade migrate`가 객체 매개변수에서 이를 지웁니다. 아직 지원하지 않는 경우가 하나 있습니다. 호스트가 호출하는 커널 함수는 `array<T>` 매개변수에는 제자리에서 쓰지만, 그 밖의 객체 매개변수에 쓰면 `TS8018`이 됩니다.
 
 ```ts
 "use typeshade";

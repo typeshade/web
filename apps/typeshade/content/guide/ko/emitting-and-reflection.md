@@ -1,7 +1,7 @@
 ---
 id: emitting-and-reflection
-source: b51b588d2c62750da0dcc20e9a513ed572d659484476500fa2619c40826b48d4
-sourceLine: 1276
+source: f53f31265fd8a067abb3dfe20a22041054189b81289299b9ca96ef9bc7e53c34
+sourceLine: 1322
 rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=
 ---
 
@@ -117,15 +117,15 @@ const w = emitFragment(m, { entryPoints: true })
 
 1. 붙여 넣는 텍스트 앞에서 호스트의 셰이더는 `#version 300 es`, `precision highp float;`,
    `precision highp int;`를 선언합니다. 그러면 이 텍스트는 `glsl.fragment`가 담은 프로그램과 같은
-   프로그램이 됩니다. 텍스트에는 정밀도 한정자가 없으므로, `mediump int`(프래그먼트 셰이더의
+   프로그램이 됩니다. pack, unpack, `ldexp`, `quantizeToF16` 헬퍼를 제외하면 텍스트에는 자체 정밀도 한정자가 없으므로, `mediump int`(프래그먼트 셰이더의
    기본값)를 선언한 호스트에서는 32비트 정수 헬퍼가 `mediump` 범위로 실행됩니다.
 2. 호스트는 텍스트가 선언하는 리소스를 각각 제공합니다. `f64`를 쓰는 모듈에서는 `_fp64`이고,
    유니폼 구조체가 있는 모듈에서는 그 블록입니다. `emitGlslFragment(m)
 .declares.bindings`가 이 리소스를 나열하고, 슬롯은 `reflect()`가 알려 줍니다.
 3. 호스트는 텍스트가 선언하는 이름을 선언하지 않습니다. 텍스트에는 작성자가 쓰지 않은 이름도
-   들어 있습니다. `mod_`, `_fp64`, `df64_*`, `_popcnt`와 다른 비트 헬퍼, `_rs_*`입니다.
+   들어 있습니다. `mod_`, `_fp64`, `df64_*`, `_popcnt`와 다른 비트 헬퍼, `_ldexp`, `_quantizeF16`, `_pack4x8*`, `_unpack4x8*`, `_rs_*`입니다.
    `declares`는 작성자의 헬퍼, 구조체, 바인딩, 상수의 생성된 이름과 `df64_*` 헬퍼를 나열하지만
-   일부만 담은 목록입니다. 비트 헬퍼(`_popcnt`)와 `_rs_*` 이름은 나열하지 않습니다.
+   일부만 담은 목록입니다. 비트 헬퍼(`_popcnt`), pack, unpack, `ldexp`, `quantizeToF16` 헬퍼, `_rs_*` 이름은 나열하지 않습니다. 붙여 넣은 두 텍스트가 같은 헬퍼를 쓰면 둘 다 그 헬퍼를 정의하므로, 호스트는 정의를 하나만 남깁니다.
 
 진입점이 있는 모듈에는 `glsl.library`가 없습니다. 붙여 넣을 수 없는 헬퍼 모듈에도 없으며, 이때
 `compile()`은 `TS8015` 경고를 하나 추가합니다. 해당하는 모듈은 다음과 같습니다.
@@ -134,7 +134,7 @@ const w = emitFragment(m, { entryPoints: true })
   텍스트에 GLSL이 선언하지 않는 `check.cast` 호출이 남습니다. 진입점을 추가하거나
   `emitGlslFragment(m)`을 읽습니다.
 - `#extension` 줄이 필요한 모듈. 이 줄은 호스트 셰이더의 다른 모든 토큰보다 앞에 와야 합니다.
-- 호스트 심볼(`externFn`, `externVar`)이 필요한 모듈.
+- 함수가 호스트 심볼(`declare function`, `extern<T>`, `externFn`, `externVar`)을 쓰는 모듈.
 
 `library`가 아니라 GLSL 백엔드에서 오는 한계가 두 가지 더 있습니다. `texture_2d`나 `sampler`
 매개변수가 있는 헬퍼는 전과 같이 GLSL이 전혀 생성되지 않습니다. 도함수(`dpdx`, `fwidth`)는
@@ -176,7 +176,7 @@ r.entries // [{ name: 'vs', stage: 'vertex', inputs: ['vec2<f32>'], output: 'str
 r.overrides // the pipeline constants a host supplies per variant
 r.requiredFeatures // the capabilities a host must have active before it creates a pipeline
 r.requiredLanguageFeatures // the WGSL language features the browser must implement
-r.requires // host-provided globals the module references and does not declare
+r.requires // host functions and globals the module calls or reads and does not declare
 ```
 
 `uniforms`는 유니폼 블록의 std140 레이아웃이고, `storage`는 스토리지 버퍼의 std430 레이아웃입니다. 두 레이아웃은 필드별 오프셋, 정렬, 크기를 제공합니다. 구조체 크기는 정렬 단위로 올림되어 있어 배열 스트라이드로 사용할 수 있습니다. `storage<array<T>>`는 요소 타입의 배열 바인딩이므로 `bindGroups`에 포함되지만 `storage`에는 항목이 없습니다. 요소의 std430 스트라이드나 다른 구조체의 레이아웃이 필요하면 선언에 `wgslLayout`을 호출합니다. [레이아웃과 리소스](/guide/authoring/layouts-and-resources/)의 구조체는 `wgslLayout(m.structs.find((s) => s.name === 'ShapeSegment')!, 'std430')`로 조회합니다. 버텍스 진입점에 `location` 매개변수가 없으면 `vertex`는 `undefined`입니다.

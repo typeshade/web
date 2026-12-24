@@ -783,7 +783,7 @@ const SPECS: Record<LoweringSectionKey, readonly RowSpec[]> = {
     },
     {
       id: 'f64Refused',
-      ts: 'export function rounded(a: f64): f64 {\n  return ceil(a)\n}',
+      ts: 'export function halved(a: f64): f64 {\n  return quantizeToF16(a)\n}',
       refused: true,
     },
     {

@@ -757,13 +757,13 @@ export const en = {
         MISSING_DIRECTIVE:
           'A file compiled as TypeShade that has no `"use typeshade"` directive at all.',
         TYPE_MISMATCH:
-          'Two types that do not fit where they meet (an operator, a condition, a declaration, a return or an argument), a read of an optional value (`T | undefined`, `T | null` or `T | null | undefined`) that no test narrowed (Rule 7.10), or an f32 literal past its range. A shift amount past 31, a divisor of 0, clamp bounds that cross and a builtin call outside its domain compile where they are written in a function and take the value the run-time form takes (Rule 7.4). At module scope the same forms compile too: a module constant that holds one is computed in each function that reads it, and a module variable that holds one is set at the start of each entry (Rule 6.3 and Rule 6.5). A scalar `f64` constant divided by a proven zero is not supported yet.',
+          'Two types that do not fit where they meet (an operator, a condition, a declaration, a return or an argument), a read of an optional value (`T | undefined`, `T | null` or `T | null | undefined`) that no test narrowed (Rule 7.10), or an f32 literal past its range. A shift amount past 31, a divisor of 0, clamp bounds that cross and a builtin call outside its domain compile where they are written in a function and take the value the run-time form takes (Rule 7.4). At module scope the same forms compile too: a module constant that holds one is computed in each function that reads it, and a module variable that holds one is set before its first use (Rule 6.3 and Rule 6.5). A scalar `f64` constant divided by a proven zero is not supported yet.',
         UNKNOWN_FN:
           'A call to a function the file neither declares nor imports, or to a builtin the language removed because ECMAScript spells it, such as `arrayLength(xs)`, whose message names `xs.length` (Rule 9.9).',
         CONST_ASSIGN:
           'An assignment to a name or a place that cannot change: a `const` number or vector, a component of a `const` vector or matrix, a `readonly` field or static, or a storage binding that `readonly` or `"read"` promises is never written. A write to a field or an element of a `const` object is not one of these, because the `const` holds the object and the object stays writable, as in JavaScript (Rule 6.10).',
         LOOP_BOUND:
-          'A loop whose condition the compiler refuses: a `for` with a constant start, bound and step whose counter leaves the range of its type before the condition fails, or a call that writes inside a loop condition. A `for...of` over an array that is not a name is refused under this code too.',
+          'A loop the compiler refuses: a `for` with a constant start, bound and step whose counter leaves the range of its type before the condition fails, or a `for` update that calls a function the host supplies (not supported yet). A `for...of` over an array that is not a name is refused under this code too.',
         LOOP_INFINITE:
           'A loop that certainly never ends: a `while (true)` or a `for` with no condition, written or folded from constants, with no `break` or `return`, or a `for` with constant bounds whose step does not move the counter toward its bound.',
         LOOP_INDUCTION:
@@ -787,9 +787,9 @@ export const en = {
         ARITY_MISMATCH:
           'A wrong number of arguments, elements or fields at a call or a constructor.',
         FUNCTION_SHAPE:
-          'A function declaration or parameter shape that TypeShade does not support, such as a missing name or body, a rest parameter or a destructured parameter.',
+          'A function declaration or parameter shape that TypeShade does not support, such as a missing name, a missing body on a function not written with `declare`, a rest parameter or a destructured parameter.',
         RETURN_SHAPE:
-          'A `return` of the wrong shape: a bare `return` where a value is required, a function that returns `undefined` and no value, or a compute entry with no return type annotation that returns a value.',
+          'A `return` of the wrong shape: a bare `return` where a value is required, a function that returns `undefined` and no value, or a compute entry that returns a value, with or without a written result type.',
         UNKNOWN_NAME:
           "A reference to a name that TypeShade cannot resolve and that is not a function call (`UNKNOWN_FN`) or a type name (`UNKNOWN_TYPE`). A name that the library declares for TypeScript's own use (`Object`, `Math`, `Symbol`), or that the file declares as an enum, a namespace, a class or a type, and that is read as a value, says what it is.",
         DUPLICATE_SYMBOL:
@@ -803,7 +803,7 @@ export const en = {
         MAT_UNSUPPORTED:
           'A non-square `matCxR<f64>`: the fp64 pass carries one double-float body for each dimension, so only a square matrix of doubles lowers. Every `matCxR<f32>` is a type.',
         ATTRIBUTE_NAME:
-          'A decorator or an entry form that this surface does not read: an identifier outside the attribute vocabulary (`@vertex`, `@fragment`, `@compute`, `@builtin`, `@location`), such as a misspelled `@vertx`; a WGSL attribute that the surface writes another way or does not borrow, such as a written `@diagnostic(…)`; a stage written as a call, such as `vertex(f)`; an entry that is written in a form that Rule 8.1 refuses, such as `export default`; or a decorator on a declaration or in a place that takes none (Rule 6.7). It also covers an options object that the compiler cannot read: an option that is not `interpolate`, `invariant` or `blend_src`, an option written twice, a union of option types, a type that is no object type, a value of `invariant` that resolves to `boolean`, and options written where no entry input or output stands (Rule 6.6). It also covers a `group<G, T>` whose `G` is not a whole-number literal from 0 to 2147483647, or that lacks a binding type (Rule 6.1). Without this code the decorated function or field would silently stop being an entry point or an I/O field.',
+          'A decorator or an entry form that this surface does not read: an identifier outside the attribute vocabulary (`@vertex`, `@fragment`, `@compute`, `@workgroup_size`, `@builtin`, `@location`), such as a misspelled `@vertx`; a WGSL attribute that the surface writes another way or does not borrow, such as a written `@diagnostic(…)`; a stage written as a call, such as `vertex(f)`; an entry that is written in a form that Rule 8.1 refuses, such as `export default`; or a decorator on a declaration or in a place that takes none (Rule 6.7). It also covers an options object that the compiler cannot read: an option that is not `interpolate`, `invariant` or `blend_src`, an option written twice, a union of option types, a type that is no object type, a value of `invariant` that resolves to `boolean`, and options written where no entry input or output stands (Rule 6.6). It also covers a `group<G, T>` whose `G` is not a whole-number literal from 0 to 2147483647, or that lacks a binding type (Rule 6.1). Without this code the decorated function or field would silently stop being an entry point or an I/O field.',
         STRUCT_FIELD_MISSING_ATTR:
           'A user-defined input of a compute entry: a parameter, or a field of its struct, that carries no `builtin<…>`. A compute entry has no user-defined input in WGSL, so the front end refuses it. On a vertex or fragment entry a value with no attribute is user-defined, and the compiler gives it its location (Rule 6.6).',
         SYNTAX:
@@ -854,6 +854,8 @@ export const en = {
           'A kernel function with `@workgroup_size` that has a loop which reduces (Rule 8.22). A reduction always runs in the tree of 256, so an attribute that asks for another size cannot be honored. The message names the function and the remedy.',
         HOST_RESERVED_FIELD:
           "A field of the class of an exported binding that is named like a member of its host accessor (Rule 6.1): `set` on the class of an exported `uniform<T>` or of the element of an exported storage array, and `needsUpdate` or `dispose` on the class of an exported `uniform<T>`. The host sets a field through its accessor (`camera.pos.set(…)`), so a field of the accessor's own name cannot be reached.",
+        MODULE_VAR_WRITE_LOST:
+          'A warning. A function that no entry reaches writes a top-level `let` or a static field, an entry of the same file reads it, and no host function observes the value. A module variable is per invocation, so the write never reaches that entry. Pass the value from the host as a uniform or storage binding instead.',
         UNSUPPORTED:
           'The catch-all for a diagnostic whose site does not yet deserve its own code. It stays parked at TS8099, past the sequential range.',
       },
@@ -2482,6 +2484,9 @@ export const en = {
       'Prettier 3 refuses the stage attributes of a shader file, such as `@vertex` before a function, with `Decorators are not valid here`. The `@typeshade/prettier-plugin` package formats them. Add it to `.prettierrc`:',
     formatNote:
       'Prettier 3.6 and later then format `*.shade.ts` files with the `typeshade` parser. On Prettier 3.5, or for a shader file with another name, set that parser in an `overrides` entry. The plugin formats text and does not check the program. It is not released yet.',
+    explainH: 'See what a shader costs',
+    explainP:
+      '`typeshade explain`, from the `@typeshade/cli` package, reports for each entry and both targets the loops and their turns, how often each function runs, the characters of each function and the texture reads of one run. The report below is for a fragment entry with one loop of eight turns. `--format json` prints the same report as JSON.',
     furtherH: 'Further reading',
     furtherP:
       "The [Playground](playground) is the service at work in a browser. The [design document](languageServiceDesign) in the compiler's repository, at the pinned commit, records the conventions, the adapter contracts and the order of work.",
@@ -2917,10 +2922,10 @@ export const en = {
           ['`: vec4`', 'The GPU value shape returned to the caller.'],
         ],
         paramsRefP:
-          "A function that computes one number, vector or matrix returns it. A function that computes two returns a list, and the caller takes the list apart with a list assignment, `[lo, hi] = swap(lo, hi)`. An object is different. A struct, a class instance or an array has the identity a JavaScript object has, so a function that writes a field or an element of its parameter changes the caller's object, and neither the parameter nor the call carries a mark. The compiler reads which parameters a function writes and passes each one as the caller's object: a pointer in WGSL, and in GLSL ES 3.00 an `inout` parameter or, for a local or a module variable, a copy of the function that names it. You write none of these. `@inout` and `@out` are removed and refused (`TS8073`). One call may not hand one variable to two parameters when the function writes either (`TS8074`, not supported yet). In this version only a function declared at the top of the file or in a namespace writes the object it is given: a method, a constructor, a setter, a local function, a function handed as an argument and a generic function take their parameters as values, and writing an object parameter there is `TS8018`. A local function inside such a function still reads and writes the parameter, as it does any variable around it. [Objects are passed as JavaScript passes them](shadeReferenceParameters) shows a struct moved in place, an array written through a local function and two numbers put in order.",
+          "A function that computes one number, vector or matrix returns it. A function that computes two returns a list, and the caller takes the list apart with a list assignment, `[lo, hi] = swap(lo, hi)`. An object is different. A struct, a class instance or an array has the identity a JavaScript object has, so a function that writes a field or an element of its parameter changes the caller's object, and neither the parameter nor the call carries a mark. The compiler reads which parameters a function writes and passes each one as the caller's object: a pointer in WGSL, and in GLSL ES 3.00 an `inout` parameter or, for a local or a module variable, a copy of the function that names it. You write none of these. `@inout` and `@out` are removed and refused (`TS8073`). One call may not hand one variable to two parameters when the function writes either (`TS8074`, not supported yet). A call may pass an object together with one of its parts when the function reads only other parts of the object, as in `go(k, k.q)`. In this version a function writes the object it is given when it is declared at the top of the file or in a namespace and has no type parameter, also when you hand it by name to an array method or another function. A method, a constructor, a setter, a local function, an arrow function written in place and a generic function take their parameters as values, and writing an object parameter there is `TS8018`. The exception is one of these, other than a setter, that only hands the parameter on to a function that writes it, as in `q.forEach(set)`: it takes the caller's object too. A local function inside such a function still reads and writes the parameter, as it does any variable around it. [Objects are passed as JavaScript passes them](shadeReferenceParameters) shows a struct moved in place, an array written through a local function and two numbers put in order.",
         helper: '3. Helper functions',
         helperP:
-          'A top-level function with no stage attribute is a helper. Helpers let you name repeated calculations and keep shader entries focused on pipeline inputs, resources and outputs.',
+          'A top-level function with no stage attribute is a helper. Helpers let you name repeated calculations and keep shader entries focused on pipeline inputs, resources and outputs. A function that your host’s shader text defines is declared with `declare function hostProject(p: vec2, height: f32): vec4;`; the compiler emits the calls and no definition. A constant at the top of a file may hold a function: `const g: F = (a) => a * 2.` with `type F = (a: f32) => f32`.',
         helperNote:
           'A helper has no stage attribute because it is not a pipeline entry. This keeps reusable math separate from the pipeline interface.',
         call: '4. Calling a function',
@@ -3108,7 +3113,7 @@ export const en = {
           'Types such as mat4 represent GPU arithmetic values used for transforms. They are not JavaScript objects.',
         arrays: '5. Arrays',
         arraysP:
-          'An array represents a sequence of GPU values. Fixed-length arrays and homogeneous tuples support local const and let binding patterns, including omitted and nested elements. Each binding copies a value. Runtime-sized and specialization-sized arrays do not support these patterns. Combined with a resource element type, an array describes host-provided buffer data.',
+          'An array represents a sequence of GPU values. Fixed-length arrays and homogeneous tuples support local const and let binding patterns, including omitted and nested elements. Each binding copies a value. Runtime-sized and specialization-sized arrays do not support these patterns. Combined with a resource element type, an array describes host-provided buffer data. A constant can name the length, as in `const N = 13` and `array<f32, N>`.',
         live: '6. Live example',
         liveP:
           'The entry below names a GPU type on every line: `vec2` for the position, `f32` for the distance and the radius, `vec3` for the colour.',
@@ -3143,13 +3148,13 @@ export const en = {
           'A uniform is read-only, and `uniform<T>` takes one type argument. A storage binding is read-write when some entry writes it, by assignment, a mutating method, an atomic builtin or a write through a function, and read-only when none does, so a plain `storage<T>` needs no access word. The host\'s bind group layout follows the access the compiler infers, so adding or removing a write changes the layout. The second type argument is still accepted: `"read_write"` keeps read-write and `"read"` keeps read-only, and a write to a binding that `"read"` or `readonly` promises is refused. Every resource is declared with `const`.',
         slots: '4. Resource slots are a host contract',
         slotsP:
-          'Resource slots follow declaration order in the file, counted in each bind group. Keep binding details as part of the compiler/host reflection contract instead of scattering binding numbers through shader code.',
+          'Resource slots are counted in each bind group, in declaration order: the entry file’s bindings first. A module that reads a binding of an imported file keeps a place for every binding that file declares in the group. Keep binding details as part of the compiler/host reflection contract instead of scattering binding numbers through shader code.',
         workgroup: '5. Workgroup memory',
         workgroupP:
           'A `workgroup<T>` value is shared by invocations in one group. Its outer array length can use the same override as `compute`. The host chooses that value when it creates the pipeline.',
         invalid: '6. Common mistakes',
         invalidItems: [
-          'Do not declare `declare const x: f32`; a resource needs a space such as `uniform<T>` or `storage<T>`.',
+          'Do not declare `declare const x: f32`; a resource needs a space such as `uniform<T>` or `storage<T>`. A global that your host’s shader text declares is `declare const u_gain: extern<f32>;`.',
           'Do not declare a resource with `let`. The compiler refuses `declare let x: storage<T>` and names the `declare const` line to write instead.',
           'Do not assign to a read-only resource.',
           'Do not model a resource as a class or bind-group instance.',
@@ -3667,7 +3672,7 @@ export const en = {
           booleanType: { name: '`boolean`', p: 'A `boolean` written as a type is a `bool`.' },
           integerLiteral: {
             name: 'Integer literal',
-            p: 'A number written as an integer takes the type that the places reading it ask for. An unannotated `let` initialized by one, as `let n = -1` is, takes its type from every place it reaches: an operand beside a typed peer, an argument of a declared function, constructor or method, an index, a `return` in a function with a declared result, or an assignment from a typed value. Module variables, static fields that code writes and class fields initialized by integer-written numbers are read the same way. A `select` or a `?:` whose two arms are such values is read the same way. Where no use decides, the value is an `f32`. Uses that ask for `i32` and for `u32`, or an integer use beside a float use, produce `TS8003`; an annotation settles the type. A `/` whose operands are integers only by inference is refused too (`TS8003`), so that the meaning of a division does not depend on another line. Float-written initializers stay `f32`, a `const` of written numbers takes the type of each place that reads it, and a counter that a `for` header declares with no annotation or cast keeps the type of Rule 7.5, which reads it as `f32(i)` where a float is wanted. `i / 2` there is refused; write `f32(i) / 2`.',
+            p: 'A number written as an integer takes the type that the places reading it ask for. An unannotated `let` initialized by one, as `let n = -1` is, takes its type from every place it reaches: an operand beside a typed peer, an argument of a declared function, constructor or method, an index, a `return` in a function with a declared result, or an assignment from a typed value. Module variables, static fields that code writes and class fields initialized by integer-written numbers are read the same way. A `select` or a `?:` whose two arms are such values is read the same way. Where no use decides, the value is an `f32`. Uses that ask for `i32` and for `u32`, or an integer use beside a float use, produce `TS8003`; an annotation settles the type. A `/` whose operands are integers only by inference is refused too (`TS8003`), so that the meaning of a division does not depend on another line. Float-written initializers stay `f32`, a `const` of written numbers takes the type of each place that reads it, and a counter that a `for` header declares with no annotation or cast keeps the type of Rule 7.5, which reads it as `f32(i)` where a float is wanted, or as `f64(i)` beside an `f64`. `i / 2` there is refused; write `f32(i) / 2`.',
           },
           increment: {
             name: 'Increment and decrement',
@@ -3687,11 +3692,11 @@ export const en = {
           },
           f64Builtin: {
             name: 'Builtin on an `f64`',
-            p: 'Ten builtins have an emulated body on a scalar and thirteen on a vector.',
+            p: 'The math builtins have an emulated body on a scalar and on a vector, and geometric functions such as `dot` and `normalize` take doubles.',
           },
           f64Refused: {
             name: 'Builtin with no `f64` body',
-            p: 'Refused at the call, which names the ten and the narrow to write.',
+            p: 'Refused at the call, which names the types the builtin takes.',
           },
           f64Guard: {
             name: '`f64` in a uniform',
@@ -3764,7 +3769,7 @@ export const en = {
         resourcesP:
           'A resource is a `declare`, which is TypeScript for a value something else provides. The address space is the wrapper type on the annotation. The access mode of a `storage` binding is the one its writes give, so a binding some entry writes is read-write and every other one is read-only, and every resource is a `const`.',
         slotsP:
-          'There is no `@group` or `@binding` to write. A binding is in group 0 unless its type is wrapped in `group<G, T>`. The slot index is the source order of the `declare` within that group, and the WGSL above shows what that came out as. A texture or a sampler takes the next slot the same way.',
+          'There is no `@group` or `@binding` to write. A binding is in group 0 unless its type is wrapped in `group<G, T>`. The slot index is the source order of the `declare` within that group, with the bindings of an imported file counted after the entry file’s (they keep their places when the module does not read them), and the WGSL above shows what that came out as. A texture or a sampler takes the next slot the same way.',
         stagesH: 'Entry points and attributes',
         stagesP:
           'A stage is an attribute on a function declaration, `@vertex`, `@fragment` or `@compute([…])`. A function with no stage attribute is a helper. `@compute` takes dimensions as a list of numbers or named overrides, and numeric dimensions remain valid.',
@@ -3916,7 +3921,7 @@ export const en = {
           'uniforms.block':
             'The class is the block and the `declare` is the instance. The field order is the layout.',
           'uniforms.loose':
-            'A default-block uniform set through `glUniform*` has no spelling here. A uniform binding of a bare scalar, vector or matrix becomes a private std140 block of one member, so the host passes the same value on both targets.',
+            'A default-block uniform that your own GLSL declares and sets through `glUniform*` is `declare const u_x: extern<f32>;`: the compiler emits the reads and no declaration. A uniform binding of a bare scalar, vector or matrix becomes a private std140 block of one member, so the host passes the same value on both targets.',
           'uniforms.storage':
             'The buffer becomes a data texture, and the host uploads the same numbers as texels.',
           'uniforms.fetch':

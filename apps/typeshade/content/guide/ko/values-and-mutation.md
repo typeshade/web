@@ -1,8 +1,8 @@
 ---
 id: values-and-mutation
-source: 2e2841689e35ebde4aa98ced55f9f215601b8a665480060ec484531c34fd8527
+source: 592731ce7c334589c0a56d5a6cee979932dda01082bd61724d1a512c69dfc8c7
 sourceLine: 356
-rules: 11.12 8oNbd35QoEN_kWD3dN7xE7efGbGpzowACBnJVxT5Z3I=, 6.2 sfi3ikN8cRKUlDwfNRsxySZN9BMHuR2a8kDsz6MhYj8=, 6.10 TZE8kSGXhJ2P_iPek1prCHn4KlMi0buiHkNGqEMAva8=, 8.13 jwOACMniNWDlgpbBr8-pL3d0X6o5V8ABWFFYWJSYoX0=, 8.14 mFWDVXoKjM6v8vuFQnUnjB5kJBUN65eiEnyYP2st5nc=, 8.17 56IHcc58RlUB3K2MJw4fT6NDR_2Fbw2ctI0WpBX3JyY=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 9Xt1hG5bkOdi9Cr_y7YxbV1K5mwwFBEmFkXf2DXk-gA=, 2.3 r7XKZw0j-Hb5AH5VaQM8ueWwC512ZArtkVGU0ccfsOE=, 4.8 ct7CkFvxWrDE3aO_l_sY5vJ-y0LI6exW-iDeL9Zmz5g=, 5.3 R3u-UQIm1ITe2qr6__RWospaJ7nkYiuoMIn0eAZJj-w=, 5.4 WqD69QRYWcR_9QMOeBQ0DfCQ1Z200AdXuK9jHOsQFys=, 6.3 4vQUjlQYA1RSE2J5aQgLbdfHxbI31wyhGS7_YbJybbA=, 7.1 7BO6djHGL8vCng8qOWVOc14-lUZP9aWRVk5UhhDnsfA=, 7.5 bQCl2VSVww-C2ENb0XqHsayO8FCLSz3RfvCaspmqyK0=, 7.10 EVpc-OR7nwOabj-YINq2SVe5rAPChWxApyzLFrruj5Q=, 8.18 aqMHdaPzExikKSvqtjIuCdj3PwZWzsMSb8MOOaoyaLM=, 8.19 7OOyGbspEirqV5WQP8X5rLeOnBqfLCO9EzNDoOZXRwk=, 12.6 kggvfIogBKNalh9NEI1GmrgtBSWPAkoSWTMJBwGhkuw=, 2.1 AeNYD5TVO5mkP_ZWhH7ZeA7Js0Ryjd4Anr2SC2iMU3g=, 4.1 nBREyZ8OMiZOapVAwVoV3KZvTGWXeAjHPhZPgZ0B9H8=, 7.8 NcSiJubXRFHg39eavt5joLBbrn9I3x9dJt8gUVYmZ4E=, 12.4 Ys-uHcven_ep611-Sn0fWqObOqF0X34MMLbNFPTjzAE=, 6.6 ZQIGxCMLCPML6lowOGlJIMR7P0wmicLuGCFgS3LFSnQ=
+rules: 11.12 8oNbd35QoEN_kWD3dN7xE7efGbGpzowACBnJVxT5Z3I=, 6.2 2l9yOzjzubcLPx8hAh2XfxxMLYW3drdADUJ4jrMB-bU=, 6.10 CPuyXQw2M-8VDtcukv8JgcoSN2q4lHGdbOS0hJkIqpw=, 8.13 pvj8XMXARwBgem2zFMyZMNcJm6IhZARWfXd1HeC1FOY=, 8.14 EoO37s9SlSQp-GjvVPBPQx-VEyzYHXmn5VxbYX5v8AU=, 8.17 3dDbjQ83yPgsunyNIqxOqRQlw7OXbqsY-2rqtESUsa8=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 g4kZSfBsO_owwaOeTkCXI_1c0SDpRM11EV0KuXHeftI=, 2.3 r7XKZw0j-Hb5AH5VaQM8ueWwC512ZArtkVGU0ccfsOE=, 4.8 FOo2XdvTFRI5oa8ncAZkyokVDNtNPq6bIz5lYbHh7Yg=, 5.3 9ZAYej6SJuFYZsBZ0rtns5Wd90akgB7MUlxvo5MHkjk=, 5.4 WqD69QRYWcR_9QMOeBQ0DfCQ1Z200AdXuK9jHOsQFys=, 6.3 THlAN0f2UvE_t7UctrUd9qi90yFUuStS1YCk3XXsd6c=, 7.1 S4xo62JVR-qVV3dTEumLYGAf-_WU0GXGJCEWJFHQwIc=, 7.5 XIa2jmV2sHnWaalYrlATtrwkR5ka0BRwxg7uEznjM_0=, 7.10 BmLB6r71lYshlLATfsiUc9n-ugAiPzyWU60PhxHGvBc=, 8.18 9MWKV7Usut4CSsOzp9fZXWMwZOPwN_4NLOeMRarybPc=, 8.19 yA9-mTi8XVvbIiiVfwnnEIfDNapVt9ytOcg4r92BNtA=, 12.6 F98igm-sshNwViq7tm0oBXwywR4xTlItYz1qJorFnh8=, 2.1 AeNYD5TVO5mkP_ZWhH7ZeA7Js0Ryjd4Anr2SC2iMU3g=, 4.1 nBREyZ8OMiZOapVAwVoV3KZvTGWXeAjHPhZPgZ0B9H8=, 7.8 NcSiJubXRFHg39eavt5joLBbrn9I3x9dJt8gUVYmZ4E=, 12.4 Ys-uHcven_ep611-Sn0fWqObOqF0X34MMLbNFPTjzAE=, 6.6 ZQIGxCMLCPML6lowOGlJIMR7P0wmicLuGCFgS3LFSnQ=, 6.12 vVhe0xp2dsrg0ZcD5c7JjlQKRpWafWkxWANenTjM1M0=
 ---
 
 이 페이지는 중간값의 선언, 타입 표기, 값의 변경, 상수와 변수의 차이를 설명합니다.
@@ -104,6 +104,8 @@ o.pos.x = 2.; // and a component of one
 | 삼항      | `c ? a : b`                                       |
 | 거듭제곱  | `a ** b`, WGSL의 `pow(a, b)`로 하향 변환됩니다    |
 
+WGSL의 `pow`는 `a`가 음수이면 정의되지 않습니다. `x ** 3.0`처럼 지수가 정수 상수이면 컴파일러는 음수 `x`에서도 결과가 정의되게 합니다. 그 밖의 지수에서는 `a`를 양수로 유지합니다.
+
 일부 연산은 내장 함수로 표현합니다. `select(f, t, c)`는 WGSL의 함수이므로 인자 순서에 주의합니다. 조건은 마지막이며, `select(f, t, c)`는 `c ? t : f`와 같습니다. `mod(x, y)`는 나눗셈 결과를 내림해 구하는 나머지입니다. 좌표 반복이나 각도 접기처럼 피연산자가 음수일 수 있는 계산에 사용합니다. `%`는 WGSL의 절삭 기반 나머지이므로 음수 피연산자에서 결과가 다릅니다. `radians`와 `degrees`는 각도 단위를 변환하므로 변환 상수를 직접 적거나 반올림할 필요가 없습니다.
 
 ```ts
@@ -198,8 +200,8 @@ export function tint(i: i32): vec4 {
 편집기가 찾아 주는 이름입니다. 그래서 이름을 바꾸거나 잘못 쓴 상수는 쓰인 자리마다 오류로
 나타납니다.
 
-스칼라 `f64` 상수도 쓸 수 있습니다. `const TAU: f64 = 2 * Math.PI`는 CPU용으로는 double로, GPU용으로는 리터럴
-쌍으로 접힙니다. 허용되는 내장 함수 호출도 컴파일 시점에 접힙니다. 직접 쓴 `f32` 변환과 `f32` 연산은 반올림 경계를
+`f64` 상수도 쓸 수 있습니다. `const TAU: f64 = 2 * Math.PI`는 CPU용으로는 double로, GPU용으로는 리터럴
+쌍으로 접힙니다. 허용되는 내장 함수 호출도 컴파일 시점에 접힙니다. `f64` 벡터, 행렬, 목록, 구조체도 성분별로 같은 방식으로 접힙니다. 직접 쓴 `f32` 변환과 `f32` 연산은 반올림 경계를
 그대로 유지합니다. 앞서 선언한 `f32` 상수는 컴파일 시점에 기록된 값을 `f32`로 반올림해 제공하며, 이 값은 GPU에
 남는 내장 함수 식의 값과 같지 않을 수 있습니다. 정밀도 규칙과 유한한 쌍의 범위 제한은
 `docs/use-typeshade-surface.md`의 12절에 있습니다.

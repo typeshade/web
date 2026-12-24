@@ -1,11 +1,11 @@
 {
   "slug": "inversesqrt",
-  "source": "ea9a36703eaa8dab48e5b116691bde5b6bf6d180f9771e42f2b5f1ff3dd313df",
+  "source": "0c49b48ee6e4659e4ceed72645f4f98d40bf1c2e3011b0739b6bdd76b6ff6b4d",
   "texts": {
     "summary": "inverseSqrt(x): 1/√x이며, 성분별로 계산합니다.",
     "description": "WGSL에서는 `inverseSqrt`로, GLSL에서는 `inversesqrt`로 생성됩니다.",
-    "targets.wgsl": "`inverseSqrt(x)`로 생성합니다.",
-    "targets.glsl": "`inversesqrt(x)`로 생성합니다.",
+    "targets.wgsl": "`inverseSqrt(x)`로 생성합니다. `f64` 피연산자에서는 fp64 패스가 이를 `df64` 헬퍼로 다시 씁니다.",
+    "targets.glsl": "`inversesqrt(x)`로 생성합니다. `f64` 피연산자에서는 fp64 패스가 이를 `df64` 헬퍼로 다시 씁니다.",
     "targets.cpu": "오라클이 f64로 계산합니다."
   }
 }

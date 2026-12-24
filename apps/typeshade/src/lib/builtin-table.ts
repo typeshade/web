@@ -41,6 +41,15 @@ function evaluate(
   return mod;
 }
 
+/** src/core/intrinsics.ts with the two modules it reads tables from at module scope. */
+export function evaluateRegistry(): Record<string, unknown> {
+  const names = evaluate('src/core/glsl-writer-names.ts');
+  const bitFormats = evaluate('src/core/intrinsics/bit-formats.ts', {
+    '../glsl-writer-names.js': names,
+  });
+  return evaluate('src/core/intrinsics.ts', { './intrinsics/bit-formats.js': bitFormats });
+}
+
 /** The family a builtin is grouped under on the page. */
 export type BuiltinFamily =
   | 'maths'
@@ -264,6 +273,10 @@ const FAMILY_OF: Readonly<Record<string, BuiltinFamily>> = {
   f64FromParts: 'f64',
   f64Parts: 'f64',
   f64Guard: 'f64',
+  f64Cbrt: 'f64',
+  f64Expm1: 'f64',
+  f64Log10: 'f64',
+  f64Log1p: 'f64',
 };
 
 // How many arguments each spelling is shown with. The compiler states the count for the
@@ -389,6 +402,10 @@ const ARITY_OF: Readonly<Record<string, number>> = {
   f64FromParts: 2,
   f64Parts: 1,
   f64Guard: 0,
+  f64Cbrt: 1,
+  f64Expm1: 1,
+  f64Log10: 1,
+  f64Log1p: 1,
 };
 
 const PLACEHOLDERS = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -453,7 +470,10 @@ const BIT_FAMILY: BuiltinFamily = 'bits';
 let cache: Tables | null = null;
 
 function build(): Tables {
-  const registry = evaluate('src/core/intrinsics.ts');
+  // The registry spreads the bit-format spellings in from a file of their own, which imports the
+  // names the GLSL writer gives their parameters. Both run first, or the spread is empty and
+  // those rows leave the table without a word.
+  const registry = evaluateRegistry();
   const mathAlias = evaluate('src/compiler/ts/math-alias.ts', {
     '../../core/intrinsics.js': registry,
   });

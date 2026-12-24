@@ -1,10 +1,10 @@
 {
   "slug": "cross",
-  "source": "04b553ce5d6b289c0712baa9830355edb9d91928dbf7146d801a3bf758c8e86b",
+  "source": "ead7d3d14e62b7b79f221c2adca3cfeada77255359c3c519e2cf820d96fbd340",
   "texts": {
-    "summary": "cross(a, b): 두 vec3<f32> 값의 3차원 외적입니다.",
-    "targets.wgsl": "`cross(a, b)`.",
-    "targets.glsl": "`cross(a, b)`.",
+    "summary": "cross(a, b): vec3<f32> 또는 vec3<f64> 가운데 같은 키를 가진 두 벡터의 3차원 외적입니다.",
+    "targets.wgsl": "`cross(a, b)`. `f64` 피연산자에서는 fp64 패스가 이를 `df64` 헬퍼로 다시 씁니다.",
+    "targets.glsl": "`cross(a, b)`. `f64` 피연산자에서는 fp64 패스가 이를 `df64` 헬퍼로 다시 씁니다.",
     "targets.cpu": "오라클이 f64로 계산합니다."
   }
 }

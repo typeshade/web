@@ -471,3 +471,25 @@ declarations' descriptions, the specification's remarks and the notice are the c
 English on both locales, marked `lang="en"`. They were not edited or read one by one.
 
 Checks (Node 24.22.3, Bun 1.4.3, no GPU) are listed on the pull request.
+
+## Compiler pin at d5224fd (branch `pin/compiler`, web#81)
+
+The pin moves from `0c58a366b` to `d5224fd468fd5a84bb89f88da053a9e2cf3b2628`. A subagent read
+the compiler's CHANGELOG diff and the changed design rules against the hand-written English and
+Korean dictionary copy and the listed error-page programs, and the main agent applied its
+corrections. It read long rules by their changed passages, not whole. A second subagent
+translated the nine Korean guide sections and the 68 Korean API entries whose English moved;
+the main agent did not read those translations through. It read the passages of the guide
+sections that name a changed rule. The Luna agents that `AGENTS.md` asks for were not
+available.
+
+Corrected: the lines for `TS8006`, `TS8003`, `TS8021`, `TS8020` and `TS8028`, the parameters a
+function writes, the integer literal row, the loose uniform row, the resource slot order and
+the `f64` rows of the TypeScript mapping. Added: the `TS8082` page, host symbols, a
+function-typed constant, a named array length and a `typeshade explain` report (proposals
+0203, 0209, 0210, 0211, 0214 and 0215).
+
+Not documented yet: whole objects read from a plain TypeScript file, the refusal of built-in
+type names declared in a module, `TS8035` for a class field read before its value, `super`
+reaching a mixin member, the refusal of unknown option keys, matrix constructor type arguments
+and `DocumentSync`.
