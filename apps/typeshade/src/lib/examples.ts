@@ -485,7 +485,7 @@ const pinned = {
   // The rule history counts the rules added and changed since 0c58a366b, the pin before this one.
   rulesAdded: 1,
   rulesRemoved: 0,
-  rulesChanged: 43,
+  rulesChanged: 48,
 };
 const drift: string[] = [];
 if (facts.shadeExamples !== pinned.shadeExamples)
