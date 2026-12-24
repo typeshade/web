@@ -284,12 +284,21 @@ const activeLink =
   syncThemeButtons();
   for (const b of document.querySelectorAll('[data-theme-toggle]'))
     b.addEventListener('click', () => {
-      const next = themeIsDark() ? 'light' : 'dark';
-      document.documentElement.dataset.theme = next;
-      try {
-        localStorage.setItem('theme', next);
-      } catch {}
-      syncThemeButtons();
+      const change = () => {
+        const next = themeIsDark() ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {}
+        syncThemeButtons();
+      };
+      // The home page has a picture for each theme, so there one page fades into the other.
+      const fades =
+        document.startViewTransition &&
+        document.querySelector('.sky') &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (fades) document.startViewTransition(change);
+      else change();
     });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (!document.documentElement.dataset.theme) syncThemeButtons();

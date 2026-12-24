@@ -163,6 +163,14 @@ const pictures = [
       margin-block-start: 24px;
     }
   }
+  /* A change of theme fades from one picture to the other, and the page takes a press meanwhile. */
+  :global(:root::view-transition) {
+    pointer-events: none;
+  }
+  :global(:root::view-transition-old(root)),
+  :global(:root::view-transition-new(root)) {
+    animation-duration: 0.3s;
+  }
   /* The stage runs under the header, so the header has to stay on top to take clicks. */
   :global(body:has(.sky) .site-header) {
     position: relative;
