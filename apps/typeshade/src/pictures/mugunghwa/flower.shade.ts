@@ -196,6 +196,13 @@ function onScreen(q: vec2): vec4 {
   return vec4(at.x / world.view.x, at.y, 0.0, 1.0);
 }
 
+// How far back a point of a flower lies, 0 to 1. near is its magnification. A later flower lies in
+// front of an earlier one.
+function depthOf(flower: u32, near: f32): f32 {
+  const toward = clamp((EYE - EYE / near) / 8.0 + 0.5, 0.0, 1.0);
+  return 1.0 - (f32(flower) + toward) / f32(seats.length);
+}
+
 interface Dot {
   pos: builtin<"position">;
   corner: location<0, vec2>;
@@ -237,8 +244,10 @@ export function particleVs(vi: builtin<"vertex_index">, ii: builtin<"instance_in
   const fades = 1.0 - exp(-world.dt / TAIL);
   const load = max(1.0, frames * fades * 0.55);
   const head = onScreen(s.place.xy + here.xy * s.place.z);
+  // The strokes of a petal stray about its sheet, so only another flower hides them.
+  const back = stamen(id) ? depthOf(owners[ii] / 65536, here.z) : depthOf(owners[ii] / 65536, 100.0);
   return {
-    pos: vec4(head.x + local.x / world.view.x, head.y + local.y, 0.0, 1.0),
+    pos: vec4(head.x + local.x / world.view.x, head.y + local.y, back, 1.0),
     corner: corner,
     tint: petalInk(s, id, r) * (world.dt * 50.0 * life * petal * thread * here.z * here.z * load),
   };
@@ -303,7 +312,8 @@ export function petalVs(vi: builtin<"vertex_index">, ii: builtin<"instance_index
   const soft = mix(1.0, smoothstep(0.02, 0.4, toward), smoothstep(0.35, 0.1, s.pose.z));
   const facing = dot(n, normalize(vec3(-0.45, 0.6, 0.66))) / max(length(n), 0.00001);
   const seen = project(s, here);
-  return { pos: onScreen(s.place.xy + seen.xy * s.place.z), at: vec2(u, r), petal: k + f32(ii / 5) * 3.0, shade: abs(facing), mine: vec3(s.pose.w, s.give.y * soft, s.give.z) };
+  const flower = onScreen(s.place.xy + seen.xy * s.place.z);
+  return { pos: vec4(flower.xy, depthOf(ii / 5, seen.z), 1.0), at: vec2(u, r), petal: k + f32(ii / 5) * 3.0, shade: abs(facing), mine: vec3(s.pose.w, s.give.y * soft, s.give.z) };
 }
 
 function speck(p: vec2): f32 {
@@ -319,6 +329,22 @@ function stain(p: vec2): f32 {
   return mix(low, high, e.y);
 }
 
+// The uneven rim of a petal: 0 in its heart, and there is no paint from 0.98 on.
+function rimOf(at: vec2, petal: f32): f32 {
+  const own = vec2(petal * 17.0, petal * 5.0);
+  const fray = stain(vec2(at.x * 3.2, at.y * 1.5) + own) * 0.1 + stain(vec2(at.x * 11.0, at.y * 2.0) + own) * 0.03;
+  return max(at.y + fray, abs(at.x) * 0.99 + fray * 0.4);
+}
+
+// Marks how far back the nearest petal lies, so that what is behind it does not show through.
+@fragment
+export function depthFs(at: location<0, vec2>, petal: location<1, f32>, mine: location<3, vec3>): vec4 {
+  if (rimOf(at, petal) > 0.95 || mine.y < 0.5) {
+    discard;
+  }
+  return vec4(0.0);
+}
+
 @fragment
 export function petalFs(
   at: location<0, vec2>,
@@ -329,8 +355,7 @@ export function petalFs(
   const own = vec2(petal * 17.0, petal * 5.0);
   // Water carried the paint about, so its strength and its edge are uneven.
   const pool = stain(at * vec2(2.2, 3.4) + own) * 0.65 + stain(at * vec2(6.0, 8.0) + own) * 0.35;
-  const fray = stain(vec2(at.x * 3.2, at.y * 1.5) + own) * 0.1 + stain(vec2(at.x * 11.0, at.y * 2.0) + own) * 0.03;
-  const rim = max(at.y + fray, abs(at.x) * 0.99 + fray * 0.4);
+  const rim = rimOf(at, petal);
   const body = 1.0 - smoothstep(0.95, 0.98, rim);
   // Paint gathers where a wash dries last.
   const edge = smoothstep(0.84, 0.955, rim) * body;
@@ -477,7 +502,8 @@ export function grainVs(vi: builtin<"vertex_index">, ii: builtin<"instance_index
   const wide = size * s.place.z * here.z;
   const seen = strength * s.give.y * free * min(wide / least, 1.0) * smoothstep(0.02, 0.16, h);
   const at = onScreen(s.place.xy + here.xy * s.place.z + corner * max(wide, least));
-  return { pos: at, corner: corner, tint: vec4(mix(vec3(0.9, 0.24, 0.3), tint, smoothstep(0.02, 0.36, h)) * mix(1.0, 0.97, s.give.z), seen) };
+  const back = depthOf(ii / each, here.z);
+  return { pos: vec4(at.xy, back, 1.0), corner: corner, tint: vec4(mix(vec3(0.9, 0.24, 0.3), tint, smoothstep(0.02, 0.36, h)) * mix(1.0, 0.97, s.give.z), seen) };
 }
 
 @fragment

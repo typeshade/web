@@ -47,15 +47,18 @@ export async function runMugunghwa(
   const leaves = device.load(foliageProgram);
   const blendTo = (color: object) => [{ format: 'rgba16float', blend: { color, alpha: color } }];
   const small = { targets: [{ format: 'rgba16float' as const }] };
+  // What a petal hides is not drawn, and the rest of the picture lies in the order it is drawn.
+  const behind = { format: 'depth24plus', compare: 'less-equal', write: false } as const;
+  const flat = { ...behind, compare: 'always' } as const;
   const over = { srcFactor: 'one' as const, dstFactor: 'one-minus-src-alpha' as const };
   const [
     seed,
     step,
-    fade,
     draw,
     shades,
     sepals,
     petals,
+    petalDepth,
     stamens,
     foliage,
     leafShade,
@@ -68,14 +71,12 @@ export async function runMugunghwa(
   ] = await Promise.all([
     loaded.compute('seed'),
     loaded.compute('step'),
-    device
-      .load(fadeProgram)
-      .render({ targets: blendTo({ srcFactor: 'zero', dstFactor: 'one-minus-src-alpha' }) }),
     loaded.render({
       vertex: 'particleVs',
       fragment: 'particleFs',
       primitive: { topology: 'triangle-strip' },
       targets: blendTo({ srcFactor: 'one', dstFactor: 'one' }),
+      depth: behind,
     }),
     // It darkens what has been painted, and leaves the empty ground as it is.
     loaded.render({
@@ -91,28 +92,44 @@ export async function runMugunghwa(
           },
         },
       ],
+      depth: flat,
     }),
     loaded.render({
       vertex: 'sepalVs',
       fragment: 'sepalFs',
       targets: [{ format, blend: { color: over, alpha: over } }],
+      depth: flat,
     }),
     loaded.render({
       vertex: 'petalVs',
       fragment: 'petalFs',
       targets: [{ format, blend: { color: over, alpha: over } }],
+      depth: behind,
+    }),
+    loaded.render({
+      vertex: 'petalVs',
+      fragment: 'depthFs',
+      targets: [{ format: 'rgba16float', writeMask: 0 }],
+      depth: {
+        format: 'depth24plus',
+        compare: 'less',
+        write: true,
+        bias: { constant: 64, slopeScale: 2 },
+      },
     }),
     loaded.render({
       vertex: 'grainVs',
       fragment: 'grainFs',
       primitive: { topology: 'triangle-strip' },
       targets: [{ format, blend: { color: over, alpha: over } }],
+      depth: behind,
     }),
     leaves.render({
       vertex: 'partVs',
       fragment: 'partFs',
       primitive: { topology: 'triangle-strip' },
       targets: [{ format, blend: { color: over, alpha: over } }],
+      depth: flat,
     }),
     leaves.render({
       vertex: 'shadeVs',
@@ -127,13 +144,14 @@ export async function runMugunghwa(
           },
         },
       ],
+      depth: flat,
     }),
     leaves.render({
       vertex: 'partVs',
       fragment: 'trailFs',
       primitive: { topology: 'triangle-strip' },
       targets: blendTo({ srcFactor: 'one', dstFactor: 'one' }),
-      depth: { format: 'depth24plus', compare: 'less-equal', write: false },
+      depth: behind,
     }),
     leaves.render({
       vertex: 'partVs',
@@ -142,15 +160,15 @@ export async function runMugunghwa(
       targets: blendTo({ srcFactor: 'one', dstFactor: 'one' }),
       depth: { format: 'depth24plus', compare: 'always', write: true },
     }),
-    device
-      .load(fadeProgram)
-      .render({
-        targets: blendTo({ srcFactor: 'zero', dstFactor: 'one-minus-src-alpha' }),
-        depth: { format: 'depth24plus', compare: 'always', write: false },
-      }),
+    device.load(fadeProgram).render({
+      targets: blendTo({ srcFactor: 'zero', dstFactor: 'one-minus-src-alpha' }),
+      depth: flat,
+    }),
     device.load(downProgram).render(small),
     device.load(blurProgram).render(small),
-    device.load(showProgram).render({ targets: [{ format, blend: { color: over, alpha: over } }] }),
+    device
+      .load(showProgram)
+      .render({ targets: [{ format, blend: { color: over, alpha: over } }], depth: flat }),
   ]);
 
   const beds = [false, true].map((tall) => {
@@ -203,6 +221,8 @@ export async function runMugunghwa(
   const dark = texture([1, 1]);
   const deep = (size: [number, number]) => device.texture({ size, format: 'depth24plus' });
   let depth = deep([1, 1]);
+  // How far back the nearest petal lies.
+  let front = deep([1, 1]);
   let size: [number, number] = [0, 0];
   let clock = 0;
   let began = 0;
@@ -273,13 +293,15 @@ export async function runMugunghwa(
     if (resized) {
       size = [w, h];
       Object.assign(canvas, { width: w, height: h });
-      for (const old of [trail, half, bloom, trail2, half2, bloom2, trail3, depth]) old.destroy();
+      for (const old of [trail, half, bloom, trail2, half2, bloom2, trail3, depth, front])
+        old.destroy();
       trail = texture(size);
       half = texture([Math.ceil(w / 4), Math.ceil(h / 4)]);
       bloom = texture([Math.ceil(w / 4), Math.ceil(h / 4)]);
       trail2 = texture(size);
       trail3 = texture(size);
       depth = deep(size);
+      front = deep(size);
       half2 = texture([Math.ceil(w / 4), Math.ceil(h / 4)]);
       bloom2 = texture([Math.ceil(w / 4), Math.ceil(h / 4)]);
     }
@@ -385,8 +407,13 @@ export async function runMugunghwa(
     Object.assign(seen, { yaw: spin.yaw, tip: spin.tip, x: view.x, y: view.y, size: view.size });
     const keep = 0.6 + 0.276 / (1 + rate);
     f.dispatch(step, { world: world(dt), ...at, particles: bed.particles }, groups);
-    f.pass({ color: [{ target: trail, load: fresh ? 'clear' : 'load' }] }, (pass) => {
-      pass.draw(fade, { loss: { amount: 1 - keep ** (elapsed * 30) } }, { count: 3 });
+    f.pass({ color: [{ target: trail, load: fresh ? 'clear' : 'load' }], depth: front }, (pass) => {
+      pass.draw(
+        petalDepth,
+        { world: world(dt), seats: bed.seats },
+        { count: 28 * 20 * 6, instances: 5 * bed.flowers.length },
+      );
+      pass.draw(wipe, { loss: { amount: 1 - keep ** (elapsed * 30) } }, { count: 3 });
       pass.draw(
         draw,
         { world: world(dt), ...at, points: bed.particles },
@@ -427,7 +454,7 @@ export async function runMugunghwa(
     f.pass({ color: [bloom2] }, (pass) => pass.draw(blur, { source: half2 }, { count: 3 }));
     f.pass({ color: [half] }, (pass) => pass.draw(down, { source: trail }, { count: 3 }));
     f.pass({ color: [bloom] }, (pass) => pass.draw(blur, { source: half }, { count: 3 }));
-    f.pass({ color: [context] }, (pass) => {
+    f.pass({ color: [context], depth: { target: front, readOnly: true } }, (pass) => {
       const sheet = (strips: { buffer: GPUBuffer; count: number }, pipeline: typeof foliage) =>
         pass.draw(
           pipeline,
