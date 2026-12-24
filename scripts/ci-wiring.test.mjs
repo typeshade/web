@@ -5,6 +5,7 @@
 // typeshade.dev. This test reads the workflows as text and fails when that can happen again.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -167,9 +168,51 @@ test("the sharded jobs run every part, and the Playground parts are merged again
   );
   const projects = jobText(ci, "typeshade-projects");
   assert.ok(
-    projects.includes("shard: [1, 2, 3, 4]") &&
-      projects.includes("PROJECTS_SHARD: ${{ matrix.shard }}/4"),
+    projects.includes("part: ${{ fromJSON(needs.scope.outputs.projects) }}") &&
+      projects.includes(
+        'PROJECTS_SHARD="$PART" node scripts/check-projects.mjs',
+      ),
   );
+});
+
+/** The gate's own shell step, run with the results the workflow would hand it. */
+function gate(env) {
+  const text = jobText(".github/workflows/ci.yml", "typeshade-browser-gate");
+  const script = text
+    .slice(text.indexOf("run: |") + "run: |".length)
+    .replace(/^ {10}/gm, "");
+  return spawnSync("bash", ["-e", "-c", script], {
+    env: {
+      PATH: process.env.PATH,
+      SCOPE_RESULT: "success",
+      SITES: '["typeshade"]',
+      ...env,
+    },
+  }).status;
+}
+const results = (demos, projects, site = "success") => ({
+  SITE_BROWSER_RESULT: site,
+  BROWSER_RESULT: demos,
+  PLAYGROUND_RESULT: demos,
+  FLOORS_RESULT: demos,
+  DEMOS_RESULT: demos,
+  PROJECTS_RESULT: projects,
+});
+
+test("the gate takes a skipped job only where the change does not owe it", () => {
+  const page = { DEMOS: "false", PROJECTS: "[]" };
+  const site = { DEMOS: "true", PROJECTS: '["sample"]' };
+  assert.equal(gate({ ...page, ...results("skipped", "skipped") }), 0);
+  assert.equal(
+    gate({ ...page, ...results("skipped", "skipped", "failure") }),
+    1,
+  );
+  assert.equal(gate({ ...site, ...results("success", "success") }), 0);
+  assert.equal(gate({ ...site, ...results("skipped", "success") }), 1);
+  assert.equal(gate({ ...site, ...results("success", "skipped") }), 1);
+  assert.equal(gate({ ...site, ...results("success", "failure") }), 1);
+  // Outputs that never came owe everything.
+  assert.equal(gate(results("skipped", "skipped")), 1);
 });
 
 test("every check a legacy app workflow ran runs in a root workflow, or is a listed gap", () => {
