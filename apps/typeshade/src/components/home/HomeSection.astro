@@ -20,33 +20,29 @@ const { id, title } = Astro.props;
 <style>
   .home-section {
     position: relative;
-    padding: clamp(88px, 13vw, 200px) var(--home-edge) 0;
+    padding: clamp(72px, 9vw, 128px) var(--home-edge) 0;
   }
   h2 {
     margin: 0;
-    font-size: clamp(2.5rem, 7.4vw, 7rem);
+    font-size: clamp(1.5rem, 2.2vw, 1.875rem);
     font-weight: 600;
-    line-height: 1.04;
-    letter-spacing: -0.045em;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
     text-wrap: balance;
-  }
-  h2:lang(ko) {
-    line-height: 1.14;
-    letter-spacing: -0.035em;
   }
   .home-section-say {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px 40px;
+    gap: 8px 40px;
     align-items: end;
     justify-content: space-between;
-    margin-block: clamp(20px, 2.4vw, 36px) clamp(32px, 4.5vw, 72px);
+    margin-block: 12px 32px;
     color: var(--color-text-2);
-    font-size: clamp(1rem, 1.35vw, 1.25rem);
-    line-height: 1.65;
+    font-size: 16px;
+    line-height: 1.7;
   }
   .home-section-say > :global(p) {
-    max-inline-size: 52ch;
+    max-inline-size: 60ch;
     margin: 0;
   }
 </style>

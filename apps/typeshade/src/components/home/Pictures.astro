@@ -151,6 +151,10 @@ const pictures = [
   .sky-copy {
     transition: opacity 0.2s;
   }
+  /* An enlarged picture runs past the stage, so it fades at the foot and is not cut. */
+  .picture[data-close] canvas {
+    mask-image: linear-gradient(to top, transparent, #000 5rem);
+  }
   .sky:has(.picture[data-close] canvas:active) .sky-copy {
     opacity: 0;
   }

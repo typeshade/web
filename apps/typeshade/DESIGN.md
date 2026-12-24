@@ -250,7 +250,7 @@ and ensures built home, playground and API routes exclude unrelated CSS.
   default; prose in a document column is 16px at 1.5; code is 13px at 1.6; the small label a
   menu group, a footer legal line or a tag carries is 12px at 1.6667. Headings run 38, 30, 24,
   20 and 16px, each at weight 600. The front page's own headline is the one size outside the
-  ramp: it scales from 40px to 80px inside the home introduction template.
+  ramp: it scales from 48px to 64px inside the home introduction template.
 - Weight is 400 or 600. 500 appears in code (the mono face's second weight) and in the
   phone panel's links. Korean pushes a 500 label to 600, because Plex Sans KR ships two weights.
 - Document headings use -0.02em tracking on h1 and -0.01em on h2. The home headline
@@ -262,8 +262,8 @@ and ensures built home, playground and API routes exclude unrelated CSS.
   and 88. The measure was 620px until the shell grew
   to 1600px, when a page with 300px of grey on each side of a 1920 screen read as cramped. The
   column around the text is wider: 676px at a 1280 viewport, 836px at 1440 and 996px from
-  1600, where the shell's cap holds it. Home section headings stop at 18ch, their introductions
-  at 36ch, and the hero description at 44ch. Topic body text stops at 60ch.
+  1600, where the shell's cap holds it. Home section introductions
+  and the hero description stop at 60ch. Topic body text stops at 60ch.
 - No uppercase labels, no tracked "eyebrow" lines above headings, no single-word labels <!-- ok -->
   under blocks, no "a · b · c" metadata strings. <!-- ok -->
 
@@ -679,7 +679,7 @@ cards takes the column. A third measure needs a reason.
 
 ## Structure of the site
 
-The front page answers "what is it" in about 350 words, the length of comparable library
+The front page answers "what is it" in fewer words than comparable library
 front pages (htmx, esbuild, wgpu, TypeGPU are 250 to 350). Everything that explains how or
 why lives on its own page.
 
@@ -702,12 +702,11 @@ why lives on its own page.
   asked on 2026-12-24, and the words step aside while a drag lasts. Each picture is a chunk
   that loads after the page's `load` event, and only for the theme that shows it. Without WebGPU a
   still stands in its place, and with reduced motion the finished picture. The
-  maintainer reopened the home's design on 2026-12-23. On 2026-12-24 the maintainer
-  asked for a bold one: `HomeSection` sets each later topic as a headline up to 7rem with one line and a link under it,
-  and the page has no column of its own, only `--home-edge` at both sides. Source stands beside generated
-  code; the example pictures run off the screen in a strip; the code itself is the headline of each
-  language concept; one gradient fills the width, each half drawn by one backend, with the three
-  compiler checks below it; the install command closes the page. The
+  maintainer reopened the home's design on 2026-12-23, and on 2026-12-24 found the bold version of that
+  day too heavy. So the page is short: the hero with two actions, the source beside its generated code, and the
+  install command, in a measure of 1080px under small headings (`HomeSection`). Examples, the language and the
+  compiler checks have pages of their own in the menu, and the home does not repeat them. The branch
+  of mugunghwa enters from the left side of the screen, because the foot of the stage would cut it. The
   home ships `typeshade/runtime` and no compiler. Both locales share these templates.
 - `/guide/…`: the documentation, on the layout every documentation site uses (VitePress,
   Docusaurus): a sidebar on the left with eight groups (Getting Started, Coming from, Language, Concepts,
@@ -1105,7 +1104,7 @@ A still is captured for every drawable `.shade.ts` example, not for the live blo
 build-only route that draws all of them at the tile aspect, `scripts/capture-stills.ts`
 photographs it, and `astro.config.mjs` removes the route from `dist/`, so it is never served.
 Each file lands in `public/stills/<id>.webp` beside a committed sha256, and the build asserts
-the hashes. The gallery and the home page's three previews use those stills.
+the hashes. The gallery uses those stills.
 
 The build refuses a sample whose emitted GLSL reads the uniform block and declares none. The
 compiler dropped that declaration for a module built by the TypeScript front end until the pin

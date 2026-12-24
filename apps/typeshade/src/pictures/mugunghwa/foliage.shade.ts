@@ -81,7 +81,7 @@ function leafForm(b: f32, lobe: f32): f32 {
 
 function leafWide(b: f32, lobe: f32): f32 {
   const tooth = fract(b * 7.5 + 0.1);
-  return leafForm(b, lobe) + 0.115 * tooth * smoothstep(1.0, 0.72, tooth) * smoothstep(0.24, 0.42, b) * smoothstep(1.0, 0.86, b);
+  return leafForm(b, lobe) + 0.085 * tooth * smoothstep(1.0, 0.55, tooth) * smoothstep(0.38, 0.6, b) * smoothstep(1.0, 0.86, b);
 }
 
 // Half the width of a stem: knotty where the wood is old, and swollen where a branch leaves it.
@@ -153,7 +153,7 @@ export function shadeVs(vi: builtin<"vertex_index">, ii: builtin<"instance_index
   const u = (f32(number % 8) * 3.0 + f32(vi / 2)) / ALONG;
   const v = ((f32(number / 8) + side * 0.5 + 0.5) / ACROSS * 2.0 - 1.0) * 1.25;
   const born = scene.since - k.when.x;
-  const p = swayed(place(k, 0.05 + u * 1.02, v)) + vec2(0.016, -0.03);
+  const p = swayed(place(k, 0.05 + u * 1.02, v)) + vec2(0.02, -0.036);
   return { pos: vec4(born <= 0.0 ? vec2(3.0) : (p - scene.middle) / scene.half, 0.5, 1.0), at: vec2(u, v), size: vec3(k.b.x, k.a.w, k.kind.y) };
 }
 
@@ -163,14 +163,24 @@ export function shadeFs(at: location<0, vec2>, size: location<1, vec3>): vec4 {
   const y = abs(at.y);
   const b = (at.x - 0.15) / 0.85;
   const far = min((leafForm(b - 0.14 * lobe * y, lobe) - y) * size.x, b * size.y * 0.5);
-  const a = smoothstep(-0.022, 0.03, far) * 0.52;
-  return vec4(vec3(0.03, 0.1, 0.1) * a, a);
+  const a = smoothstep(-0.032, 0.045, far) * 0.5;
+  return vec4(vec3(0.07, 0.12, 0.05) * a, a);
 }
 
 @fragment
 export function partFs(at: location<0, vec2>, world: location<1, vec2>, size: location<2, vec3>, kind: location<3, vec4>, joint: location<4, f32>): vec4 {
   // The wash: thin, uneven, and lost at its edge.
   const own = kind.y * 57.0;
+  // How far a point is from the rim of its leaf. The edge is as soft as one pixel, whatever the size.
+  const y = abs(at.y);
+  const b = (at.x - 0.15) / 0.85;
+  const lobe = 0.35 + 0.65 * speck(vec2(own, 3.0));
+  const pixel = clamp(length(vec2(dpdx(world.x), dpdy(world.x))), 0.0004, 0.01);
+  const across = fwidth(at.y);
+  const sideways = vec2(dpdx(at.y), -dpdy(at.y));
+  const forward = vec2(dpdx(at.x), -dpdy(at.x));
+  const far = min((leafWide(b - 0.14 * lobe * y, lobe) - y) * size.x, b * size.y * 0.5) + (cloud(at * vec2(24.0, 9.0) + own) - 0.5) * 0.003;
+  const soft = clamp(fwidth(far) * 0.75, pixel, pixel * 3.0);
   const pool = cloud(at * vec2(4.0, 2.0) + own * 1.7);
   if (kind.x < 0.5) {
     // Everything is laid out by the place in the picture, so that no joint of its pieces shows.
@@ -206,18 +216,13 @@ export function partFs(at: location<0, vec2>, world: location<1, vec2>, size: lo
     // Shade lies in the fork.
     const fork = joint * smoothstep(0.1, 0.35, at.x) * smoothstep(0.85, 0.35, at.x) * smoothstep(0.012, 0.02, size.x);
     const c = (mix(shoot, grey, smoothstep(0.006, 0.014, size.x)) + vec3(0.2, 0.17, 0.12) * dash * old) * light * 1.12 * (1.0 - 0.35 * fork) * mix(0.62, 1.0, scene.light);
-    const a = smoothstep(0.0, 0.16 + 0.1 * bark, 1.0 - abs(v)) * 0.96 * mix(1.0, smoothstep(0.1, 0.55, at.x), joint);
+    const a = smoothstep(0.0, max(0.16 + 0.1 * bark, across * 1.5), 1.0 - abs(v)) * 0.96 * mix(1.0, smoothstep(0.1, 0.55, at.x), joint);
     return vec4(c * a, a);
   }
-  const y = abs(at.y);
-  const b = (at.x - 0.15) / 0.85;
-  const lobe = 0.35 + 0.65 * speck(vec2(own, 3.0));
-  const far = min((leafWide(b - 0.14 * lobe * y, lobe) - y) * size.x, b * size.y * 0.5) + (cloud(at * vec2(24.0, 9.0) + own) - 0.5) * 0.007;
   // A sheet of paint like that of a petal: it hides what lies behind it and lets the ground through.
-  const body = smoothstep(0.0, 0.006, far);
+  const body = smoothstep(-0.5 * soft, soft, far);
   // Paint gathers where the wash dries last.
   const edge = body * smoothstep(0.045, 0.012, far);
-  // Soft bands run with the side veins, and the two halves of the leaf face the light differently.
   // The side veins. Between two of them the leaf swells a little, and a
   // net of fine veins joins them.
   const run = clamp(y / max(leafForm(b - 0.08 * lobe * y, lobe), 0.02), 0.0, 1.0);
@@ -233,25 +238,33 @@ export function partFs(at: location<0, vec2>, world: location<1, vec2>, size: lo
   const wobble = noise(vec2(cell * 3.0, run * 9.0) + own) * 1.6;
   const net = smoothstep(0.13, 0.02, abs(fract(run * 9.0 + wobble + floor(cell) * 0.37) - 0.5)) * smoothstep(0.0, 0.2, min(f, 1.0 - f)) * inner;
   const bands = cloud(vec2((b - y * 0.3) * 13.0, at.y * 1.4) + own);
-  const half = smoothstep(-0.12, 0.12, at.y);
-  // What lies behind is darker and bluer, and the leaf is dark where the others spring from.
+  // What lies behind is darker, and the leaf is dark where the others spring from.
   const back = (1.0 - kind.w) * 0.34 + 0.22 * smoothstep(0.4, 0.0, b);
-  const turned_away = at.y * (kind.y - 0.5) > 0.0 ? 0.8 : 1.0;
-  const light = turned_away * (1.0 - back) * (0.72 + 0.42 * pool) * (0.84 + 0.32 * bands) * mix(1.12, 0.86, half) + edge * 0.1;
-  const deep = mix(vec3(0.2, 0.5, 0.38), vec3(0.34, 0.56, 0.28), kind.z);
-  const pale = mix(vec3(0.62, 0.84, 0.62), vec3(0.8, 0.88, 0.52), kind.z);
+  const turned_away = at.y * (kind.y - 0.5) > 0.0 ? 0.86 : 1.0;
+  // The leaf is folded along its middle, bends down to its rim and its tip, and swells between its veins.
+  const lean = at.y * 1.3 - clamp(at.y * 9.0, -1.0, 1.0) * 0.42;
+  const curl = (b - 0.35) * 0.8 + (f - 0.5) * 0.5 * inner;
+  const tilt = sideways / max(length(sideways), 0.000001) * lean + forward / max(length(forward), 0.000001) * curl;
+  const facing = normalize(vec3(tilt, 1.0));
+  // The same light as on the flowers.
+  const sun = normalize(vec3(-0.45, 0.6, 0.66));
+  const lambert = max(dot(facing, sun), 0.0);
+  const light = turned_away * (1.0 - back) * (0.56 + 0.6 * lambert) * (0.82 + 0.3 * pool) * (0.92 + 0.16 * bands);
+  const deep = mix(vec3(0.2, 0.43, 0.24), vec3(0.3, 0.47, 0.19), kind.z);
+  const pale = mix(vec3(0.58, 0.77, 0.47), vec3(0.72, 0.83, 0.43), kind.z);
   // Deep at the foot and along the middle, paler to the rim.
-  const flesh = mix(deep, pale, clamp(b * 0.4 + y * 0.6 + (pool - 0.5) * 0.7, 0.0, 1.0));
-  const ink = mix(flesh * (0.9 + 0.55 * swell * inner - 0.13 * net), mix(flesh, vec3(0.8, 0.92, 0.62), 0.55), max(vein, main * 0.85));
+  const flesh = mix(deep, pale, clamp(b * 0.35 + y * 0.45 + (pool - 0.5) * 0.7, 0.0, 1.0));
+  // Where the leaf turns from the light, the light comes through it, and its veins are dark in it.
+  const through = smoothstep(0.92, 0.45, lambert) * (1.0 - 1.9 * back) * (0.55 + 0.45 * run) * (1.0 - 0.45 * max(vein, main)) * (1.0 - 0.2 * net);
+  const ink = mix(flesh * (0.94 + 0.3 * swell * inner - 0.07 * net), mix(flesh, vec3(0.76, 0.86, 0.55), 0.45), max(vein, main) * 0.5);
   // The middle vein is a line left pale.
   const rib = smoothstep(0.007, 0.001, y * size.x) * smoothstep(0.95, 0.3, b) * 0.35;
-  // Light glides over the swellings, and a rim here and there rolls over and shows its pale back.
-  const sheen = smoothstep(0.1, 0.42, swell) * smoothstep(0.45, 0.75, pool) * inner * (turned_away > 0.9 ? 0.3 : 0.08) * (1.0 - back);
-  const roll = smoothstep(0.03, 0.012, far) * smoothstep(0.58, 0.72, noise(vec2(b * 3.5 + own, at.y > 0.0 ? 1.0 : 7.0)));
-  // Light comes through the thin rim.
-  const face = mix(ink + vec3(0.7, 0.8, 0.66) * sheen, vec3(0.74, 0.84, 0.66), roll * 0.6);
-  const lit = mix(face * light * 0.62, mix(face * face, face * 1.12, clamp(light, 0.0, 1.0)), scene.light);
-  const strength = mix(0.42 + 0.4 * pool, 0.56 + 0.38 * pool, scene.light) - 0.12 * vein + 0.16 * edge - rib * 0.4;
+  // A leaf has a skin of wax, so the sky glides over it.
+  const gloss = max(dot(facing, normalize(sun + vec3(0.0, 0.0, 1.0))), 0.0) ** 22.0 * (0.4 + 0.6 * pool) * (1.0 - back);
+  const face = mix(ink, vec3(0.86, 0.94, 0.86), gloss * 0.2);
+  const shone = face * light * 1.12 + vec3(0.42, 0.56, 0.08) * max(through, 0.0) * 0.62;
+  const lit = mix(shone * 0.8, mix(face * face, shone * 1.06, clamp(0.35 + light, 0.0, 1.0)), scene.light);
+  const strength = mix(0.6 + 0.34 * pool, 0.76 + 0.24 * pool, scene.light) + 0.1 * edge - rib * 0.3;
   const ground = mix(vec3(0.078), vec3(1.0), scene.light);
   const stalk = smoothstep(0.006, 0.001, y * size.x) * step(b, 0.05) * smoothstep(0.0, 0.06, at.x) * 0.85;
   const cover = max(body * 0.97, stalk);
