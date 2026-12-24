@@ -181,17 +181,10 @@ export interface Bloom {
   seed: number;
 }
 
-/** The pieces of the sheets, part after part, and the particles that run on them. */
-export interface Strips {
-  sheets: Uint32Array<ArrayBuffer>;
-  points: Uint32Array<ArrayBuffer>;
-}
-
 export function layOut(tall: boolean): {
   parts: Float32Array<ArrayBuffer>;
-  layers: Uint32Array<ArrayBuffer>[];
-  wood: Strips;
-  leaves: Strips;
+  /** The pieces of the sheets, part after part. */ layers: Uint32Array<ArrayBuffer>[];
+  wood: Uint32Array<ArrayBuffer>;
   flowers: Bloom[];
 } {
   const plan = tall ? TALL : WIDE;
@@ -353,28 +346,20 @@ export function layOut(tall: boolean): {
     leaf[15] = i / leaves.length;
   });
   const all = [...stems, ...leaves, ...stalks];
-  const strips = (from: number, to: number): Strips => {
-    const sheets: number[] = [];
-    const points: number[] = [];
-    for (let i = from; i < to; i++) {
-      const part = all[i]!;
-      const long = Math.hypot(part[6]! - part[0]!, part[7]! - part[1]!);
-      const many =
-        (part[12]! < 0.5 ? 200 + long * 4200 * (0.5 + 25 * part[14]!) : 46000 * part[3]! ** 2) *
-        (tall ? 1.3 : 1);
-      for (let n = 0; n < 96; n++) sheets.push(i * 16384 + 8192 + n);
-      for (let n = 0; n < Math.min(Math.round(many), 8191); n++) points.push(i * 16384 + n);
-    }
-    return { sheets: new Uint32Array(sheets), points: new Uint32Array(points) };
-  };
+  const strips = (from: number, to: number) =>
+    new Uint32Array(
+      Array.from(
+        { length: (to - from) * 96 },
+        (_, n) => (from + Math.floor(n / 96)) * 16384 + (n % 96),
+      ),
+    );
   // Three layers of leaves, so that each throws its shade on the ones behind.
   const third = (n: number) => stems.length + Math.round((leaves.length * n) / 3);
-  const layers = [0, 1, 2].map((n) => strips(third(n), n === 2 ? all.length : third(n + 1)).sheets);
+  const layers = [0, 1, 2].map((n) => strips(third(n), n === 2 ? all.length : third(n + 1)));
   return {
     layers,
     parts: new Float32Array(all.flat()),
     wood: strips(0, stems.length),
-    leaves: strips(stems.length, all.length),
     flowers,
   };
 }

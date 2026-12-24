@@ -45,6 +45,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       sites: ${{ steps.scope.outputs.sites }}
+      # Which slow TypeShade checks the change owes (scripts/typeshade-checks.mjs).
+      demos: ${{ steps.typeshade.outputs.demos }}
+      projects: ${{ steps.typeshade.outputs.projects }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -52,7 +55,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
-      - run: node --test scripts/affected.test.mjs
+      - run: node --test scripts/affected.test.mjs scripts/typeshade-checks.test.mjs
       - id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -61,6 +64,15 @@ jobs:
             echo "sites=$(node scripts/affected.mjs)" >> "$GITHUB_OUTPUT"
           else
             echo "sites=$(node scripts/affected.mjs "$BASE" HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+      - id: typeshade
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then
+            node scripts/typeshade-checks.mjs
+          else
+            node scripts/typeshade-checks.mjs "$BASE" HEAD
           fi
   site:
     needs: scope
@@ -151,7 +163,7 @@ jobs:
   typeshade-browser:
     name: TypeShade browser checks (${{ matrix.group }})
     needs: [scope, site]
-    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade')
+    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade') && needs.scope.outputs.demos == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -252,7 +264,7 @@ jobs:
   typeshade-playground:
     name: TypeShade Playground in Chromium (${{ matrix.shard }}/3)
     needs: [scope, site]
-    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade')
+    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade') && needs.scope.outputs.demos == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -303,7 +315,7 @@ jobs:
   typeshade-playground-floors:
     name: TypeShade Playground floors
     needs: [scope, typeshade-playground]
-    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade')
+    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade') && needs.scope.outputs.demos == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -325,7 +337,7 @@ jobs:
   typeshade-function-demos:
     name: TypeShade function demos in Chromium (${{ matrix.shard }}/4)
     needs: [scope, site]
-    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade')
+    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade') && needs.scope.outputs.demos == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -363,20 +375,22 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
-  # Every picker example downloaded as a project: installed with npm (the compiler package
-  # comes from dist/packages/ on loopback), checked and built with its own scripts, and served;
-  # its frame at a held clock is compared with the Playground's (check-projects.mjs).
+  # Picker examples downloaded as projects: four in most changes, one for each kind of project
+  # the Download writes, and the whole picker in four parts with a new compiler pin
+  # (scripts/typeshade-checks.mjs). Each is installed with npm (the compiler package comes from
+  # dist/packages/ on loopback), checked and built with its own scripts, and served; its frame
+  # at a held clock is compared with the Playground's (check-projects.mjs).
   # `TypeShade browser gate` waits on it.
   typeshade-projects:
-    name: TypeShade downloaded projects (${{ matrix.shard }}/4)
+    name: TypeShade downloaded projects (${{ matrix.part }})
     needs: [scope, site]
-    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade')
+    if: contains(fromJSON(needs.scope.outputs.sites), 'typeshade') && needs.scope.outputs.projects != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        part: ${{ fromJSON(needs.scope.outputs.projects) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: git submodule update --init apps/typeshade/vendor/shader-dsl
@@ -401,8 +415,14 @@ jobs:
       - working-directory: apps/typeshade
         timeout-minutes: 45
         env:
-          PROJECTS_SHARD: ${{ matrix.shard }}/4
-        run: node scripts/check-projects.mjs
+          PART: ${{ matrix.part }}
+        run: |
+          if [ "$PART" = sample ]; then
+            # A site program that draws, one that lists; a host.ts that draws, one that lists.
+            node scripts/check-projects.mjs imported-noise storage-texture moving-wave sum-array
+          else
+            PROJECTS_SHARD="$PART" node scripts/check-projects.mjs
+          fi
 
   # Outbound sites decide this result, so it is outside `TypeShade browser gate`. Only a 404
   # or 410 fails the step. A 403, 429 or timeout is a rate-limited runner.
@@ -435,7 +455,8 @@ jobs:
   # typeshade is out of scope, and it fails when typeshade is in scope and a group of
   # `typeshade-browser`, `typeshade-site-browser`, `typeshade-playground`,
   # `typeshade-playground-floors` or `typeshade-function-demos` did not succeed,
-  # including one skipped because `site` failed.
+  # including one skipped because `site` failed. A job the change does not owe
+  # (scripts/typeshade-checks.mjs) may be skipped, and only then.
   typeshade-browser-gate:
     name: TypeShade browser gate
     needs:
@@ -453,6 +474,8 @@ jobs:
       - env:
           SCOPE_RESULT: ${{ needs.scope.result }}
           SITES: ${{ needs.scope.outputs.sites }}
+          DEMOS: ${{ needs.scope.outputs.demos }}
+          PROJECTS: ${{ needs.scope.outputs.projects }}
           BROWSER_RESULT: ${{ needs.typeshade-browser.result }}
           SITE_BROWSER_RESULT: ${{ needs.typeshade-site-browser.result }}
           PLAYGROUND_RESULT: ${{ needs.typeshade-playground.result }}
@@ -469,7 +492,18 @@ jobs:
             *) echo "typeshade is not in scope: no browser checks owed"; exit 0 ;;
           esac
           failed=0
-          for pair in "typeshade-browser=$BROWSER_RESULT" "typeshade-site-browser=$SITE_BROWSER_RESULT" "typeshade-playground=$PLAYGROUND_RESULT" "typeshade-playground-floors=$FLOORS_RESULT" "typeshade-function-demos=$DEMOS_RESULT" "typeshade-projects=$PROJECTS_RESULT"; do
+          owed=("typeshade-site-browser=$SITE_BROWSER_RESULT")
+          if [ "$DEMOS" = false ]; then
+            echo "only pages without a demo changed: no Playground, demo or lab check owed"
+          else
+            owed+=("typeshade-browser=$BROWSER_RESULT" "typeshade-playground=$PLAYGROUND_RESULT" "typeshade-playground-floors=$FLOORS_RESULT" "typeshade-function-demos=$DEMOS_RESULT")
+          fi
+          if [ "$PROJECTS" = '[]' ]; then
+            echo "no downloaded project owed"
+          else
+            owed+=("typeshade-projects=$PROJECTS_RESULT")
+          fi
+          for pair in "${owed[@]}"; do
             echo "${pair%%=*} result: ${pair#*=}"
             [ "${pair#*=}" = success ] || failed=1
           done

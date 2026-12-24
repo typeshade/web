@@ -6,23 +6,47 @@ interface Props {
 const { id, title } = Astro.props;
 ---
 
-<section
-  aria-labelledby={`${id}-title`}
-  id={id}
-  class="home-section grid gap-7 border-bs border-bs-line-2 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16"
->
-  <header class="min-inline-0">
-    <h2
-      id={`${id}-title`}
-      class="m-0 max-inline-[18ch] text-[clamp(1.375rem,2.2vw,1.75rem)] font-semibold leading-[1.3] tracking-[-0.025em] text-balance"
-    >
-      {title}
-    </h2>
-    <div class="mbs-4 max-inline-[36ch] text-[15px] leading-[1.7] text-text-2">
+<section aria-labelledby={`${id}-title`} id={id} class="home-section">
+  <header>
+    <h2 id={`${id}-title`}>{title}</h2>
+    <div class="home-section-say">
       <slot name="intro" />
+      <slot name="more" />
     </div>
   </header>
-  <div class="min-inline-0">
-    <slot />
-  </div>
+  <slot />
 </section>
+
+<style>
+  .home-section {
+    position: relative;
+    padding: clamp(88px, 13vw, 200px) var(--home-edge) 0;
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(2.5rem, 7.4vw, 7rem);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  h2:lang(ko) {
+    line-height: 1.14;
+    letter-spacing: -0.035em;
+  }
+  .home-section-say {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 40px;
+    align-items: end;
+    justify-content: space-between;
+    margin-block: clamp(20px, 2.4vw, 36px) clamp(32px, 4.5vw, 72px);
+    color: var(--color-text-2);
+    font-size: clamp(1rem, 1.35vw, 1.25rem);
+    line-height: 1.65;
+  }
+  .home-section-say > :global(p) {
+    max-inline-size: 52ch;
+    margin: 0;
+  }
+</style>

@@ -2,7 +2,7 @@
 import { createDevice } from 'typeshade/runtime';
 import bakeProgram from './bake.shade.ts';
 import showProgram from './show.shade.ts';
-import { lookCloser } from '../view.ts';
+import { lookCloser, standing } from '../view.ts';
 import type { Strokes } from './paint.worker.ts';
 
 /** Numbers in one stroke. */
@@ -153,15 +153,19 @@ export async function runIlwol(
       last = 0;
       return;
     }
-    const ratio = Math.min(devicePixelRatio, 2);
+    // A large window has enough pixels without the finest scale.
+    const area = canvas.clientWidth * canvas.clientHeight;
+    const ratio = Math.min(devicePixelRatio, 2, Math.max(1, Math.sqrt(5e6 / area)));
     const w = Math.max(1, Math.round(canvas.clientWidth * ratio));
     const h = Math.max(1, Math.round(canvas.clientHeight * ratio));
     if (w !== canvas.width || h !== canvas.height) Object.assign(canvas, { width: w, height: h });
     const aspect = w / h;
     // A tall screen fits all five peaks and the trunks of both pines.
-    const tall = aspect < 1;
-    const whole = tall ? Math.min(0.3, aspect / REACH) : Math.min(0.4, aspect / 4.4);
-    const density = ((whole * h) / 2) * 1.12;
+    const { share, low, up } = standing(stage, canvas);
+    const wide = aspect / share;
+    const tall = wide < 1;
+    const whole = tall ? Math.min(0.3, wide / REACH) : Math.min(0.4, wide / 4.4);
+    const density = ((whole * h * share) / 2) * 1.12;
     if (Math.abs(density / (baked || 1) - 1) > 0.1) {
       await bake(SHEETS, density);
       baked = density;
@@ -177,17 +181,21 @@ export async function runIlwol(
       spin.tip *= back;
     }
     const since = still.matches ? 99 : (clock - began) * PACE;
-    unit = 2 / (canvas.clientHeight * whole);
+    unit = 2 / (stage.clientHeight * whole);
     const moving = closer.step(
       elapsed,
       (size) => {
         const half = 1 / (whole * size);
-        return { x: Math.max(REACH - aspect * half, 0), y: Math.max(1 / whole - half, 0) };
+        return {
+          x: Math.max(REACH - wide * half, 0),
+          up: up(1 / whole, size),
+          down: Math.max(1 / whole - half, 0),
+        };
       },
       still.matches,
     );
     const { view } = closer;
-    const scale = whole * view.size;
+    const scale = whole * share * view.size;
     // The finished colours are painted once more, finer, the first time that it is enlarged.
     if (view.size > 1.2 && closeUp !== baked) {
       closeUp = baked;
@@ -199,7 +207,10 @@ export async function runIlwol(
     const at = (name: Name) => [...LAYERS[name].middle, ...LAYERS[name].half];
     const scene = {
       view: [aspect, 2 / h],
-      center: [(-view.x * scale) / aspect, (tall ? 0.1 : 0.06) * view.size - view.y * scale],
+      center: [
+        (-view.x * scale) / aspect,
+        (tall ? 0.1 : 0.06) * share * view.size - view.y * scale - low,
+      ],
       sky: [2.36, 1.82],
       scale,
       yaw: within(spin.yaw, MOST_YAW) + (still.matches ? 0 : 0.04 * Math.sin(clock * 0.25)),
