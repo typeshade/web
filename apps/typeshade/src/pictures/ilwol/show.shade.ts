@@ -17,7 +17,7 @@ class Scene {
   night: f32;
   // How far below the middle the picture ends.
   deep: f32;
-  // Seconds since the first line.
+  // Seconds of the brush since the start.
   since: f32;
   // Where a layer lies: its middle and half its size.
   landAt: vec4;
@@ -81,12 +81,12 @@ function over(under: vec3, paint: vec4): vec3 {
   return under * (1.0 - paint.w) + paint.xyz;
 }
 
-const LONGEST: f32 = 14.0;
+const LONGEST: f32 = 7.0;
 /** The last stroke has dried by now. */
-const DONE: f32 = 11.8;
-/** After a rest the moon opens, and the sun is the last thing that is painted. */
-const MOON: f32 = 10.5;
-const SUN: f32 = 11.2;
+const DONE: f32 = 6.6;
+/** The sun and the moon open first, so that the picture catches the eye at once. */
+const SUN: f32 = 0.1;
+const MOON: f32 = 0.35;
 
 // Wet paint strays a little over the lines, and gathers behind them as it dries.
 function stray(p: vec2): vec2 {
@@ -189,13 +189,13 @@ export function showFs(at: location<0, vec2>): vec4 {
 
   // The land is drawn round what stands before it, so look at the nearest layer first.
   const painting = scene.since < DONE;
-  const calm = smoothstep(12.0, 14.0, scene.since);
+  const calm = smoothstep(6.2, 8.5, scene.since);
   let t = unplace(at, 1.0);
   const unfolding = scene.since < DONE;
   if (unfolding) {
     // The pines shoot up out of the rocks last, and nod when their colour comes.
     const up = max(spring(scene.since - 0.75 - 0.1 * abs(abs(t.x) - 3.5)), 0.02);
-    const nod = 0.05 * bounce(scene.since - 4.3 - 0.12 * (t.y + 2.0)) + 0.03 * bounce(scene.since - 6.7 - 0.1 * (t.y + 2.0));
+    const nod = 0.05 * bounce(scene.since - 2.1 - 0.12 * (t.y + 2.0)) + 0.03 * bounce(scene.since - 3.2 - 0.1 * (t.y + 2.0));
     t = vec2(t.x + sign(t.x) * nod * max(t.y + 1.8, 0.0) * 0.6, -2.0 + (t.y + 2.0) / up);
   }
   const high = max(t.y + 1.2, 0.0);
@@ -214,7 +214,7 @@ export function showFs(at: location<0, vec2>): vec4 {
     // colour, and again when the foam breaks in.
     const near = max(-w.y - 1.0, 0.0);
     const roll = max(spring(scene.since - 0.4 - abs(w.x) * 0.1), 0.02);
-    const heave = 0.1 * bounce(scene.since - 3.5 - near * 0.4 - abs(w.x) * 0.05) + 0.12 * bounce(scene.since - 9.0 - near * 0.3 - abs(w.x) * 0.04);
+    const heave = 0.1 * bounce(scene.since - 1.6 - near * 0.4 - abs(w.x) * 0.05) + 0.12 * bounce(scene.since - 4.8 - near * 0.3 - abs(w.x) * 0.04);
     w = vec2(w.x, -1.05 + (w.y + 1.05) / roll - heave);
   }
   const swim = vec2(sin(scene.time * 0.6 + w.y * 2.4) * 0.05, sin(w.x * 1.1 + scene.time * 0.8) * 0.03) * calm;
@@ -227,7 +227,7 @@ export function showFs(at: location<0, vec2>): vec4 {
     // The peaks rise like a screen that is thrown open, from the middle to both sides.
     const far = abs(l.x);
     const rise = max(spring(scene.since - 0.1 - far * 0.2), 0.02);
-    const swell = 1.0 + 0.05 * bounce(scene.since - 2.4 - far * 0.26) + 0.045 * bounce(scene.since - 5.6 - far * 0.26);
+    const swell = 1.0 + 0.05 * bounce(scene.since - 1.0 - far * 0.26) + 0.045 * bounce(scene.since - 2.5 - far * 0.26);
     l = vec2(l.x, -1.2 + (l.y + 1.2) / (rise * swell));
   }
   const landUv = within(l, scene.landAt);
@@ -237,17 +237,7 @@ export function showFs(at: location<0, vec2>): vec4 {
   const beforeSky = (1.0 - pines.w) * (1.0 - lands.w);
   const s = unplace(at, -2.0) - scene.sky;
   const m = unplace(at, -2.0) - vec2(-scene.sky.x, scene.sky.y);
-  if (painting) {
-    // One sweep of the brush for each of the two rounds.
-    const nib = scene.scale / scene.view.y;
-    const sweep = (scene.since - 0.3) / 1.1;
-    const thin = 0.8 * beforeSky;
-    const a = fract(atan2(s.y, s.x) / 6.2832 + 0.75);
-    const b = fract(atan2(m.y, -m.x) / 6.2832 + 0.75);
-    c = lay(c, lineInk(at), thin * smoothstep(SUN + 0.7, SUN + 0.2, scene.since) * smoothstep(1.8, 0.8, abs(length(s) - 0.33) * nib) * smoothstep(0.0, 0.02, sweep - a));
-    c = lay(c, lineInk(at), thin * smoothstep(MOON + 0.9, MOON + 0.3, scene.since) * smoothstep(1.8, 0.8, abs(length(m) - 0.33) * nib) * smoothstep(0.0, 0.02, sweep - 0.1 - b));
-  }
-  // Their colour is a drop of ink that bleeds out to the line.
+  // Each is a drop of ink that bleeds out.
   const sun = blot(s, 0.33, scene.since - SUN, 5.0);
   c = lay(c, vec3(0.93, 0.3, 0.22), sun.z * 0.14 * beforeSky);
   c = lay(c, mix(vec3(0.86, 0.1, 0.07), vec3(0.6, 0.02, 0.04), sun.y * 0.8), sun.x * (0.84 + 0.3 * cloud(s * 5.0 + 11.0)) * beforeSky);

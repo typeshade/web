@@ -175,7 +175,7 @@ export function step(gid: builtin<"global_invocation_id">): void {
   const now = vein(s, id, age);
   const next = vein(s, id, age + world.dt / FLOWER_LIFE);
   const pulled = to * (min(world.pointer.z / (r2 * sqrt(r2)), 12.0) * 0.12);
-  const go = (next - now) / world.dt + (now - at) * 7.0 + pulled;
+  const go = (next - now) / world.dt + (now - at) * 11.0 + pulled;
   particles[gid.x * 2] = vec4(at + go * world.dt, age);
   particles[gid.x * 2 + 1] = vec4(go, 0.0);
 }

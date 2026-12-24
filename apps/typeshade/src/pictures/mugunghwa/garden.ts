@@ -59,7 +59,7 @@ const WIDE: Plan = {
       wide: 0.085,
       end: 0.006,
       at: 0,
-      takes: 1.5,
+      takes: 0.9,
     },
     {
       points: [
@@ -71,8 +71,8 @@ const WIDE: Plan = {
       ],
       wide: 0.024,
       end: 0.006,
-      at: 0.6,
-      takes: 0.8,
+      at: 0.36,
+      takes: 0.48,
     },
     {
       points: [
@@ -84,8 +84,8 @@ const WIDE: Plan = {
       ],
       wide: 0.02,
       end: 0.006,
-      at: 0.95,
-      takes: 0.7,
+      at: 0.57,
+      takes: 0.42,
     },
   ],
   flowers: bloom(
@@ -120,7 +120,7 @@ const TALL: Plan = {
       wide: 0.05,
       end: 0.005,
       at: 0,
-      takes: 1.5,
+      takes: 0.9,
     },
     {
       points: [
@@ -132,8 +132,8 @@ const TALL: Plan = {
       ],
       wide: 0.015,
       end: 0.005,
-      at: 0.75,
-      takes: 0.7,
+      at: 0.45,
+      takes: 0.42,
     },
     {
       points: [
@@ -145,8 +145,8 @@ const TALL: Plan = {
       ],
       wide: 0.014,
       end: 0.005,
-      at: 0.5,
-      takes: 0.7,
+      at: 0.3,
+      takes: 0.42,
     },
   ],
   flowers: bloom(
@@ -166,8 +166,8 @@ const TALL: Plan = {
 };
 
 /** Seconds: the first bud opens, the largest opens. */
-const OPEN = 2.1;
-const CROWN = 4.3;
+const OPEN = 0.9;
+const CROWN = 1.5;
 
 export interface Bloom {
   x: number;
@@ -330,7 +330,7 @@ export function layOut(tall: boolean): {
       f.turn === LAST
         ? CROWN
         : f.turn
-          ? OPEN + 2.1 * ((f.turn - 1) / Math.max(most - 1, 1)) ** 0.75
+          ? Math.max(OPEN + 0.5 * ((f.turn - 1) / Math.max(most - 1, 1)) ** 0.75, born + 0.15)
           : 1e9;
     flowers.push({
       x: f.x,

@@ -8,6 +8,8 @@ import type { Strokes } from './paint.worker.ts';
 /** Numbers in one stroke. */
 const FLOATS = 24;
 const TURN = 0.004;
+/** Seconds of the brush in one second: the picture is done after about three. */
+const PACE = 2.1;
 /** The picture has no back, so it turns this far at most and springs back. */
 const MOST_YAW = 0.38;
 const MOST_TIP = 0.2;
@@ -174,7 +176,7 @@ export async function runIlwol(
       spin.yaw *= back;
       spin.tip *= back;
     }
-    const since = still.matches ? 99 : clock - began;
+    const since = still.matches ? 99 : (clock - began) * PACE;
     unit = 2 / (canvas.clientHeight * whole);
     const moving = closer.step(
       elapsed,

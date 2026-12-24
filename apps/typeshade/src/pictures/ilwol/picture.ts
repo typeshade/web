@@ -24,21 +24,21 @@ const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
   a[2] + (b[2] - a[2]) * t,
 ];
 
-/** The stages of the work, in seconds: when the first and the last part of each are begun. All of it
- *  is drawn at once. Then the colour goes from the land to the water and the pines, there is a rest,
- *  the white of the falls and the foam breaks in quickly, and after another rest come the moon and,
- *  last of all, the sun (show.shade.ts). */
+/** The stages of the work: when the first and the last part of each are begun. A second here is one of
+ *  the brush, and run.ts plays PACE of them in a second. The moon and the sun come first
+ *  (show.shade.ts), and all of it is drawn at once. Then the colour goes from the land to the water and
+ *  the pines, each stage over the end of the one before, and the white of the falls and the foam ends it. */
 type Span = readonly [number, number];
-const DRAFT: Span = [0.1, 1.5];
+const DRAFT: Span = [0.1, 1.2];
 interface Plan {
   flat: Span;
   paint: Span;
 }
-const LAND: Plan = { flat: [2.3, 3.6], paint: [5.5, 7.0] };
-const SEA: Plan = { flat: [3.4, 4.5], paint: [6.1, 7.1] };
-const PINE: Plan = { flat: [4.1, 5.0], paint: [6.5, 7.4] };
-const FALL = 8.9;
-const LAST: Span = [9.05, 9.6];
+const LAND: Plan = { flat: [0.9, 1.9], paint: [2.4, 3.5] };
+const SEA: Plan = { flat: [1.5, 2.4], paint: [2.8, 3.7] };
+const PINE: Plan = { flat: [1.9, 2.6], paint: [3.0, 3.9] };
+const FALL = 4.7;
+const LAST: Span = [4.8, 5.2];
 const part = (stage: Span, u: number) =>
   stage[0] + (stage[1] - stage[0]) * Math.min(Math.max(u, 0), 1);
 /** The first parts come one by one, and the others follow closer and closer. */

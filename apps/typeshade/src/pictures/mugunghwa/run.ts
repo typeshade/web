@@ -13,7 +13,7 @@ import { lookCloser } from '../view.ts';
 const PACE = 0.46;
 const POINTER_PULL = 14;
 /** How long a flower takes to open, in seconds. */
-const BLOOM = 2.1;
+const BLOOM = 1.4;
 /** Points of the stamens of a flower. */
 const GRAINS = 2000;
 /** Where the column of an unturned flower points to on the screen. */

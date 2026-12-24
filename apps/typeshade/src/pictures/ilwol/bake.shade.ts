@@ -38,7 +38,7 @@ class Stroke {
 }
 
 /** The times are kept as parts of this many seconds. */
-const LONGEST: f32 = 14.0;
+const LONGEST: f32 = 7.0;
 
 declare const layer: uniform<Layer>;
 declare const strokes: storage<array<Stroke>>;
