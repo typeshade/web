@@ -9,7 +9,7 @@ interface Props {
 
 export function ExampleCard({ href, label, children }: Props) {
   return (
-    <ClickableCard href={href} label={label} padding={2}>
+    <ClickableCard href={href} label={label} padding={0} className="example-tile">
       {children}
     </ClickableCard>
   );

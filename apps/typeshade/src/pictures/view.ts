@@ -1,6 +1,7 @@
 // Looking closer: two fingers, a double click, ctrl and the wheel, or the button. While it is enlarged
 // the wheel alone enlarges too, and a drag moves the picture. A page around it still scrolls up and down
-// while the whole picture is shown.
+// while the whole picture is shown. The whole picture stands in the stage. The canvas may reach higher
+// than the stage, and an enlarged picture fills that room too.
 
 export interface View {
   /** How much it is enlarged now; 1 shows all of it. */
@@ -18,6 +19,19 @@ interface Rules {
   /** Units of the picture in one CSS pixel while all of it is shown. */
   unit(): number;
   most: number;
+}
+
+/** How the stage lies in its canvas, which ends where the stage ends. */
+export function standing(stage: HTMLElement, canvas: HTMLCanvasElement) {
+  const share = Math.min(1, stage.clientHeight / Math.max(canvas.clientHeight, 1));
+  return {
+    /** The height of the stage, where the canvas is 1. */
+    share,
+    /** How far the middle of the stage is below the middle of the canvas, whose half is 1. */
+    low: 1 - share,
+    /** How far the middle of the picture may go up when it is enlarged, for half its height. */
+    up: (half: number, size: number) => Math.max(0, half - (half * (2 - share)) / (share * size)),
+  };
 }
 
 export function lookCloser(stage: HTMLElement, button: HTMLButtonElement, rules: Rules) {
@@ -121,11 +135,15 @@ export function lookCloser(stage: HTMLElement, button: HTMLButtonElement, rules:
     whole() {
       Object.assign(goal, { size: 1, x: 0, y: 0 });
     },
-    /** Goes on by `elapsed` seconds. The place stays within `roomX` and `roomY` units of the middle at the size it goes to. */
-    step(elapsed: number, room: (size: number) => { x: number; y: number }, at_once: boolean) {
+    /** Goes on by `elapsed` seconds. The place stays as near the middle as `room` says for the size it goes to. */
+    step(
+      elapsed: number,
+      room: (size: number) => { x: number; up: number; down: number },
+      at_once: boolean,
+    ) {
       const most = room(goal.size);
       goal.x = clamp(goal.x, -most.x, most.x);
-      goal.y = clamp(goal.y, -most.y, most.y);
+      goal.y = clamp(goal.y, -most.down, most.up);
       if (at_once) Object.assign(view, goal);
       else
         for (const key of ['size', 'x', 'y'] as const) {
@@ -137,7 +155,9 @@ export function lookCloser(stage: HTMLElement, button: HTMLButtonElement, rules:
         }
       view.size = Math.max(view.size, 0.94);
       const label = (goal.size > 1.02 ? button.dataset.whole : button.dataset.closer) ?? '';
-      if (words.textContent !== label) words.textContent = label;
+      if (button.querySelector('svg')) button.ariaLabel = button.title = label;
+      else if (words.textContent !== label) words.textContent = label;
+      stage.toggleAttribute('data-close', goal.size > 1.02);
       stage.style.touchAction = goal.size > 1.02 ? 'none' : 'pan-y';
       return moved > 0 && Math.abs(speed.x) + Math.abs(speed.y) + Math.abs(speed.size) > 0.001;
     },

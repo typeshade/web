@@ -1,26 +1,16 @@
-// The host of flower.shade.ts: it opens the flowers, moves the particles, then draws trails and bloom.
+// The host of flower.shade.ts: it lays the sheets of paint over each other and opens the flowers.
 import { createDevice } from 'typeshade/runtime';
-import blurProgram from './blur.shade.ts';
-import downProgram from './down.shade.ts';
-import fadeProgram from './fade.shade.ts';
 import program from './flower.shade.ts';
 import foliageProgram from './foliage.shade.ts';
-import { layOut, type Strips } from './garden.ts';
-import showProgram from './show.shade.ts';
-import { lookCloser } from '../view.ts';
+import { layOut } from './garden.ts';
+import { lookCloser, standing } from '../view.ts';
 
-/** Simulated time for each second on the wall, whatever the screen's refresh rate. */
-const PACE = 0.46;
-const POINTER_PULL = 14;
 /** How long a flower takes to open, in seconds. */
 const BLOOM = 1.4;
 /** Points of the stamens of a flower. */
 const GRAINS = 2000;
 /** Where the column of an unturned flower points to on the screen. */
 const AXIS = 2.2;
-
-/** The size of a unit for which the flower was chosen. */
-const CHOSEN = 0.31;
 
 const ease = (t: number) => {
   const x = Math.max(0, Math.min(1, t));
@@ -45,39 +35,11 @@ export async function runMugunghwa(
 
   const loaded = device.load(program);
   const leaves = device.load(foliageProgram);
-  const blendTo = (color: object) => [{ format: 'rgba16float', blend: { color, alpha: color } }];
-  const small = { targets: [{ format: 'rgba16float' as const }] };
   // What a petal hides is not drawn, and the rest of the picture lies in the order it is drawn.
   const behind = { format: 'depth24plus', compare: 'less-equal', write: false } as const;
   const flat = { ...behind, compare: 'always' } as const;
   const over = { srcFactor: 'one' as const, dstFactor: 'one-minus-src-alpha' as const };
-  const [
-    seed,
-    step,
-    draw,
-    shades,
-    sepals,
-    petals,
-    petalDepth,
-    stamens,
-    foliage,
-    leafShade,
-    cloud,
-    mask,
-    wipe,
-    down,
-    blur,
-    show,
-  ] = await Promise.all([
-    loaded.compute('seed'),
-    loaded.compute('step'),
-    loaded.render({
-      vertex: 'particleVs',
-      fragment: 'particleFs',
-      primitive: { topology: 'triangle-strip' },
-      targets: blendTo({ srcFactor: 'one', dstFactor: 'one' }),
-      depth: behind,
-    }),
+  const [shades, sepals, petals, petalDepth, stamens, foliage, leafShade] = await Promise.all([
     // It darkens what has been painted, and leaves the empty ground as it is.
     loaded.render({
       vertex: 'shadeVs',
@@ -109,7 +71,7 @@ export async function runMugunghwa(
     loaded.render({
       vertex: 'petalVs',
       fragment: 'depthFs',
-      targets: [{ format: 'rgba16float', writeMask: 0 }],
+      targets: [{ format, writeMask: 0 }],
       depth: {
         format: 'depth24plus',
         compare: 'less',
@@ -146,93 +108,37 @@ export async function runMugunghwa(
       ],
       depth: flat,
     }),
-    leaves.render({
-      vertex: 'partVs',
-      fragment: 'trailFs',
-      primitive: { topology: 'triangle-strip' },
-      targets: blendTo({ srcFactor: 'one', dstFactor: 'one' }),
-      depth: behind,
-    }),
-    leaves.render({
-      vertex: 'partVs',
-      fragment: 'maskFs',
-      primitive: { topology: 'triangle-strip' },
-      targets: blendTo({ srcFactor: 'one', dstFactor: 'one' }),
-      depth: { format: 'depth24plus', compare: 'always', write: true },
-    }),
-    device.load(fadeProgram).render({
-      targets: blendTo({ srcFactor: 'zero', dstFactor: 'one-minus-src-alpha' }),
-      depth: flat,
-    }),
-    device.load(downProgram).render(small),
-    device.load(blurProgram).render(small),
-    device
-      .load(showProgram)
-      .render({ targets: [{ format, blend: { color: over, alpha: over } }], depth: flat }),
   ]);
 
   const beds = [false, true].map((tall) => {
-    const { flowers, parts, layers, wood, leaves: green } = layOut(tall);
-    // A larger flower has more particles.
-    const each = flowers.map(({ size }) =>
-      Math.round(24_000 * Math.min(1, (size / 0.235) ** 1.1) * 1.5),
-    );
-    const owners = new Uint32Array(each.reduce((a, b) => a + b));
-    let at = 0;
-    each.forEach((n, i) => {
-      for (let j = 0; j < n; j++) owners[at++] = i * 65536 + j;
-    });
+    const { flowers, parts, layers, wood } = layOut(tall);
     const store = (size: number) =>
       raw.createBuffer({ size, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-    const load = (data: Uint32Array<ArrayBuffer>) => {
+    const load = (data: Uint32Array<ArrayBuffer> | Float32Array<ArrayBuffer>) => {
       const buffer = store(data.byteLength);
       raw.queue.writeBuffer(buffer, 0, data);
       return { buffer, count: data.length };
     };
-    const given = ({ sheets, points }: Strips) => ({ sheets: load(sheets), points: load(points) });
-    const bed = {
+    return {
       flowers,
-      each,
-      count: owners.length,
-      owners: store(owners.byteLength),
-      particles: store(owners.length * 32),
       seats: store(flowers.length * 48),
-      parts: store(parts.byteLength),
-      wood: given(wood),
-      green: given(green),
+      parts: load(parts).buffer,
+      wood: load(wood),
       layers: layers.map(load),
     };
-    raw.queue.writeBuffer(bed.parts, 0, parts);
-    raw.queue.writeBuffer(bed.owners, 0, owners);
-    return bed;
   });
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const texture = (size: [number, number]) => device.texture({ size, format: 'rgba16float' });
-  let trail = texture([1, 1]);
-  let half = texture([1, 1]);
-  let bloom = texture([1, 1]);
-  // The same for the stems and leaves, which lie behind the petals.
-  let trail2 = texture([1, 1]);
-  let half2 = texture([1, 1]);
-  let bloom2 = texture([1, 1]);
-  // The wood lies behind the leaves, and does not glow.
-  let trail3 = texture([1, 1]);
-  const dark = texture([1, 1]);
   const deep = (size: [number, number]) => device.texture({ size, format: 'depth24plus' });
-  let depth = deep([1, 1]);
   // How far back the nearest petal lies.
   let front = deep([1, 1]);
   let size: [number, number] = [0, 0];
   let clock = 0;
   let began = 0;
   let last = 0;
-  let seeded: object | undefined;
   let unit = 1;
-  const pointer = { x: 0, y: 0, on: false };
   // A drag turns the flowers, and they spring back.
   const spin = { yaw: 0, tip: 0, vy: 0, vt: 0, toYaw: 0, toTip: 0 };
-  const seen = { yaw: 0, tip: 0, x: 0, y: 0, size: 1 };
   const closer = lookCloser(stage, zoom, {
     drag(x, y) {
       spin.toYaw = Math.tanh(x / 240);
@@ -245,18 +151,6 @@ export async function runMugunghwa(
     unit: () => unit,
     most: 3,
   });
-  stage.addEventListener('pointermove', (e) => {
-    // Only a mouse that hovers pulls.
-    pointer.on = e.pointerType === 'mouse' && !e.buttons;
-    const box = canvas.getBoundingClientRect();
-    pointer.x = (((e.clientX - box.left) / box.width) * 2 - 1) * (box.width / box.height);
-    pointer.y = 1 - ((e.clientY - box.top) / box.height) * 2;
-    wake();
-  });
-  stage.addEventListener('pointerleave', () => {
-    pointer.on = false;
-  });
-
   let running = false;
   let asked = false;
   let visible = true;
@@ -289,21 +183,11 @@ export async function runMugunghwa(
     );
     const w = Math.max(1, Math.round(canvas.clientWidth * scale));
     const h = Math.max(1, Math.round(canvas.clientHeight * scale));
-    const resized = w !== size[0] || h !== size[1];
-    if (resized) {
+    if (w !== size[0] || h !== size[1]) {
       size = [w, h];
       Object.assign(canvas, { width: w, height: h });
-      for (const old of [trail, half, bloom, trail2, half2, bloom2, trail3, depth, front])
-        old.destroy();
-      trail = texture(size);
-      half = texture([Math.ceil(w / 4), Math.ceil(h / 4)]);
-      bloom = texture([Math.ceil(w / 4), Math.ceil(h / 4)]);
-      trail2 = texture(size);
-      trail3 = texture(size);
-      depth = deep(size);
+      front.destroy();
       front = deep(size);
-      half2 = texture([Math.ceil(w / 4), Math.ceil(h / 4)]);
-      bloom2 = texture([Math.ceil(w / 4), Math.ceil(h / 4)]);
     }
     const elapsed = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60;
     last = now;
@@ -316,18 +200,25 @@ export async function runMugunghwa(
       spin.tip += spin.vt * dt;
     }
     const aspect = w / h;
-    const bed = beds[aspect < 0.9 ? 1 : 0]!;
     // The whole bed fits: it is 3 wide and 2.16 high, or 0.94 and 2.2 on a tall screen.
-    const tall = aspect < 0.9;
-    const whole = Math.min(tall ? 1 / 1.1 : 1 / 1.08, aspect / (tall ? 0.47 : 1.52));
-    unit = 2 / (canvas.clientHeight * whole);
+    const { share, low, up } = standing(stage, canvas);
+    const wide = aspect / share;
+    const tall = wide < 0.9;
+    const bed = beds[tall ? 1 : 0]!;
+    const whole = Math.min(tall ? 1 / 1.1 : 1 / 1.08, wide / (tall ? 0.47 : 1.52));
+    unit = 2 / (stage.clientHeight * whole);
     const moving = closer.step(
       elapsed,
-      (s) => ({ x: (aspect / whole) * (1 - 1 / s), y: (1 / whole) * (1 - 1 / s) }),
+      (s) => ({
+        x: (wide / whole) * (1 - 1 / s),
+        up: up(1 / whole, s),
+        down: (1 / whole) * (1 - 1 / s),
+      }),
       still.matches,
     );
     const { view } = closer;
-    const enlarged = whole * view.size;
+    const enlarged = whole * share * view.size;
+    const middle = [view.x, view.y + low / enlarged] as const;
     const since = still.matches ? 99 : clock - began;
     const light = document.documentElement.dataset.ground === 'dark' ? 0 : 1;
     const seats = new Float32Array(bed.flowers.length * 12);
@@ -347,10 +238,6 @@ export async function runMugunghwa(
       const wait = Math.max(0, 1 - Math.abs(t + 0.15) / 0.2);
       const bud = open < 0.5 ? 1 : 0.7 + 0.3 * spring(t * 0.9);
       const grown = unitSize * bud * spring((since - born) * 1.3) * (1 - 0.1 * wait);
-      const pixels = (grown * enlarged * h) / 2.4;
-      const gain = Math.min(Math.max(pixels * 0.0089, 1), 1.8) ** 2;
-      // A small flower has its light in less room.
-      const crowd = (24_000 / bed.each[i]!) * Math.min(1, (unitSize * enlarged) / CHOSEN) ** 1.6;
       const bloomed = 0.08 + 0.92 * open * ease(t / BLOOM);
       // A bud is seen from the side, and turns to the reader as it opens.
       const aside = 1 - ease(bloomed / 0.6);
@@ -365,7 +252,7 @@ export async function runMugunghwa(
           tilt * (1 - aside) + spin.tip,
           bloomed,
           hue,
-          gain * crowd,
+          0,
           ease((since - born) / 0.3),
           light,
           0,
@@ -374,125 +261,39 @@ export async function runMugunghwa(
       );
     });
     raw.queue.writeBuffer(bed.seats, 0, seats);
-    const world = (dt: number) => ({
-      pointer: [
-        pointer.x / enlarged + view.x,
-        pointer.y / enlarged + view.y,
-        pointer.on ? POINTER_PULL : 0,
-        0,
-      ],
-      view: [aspect, 2.4 / h],
-      look: [view.x, view.y, enlarged],
-      dt,
-      time: clock,
-      real: elapsed,
-    });
-    const groups = [Math.ceil(bed.count / 64)];
-    const f = device.frame();
-    const at = { seats: bed.seats, owners: bed.owners };
-    const fresh = seeded !== bed || resized;
-    if (seeded !== bed) {
-      f.dispatch(seed, { world: world(0.01), ...at, particles: bed.particles }, groups);
-      for (let i = 0; i < 60; i++)
-        f.dispatch(step, { world: world(0.01), ...at, particles: bed.particles }, groups);
-      seeded = bed;
-    }
-    const dt = elapsed * PACE;
-    // What moves over the screen leaves its trails behind, so they are shorter then.
-    const rate =
-      (1.1 * (Math.abs(spin.yaw - seen.yaw) + Math.abs(spin.tip - seen.tip)) +
-        6 * (Math.abs(view.x - seen.x) + Math.abs(view.y - seen.y)) +
-        3 * Math.abs(view.size - seen.size)) /
-      elapsed;
-    Object.assign(seen, { yaw: spin.yaw, tip: spin.tip, x: view.x, y: view.y, size: view.size });
-    const keep = 0.6 + 0.276 / (1 + rate);
-    f.dispatch(step, { world: world(dt), ...at, particles: bed.particles }, groups);
-    f.pass({ color: [{ target: trail, load: fresh ? 'clear' : 'load' }], depth: front }, (pass) => {
-      pass.draw(
-        petalDepth,
-        { world: world(dt), seats: bed.seats },
-        { count: 28 * 20 * 6, instances: 5 * bed.flowers.length },
-      );
-      pass.draw(wipe, { loss: { amount: 1 - keep ** (elapsed * 30) } }, { count: 3 });
-      pass.draw(
-        draw,
-        { world: world(dt), ...at, points: bed.particles },
-        { count: 4, instances: bed.count },
-      );
-    });
+    const world = { view: [aspect, 2.4 / h], look: [...middle, enlarged], time: clock };
     const scene = {
       half: [aspect / enlarged, 1 / enlarged],
-      middle: [view.x, view.y],
+      middle: [...middle],
       since,
       time: clock,
       push: [...push],
       light,
-      pointer: [pointer.x / enlarged + view.x, pointer.y / enlarged + view.y, pointer.on ? 1 : 0],
-      pixel: (1 / (enlarged * h)) * view.size ** 0.25,
-      gain: Math.max(1, h / 900) * view.size ** 0.8,
-      real: elapsed,
     };
-    for (const [target, { points, sheets }] of [
-      [trail3, bed.wood],
-      [trail2, bed.green],
-    ] as const)
-      f.pass({ color: [{ target, load: fresh ? 'clear' : 'load' }], depth }, (pass) => {
-        if (target === trail2)
-          pass.draw(
-            mask,
-            { scene, parts: bed.parts, strips: sheets.buffer },
-            { count: 8, instances: sheets.count },
-          );
-        pass.draw(wipe, { loss: { amount: 1 - keep ** (elapsed * 30) } }, { count: 3 });
-        pass.draw(
-          cloud,
-          { scene, parts: bed.parts, strips: points.buffer },
-          { count: 8, instances: points.count },
-        );
-      });
-    f.pass({ color: [half2] }, (pass) => pass.draw(down, { source: trail2 }, { count: 3 }));
-    f.pass({ color: [bloom2] }, (pass) => pass.draw(blur, { source: half2 }, { count: 3 }));
-    f.pass({ color: [half] }, (pass) => pass.draw(down, { source: trail }, { count: 3 }));
-    f.pass({ color: [bloom] }, (pass) => pass.draw(blur, { source: half }, { count: 3 }));
-    f.pass({ color: [context], depth: { target: front, readOnly: true } }, (pass) => {
+    const f = device.frame();
+    f.pass({ color: [context], depth: front }, (pass) => {
       const sheet = (strips: { buffer: GPUBuffer; count: number }, pipeline: typeof foliage) =>
         pass.draw(
           pipeline,
           { scene, parts: bed.parts, strips: strips.buffer },
           { count: 8, instances: strips.count },
         );
-      sheet(bed.wood.sheets, foliage);
-      pass.draw(show, { trail: trail3, bloom: dark, look: { light, green: 1 } }, { count: 3 });
+      sheet(bed.wood, foliage);
       for (const layer of bed.layers) {
         sheet(layer, leafShade);
         sheet(layer, foliage);
       }
-      pass.draw(show, { trail: trail2, bloom: bloom2, look: { light, green: 1 } }, { count: 3 });
-      pass.draw(
-        shades,
-        { world: world(dt), seats: bed.seats },
-        { count: 4, instances: bed.flowers.length },
-      );
-      pass.draw(
-        petals,
-        { world: world(dt), seats: bed.seats },
-        { count: 28 * 20 * 6, instances: 5 * bed.flowers.length },
-      );
-      pass.draw(show, { trail, bloom, look: { light, green: 0 } }, { count: 3 });
-      pass.draw(
-        sepals,
-        { world: world(dt), seats: bed.seats },
-        { count: 14 * 8 * 6, instances: 5 * bed.flowers.length },
-      );
-      pass.draw(
-        stamens,
-        { world: world(dt), seats: bed.seats },
-        { count: 4, instances: GRAINS * bed.flowers.length },
-      );
+      const flower = { world, seats: bed.seats };
+      const many = bed.flowers.length;
+      pass.draw(shades, flower, { count: 4, instances: many });
+      for (const pipeline of [petalDepth, petals])
+        pass.draw(pipeline, flower, { count: 28 * 20 * 6, instances: 5 * many });
+      pass.draw(sepals, flower, { count: 14 * 8 * 6, instances: 5 * many });
+      pass.draw(stamens, flower, { count: 4, instances: GRAINS * many });
     });
     await f.submit();
     running = false;
-    if (visible && (!still.matches || moving || clock < 2 || pointer.on)) wake();
+    if (visible && (!still.matches || moving || clock < 2)) wake();
   };
   // Many events ask for a frame, and only one may be on its way: each would start a loop.
   function wake() {

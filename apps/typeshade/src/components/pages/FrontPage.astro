@@ -32,17 +32,16 @@ const still = (id: string) => {
   return { id, title: tileTitles[id]!, href: localePath(locale, examplePath(id)) };
 };
 const tiles = [
+  'ocean-twin',
+  'domain-warp-twin',
+  'tunnel-twin',
+  'voronoi-twin',
   'kaleidoscope-twin',
   'plasma-twin',
-  'tunnel-twin',
-  'domain-warp-twin',
-  'ocean-twin',
-  'julia-twin',
 ].map(still);
 
 const quickStart = localePath(locale, links.quickStart.href);
 const codePanels = [
-  { id: 'source', label: f.targets.source, code: useTypeshadeSample, lang: 'ts' },
   { id: 'wgsl', label: f.targets.wgsl, code: useTypeshadeHero.wgsl, lang: 'wgsl' },
   { id: 'glsl', label: f.targets.glsl, code: useTypeshadeHero.glsl, lang: 'glsl' },
 ];
@@ -52,7 +51,7 @@ const textLink =
 
 <Base locale={locale} path="/" searchable searchTitle={f.searchTitle}>
   <Pictures locale={locale}>
-    <HomeIntro title={f.hero}>
+    <HomeIntro name={f.searchTitle} title={f.hero}>
       <p>{f.lede}</p>
       <Fragment slot="actions">
         <LinkButton variant="primary" href={quickStart} label={f.quickStart} />
@@ -64,10 +63,17 @@ const textLink =
     </HomeIntro>
   </Pictures>
 
-  <div class="front-page mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
+  <div class="front-page">
     <HomeSection id="compiler" title={f.targets.h}>
       <p slot="intro">{f.targets.p}</p>
-      <div class="front-source" data-front-tabs>
+      <div class="front-compiler">
+        <div class="front-pane">
+          <p class="front-file">{f.targets.source}</p>
+          <CodeFrame label={f.targets.source}>
+            <Code code={useTypeshadeSample} lang="ts" locale={locale} wrap />
+          </CodeFrame>
+        </div>
+        <div class="front-pane" data-front-tabs>
           <TabList class="tabs-head flex-wrap" aria-label={f.targets.summary}>
             {codePanels.map((panel, index) => (
               <Tab
@@ -81,7 +87,7 @@ const textLink =
           </TabList>
           {codePanels.map((panel) => (
             <div
-              class="tabs-panel mbs-4"
+              class="tabs-panel"
               role="tabpanel"
               id={`source-panel-${panel.id}`}
               aria-labelledby={`source-tab-${panel.id}`}
@@ -91,27 +97,46 @@ const textLink =
               </CodeFrame>
             </div>
           ))}
+        </div>
       </div>
     </HomeSection>
 
+    <HomeSection id="examples" title={f.gallery.h}>
+      <p slot="intro">{f.gallery.p}</p>
+      <a slot="more" class={textLink} href={localePath(locale, links.examples.href)}>
+        {f.gallery.all}
+      </a>
+      <ul class="front-examples">
+        {tiles.map((tile) => (
+          <li>
+            <ExampleCard href={tile.href} label={tile.title}>
+              <img
+                src={`/stills/${tile.id}.webp`}
+                alt=""
+                width="792"
+                height="530"
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="glass-label">{tile.title}</span>
+            </ExampleCard>
+          </li>
+        ))}
+      </ul>
+    </HomeSection>
+
     <HomeSection id="language" title={f.language.h}>
-      <Fragment slot="intro">
-        <p>{f.language.p}</p>
-        <a class={`${textLink} mbs-5`} href={localePath(locale, links.guide.href)}>
-          {f.language.more}
-        </a>
-      </Fragment>
+      <p slot="intro">{f.language.p}</p>
+      <a slot="more" class={textLink} href={localePath(locale, links.guide.href)}>
+        {f.language.more}
+      </a>
       <dl class="front-language">
         {f.language.rows.map((row) => (
-          <div class="border-be border-be-line-1 py-6 first:pt-0 last:border-be-0 last:pb-0">
-            <dt class="text-[18px] font-semibold tracking-[-0.015em]">{row.title}</dt>
+          <div>
+            <dt>{row.title}</dt>
             <dd>
-              <code class="mbs-2 block break-words font-mono text-[12px] leading-6 text-text-2 sm:text-[13px]">
-                {row.code}
-              </code>
-              <p class="mbs-2 max-inline-[60ch] text-[15px] leading-[1.7] text-text-2">
-                {row.body}
-              </p>
+              <code>{row.code}</code>
+              <p>{row.body}</p>
             </dd>
           </div>
         ))}
@@ -119,94 +144,258 @@ const textLink =
     </HomeSection>
 
     <HomeSection id="verification" title={f.oracle.h}>
-      <Fragment slot="intro">
-        <p>{f.oracle.p}</p>
-        <a class={`${textLink} mbs-5`} href={localePath(locale, links.checks.href)}>
-          {f.oracle.more}
-        </a>
-      </Fragment>
-      <figure>
-        <div class="grid grid-cols-2 gap-4">
-          {[
-            ['gradient', 'WGSL / WebGPU'],
-            ['gradient-webgl2', 'GLSL / WebGL2'],
-          ].map(([id, label]) => (
-            <div>
-              <img
-                src={`/stills/${id}.webp`}
-                alt=""
-                width="600"
-                height="200"
-                loading="lazy"
-                decoding="async"
-                class="aspect-[5/1] w-full rounded-sm object-cover"
-              />
-              <p class="mbs-3 font-mono text-[12px] text-text-2">{label}</p>
-            </div>
-          ))}
-        </div>
-        <figcaption class="mbs-5 text-ui leading-[1.7] text-text-2">{f.oracle.caption}</figcaption>
-      </figure>
-    </HomeSection>
-
-    <HomeSection id="examples" title={f.gallery.h}>
-      <Fragment slot="intro">
-        <p>{f.gallery.p}</p>
-        <a class={`${textLink} mbs-5`} href={localePath(locale, links.examples.href)}>
-          {f.gallery.all}
-        </a>
-      </Fragment>
-      <ul class="front-examples grid gap-3 sm:grid-cols-3 sm:gap-5">
-        {tiles.map((tile) => (
-          <li class="min-inline-0">
-            <ExampleCard href={tile.href} label={tile.title}>
-              <img
-                class="aspect-[2/1] w-full rounded-sm object-cover"
-                src={`/stills/${tile.id}.webp`}
-                alt=""
-                width="400"
-                height="200"
-                loading="lazy"
-                decoding="async"
-              />
-              <span class="mbs-3 block px-1 pbe-1 text-ui font-semibold">{tile.title}</span>
-            </ExampleCard>
-          </li>
+      <p slot="intro">{f.oracle.caption}</p>
+      <a slot="more" class={textLink} href={localePath(locale, links.checks.href)}>
+        {f.oracle.more}
+      </a>
+      <div class="front-pair">
+        {[
+          ['gradient', 'WebGPU'],
+          ['gradient-webgl2', 'WebGL2'],
+        ].map(([id, label]) => (
+          <div>
+            <img
+              src={`/stills/${id}.webp`}
+              alt=""
+              width="692"
+              height="464"
+              loading="lazy"
+              decoding="async"
+            />
+            <span>{label}</span>
+          </div>
         ))}
-      </ul>
+      </div>
+      <dl class="front-steps">
+        {f.oracle.steps.map(({ where, what }) => (
+          <div>
+            <dt>{where}</dt>
+            <dd>{what}</dd>
+          </div>
+        ))}
+      </dl>
     </HomeSection>
 
     <HomeSection id="install" title={f.install.h}>
-      <Fragment slot="intro">
-        <p>{f.install.p}</p>
-        <a class={`${textLink} mbs-5`} href={quickStart}>
-          {f.install.more}
-        </a>
-      </Fragment>
+      <p slot="intro">{f.install.p}</p>
+      <a slot="more" class={textLink} href={quickStart}>
+        {f.install.more}
+      </a>
       <div class="front-install">
         <InstallCommand locale={locale} />
-        <p class="mbs-3 text-ui leading-[1.7] text-text-2">{f.install.note}</p>
+        <p>{f.install.note}</p>
       </div>
     </HomeSection>
   </div>
 </Base>
 
 <style>
+  .front-page {
+    --home-edge: clamp(20px, 4vw, 72px);
+    overflow: clip;
+  }
   /* Generated code and shared component descendants are styled at their owner. */
   .front-page :global(.expressive-code) {
     margin: 0;
   }
-  .front-source :global(.tabs-head) {
-    gap: 16px;
+
+  /* The source stands beside what it becomes. */
+  .front-compiler {
+    display: grid;
+    gap: 32px;
   }
-  .front-install :global(.expressive-code + p) {
+  .front-pane {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+  .front-pane > :global(.expressive-code) {
+    flex: 1;
     margin-block-start: 16px;
+  }
+  .front-pane :global(.expressive-code :is(.frame, pre)) {
+    block-size: 100%;
+  }
+  .front-pane .tabs-panel {
+    margin-block-start: 16px;
+  }
+  .front-pane :global(.tabs-head) {
+    gap: 16px;
+    min-block-size: 45px;
+  }
+  .front-file {
+    display: flex;
+    align-items: center;
+    block-size: 45px;
+    margin: 0;
+    border-block-end: 1px solid var(--color-line-1);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  /* A strip of pictures that runs off the screen. */
+  .front-examples {
+    display: flex;
+    gap: 8px;
+    margin: 0 calc(-1 * var(--home-edge));
+    padding: 0 var(--home-edge);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--home-edge);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    list-style: none;
+  }
+  .front-examples li {
+    flex: none;
+    block-size: clamp(260px, 38vw, 540px);
+    aspect-ratio: 3 / 2;
+    max-inline-size: 84vw;
+    scroll-snap-align: start;
+  }
+  .front-examples :global(.example-tile) {
+    position: relative;
+    block-size: 100%;
+    overflow: hidden;
+    border: 0;
+    border-radius: 4px;
+  }
+  .front-examples img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    /* The stills carry a rounded edge of their own, which stays outside the tile. */
+    scale: 1.04;
+    transition: scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .front-examples li:hover img {
+    scale: 1.1;
+  }
+  .glass-label {
+    position: absolute;
+    inset-block-end: 16px;
+    inset-inline-start: 16px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgb(12 12 14 / 52%);
+    backdrop-filter: blur(14px) saturate(1.5);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+
+  /* The code itself is the headline of each row. */
+  .front-language {
+    margin: 0;
+  }
+  .front-language > div {
+    display: grid;
+    gap: 12px clamp(24px, 5vw, 96px);
+    padding-block: clamp(28px, 3.6vw, 56px);
+    border-block-start: 1px solid var(--color-text-1);
+  }
+  .front-language dt {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .front-language dd {
+    display: contents;
+  }
+  .front-language code {
+    font-family: var(--font-mono);
+    font-size: clamp(1.375rem, 3.1vw, 3rem);
+    line-height: 1.25;
+    letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
+  }
+  .front-language p {
+    margin: 0;
+    color: var(--color-text-2);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  /* One picture across the whole screen: each half is drawn by the other backend. */
+  .front-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-inline: calc(-1 * var(--home-edge));
+    overflow: hidden;
+  }
+  .front-pair > div {
+    position: relative;
+    block-size: clamp(300px, 44vw, 640px);
+    overflow: hidden;
+  }
+  .front-pair img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    scale: 1.04;
+  }
+  .front-pair span {
+    position: absolute;
+    inset-block-end: clamp(16px, 2.4vw, 36px);
+    inset-inline-start: var(--home-edge);
+    color: #fff;
+    font-size: clamp(1.5rem, 5.4vw, 5.5rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  .front-steps {
+    display: grid;
+    gap: 20px clamp(24px, 4vw, 56px);
+    margin: clamp(24px, 3vw, 48px) 0 0;
+  }
+  .front-steps dt {
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .front-steps dd {
+    margin: 4px 0 0;
+    color: var(--color-text-2);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  .front-install {
+    padding-block-end: clamp(88px, 13vw, 200px);
+  }
+  .front-install :global(.expressive-code pre > code) {
+    font-size: clamp(0.875rem, 1.9vw, 1.625rem);
+    line-height: 1.7;
+  }
+  .front-install :global(p) {
+    margin: 16px 0 0;
+    color: var(--color-text-2);
     font-size: 14px;
     line-height: 1.7;
-    color: var(--color-text-2);
   }
-  .front-page :global(.home-section:last-child) {
-    padding-block-end: 80px;
+
+  @media (min-width: 48rem) {
+    .front-steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .front-language > div {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+      align-items: end;
+    }
+    .front-language dt {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 64rem) {
+    .front-compiler {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .front-examples img {
+      transition: none;
+    }
   }
 </style>
 

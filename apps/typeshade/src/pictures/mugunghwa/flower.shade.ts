@@ -1,19 +1,14 @@
 "use typeshade";
 
-// Mugunghwa, the national flower of Korea, in full bloom. Each flower is five thin sheets of paint, and
-// over them a cloud of particles that run out from the heart along the veins. The furled buds open one
-// after the other. The numbers of the flower are a person's choice among the children of a genetic
-// algorithm.
+// Mugunghwa, the national flower of Korea, in full bloom. Each flower is five thin sheets of paint.
+// The furled buds open one after the other. The numbers of the flower are a person's choice among the
+// children of a genetic algorithm.
 
 class World {
-  // xy is where the pointer is on the screen, in units of its height, z how hard it pulls.
-  pointer: vec4;
   view: vec2;
   // The place in the middle of the screen and how much is it enlarged.
   look: vec3;
-  dt: f32;
   time: f32;
-  real: f32;
 }
 
 class Seat {
@@ -21,48 +16,18 @@ class Seat {
   place: vec4;
   // How far it is turned about the upright axis and tilted, how far it has opened, and its hue.
   pose: vec4;
-  // x is how much light a particle gives here, y how much of the flower has appeared, z is 1 on a
-  // light ground.
+  // y is how much of the flower has appeared, z is 1 on a light ground.
   give: vec4;
 }
 
 declare const world: uniform<World>;
 declare const seats: storage<array<Seat>>;
-// The flower of each particle * 65536, and the particle's number in it.
-declare const owners: storage<array<u32>>;
-// Two entries for each particle: its position and age, then its velocity.
-declare const particles: storage<array<vec4>, "read_write">;
-declare const points: storage<array<vec4>>;
-
-const SOFT: f32 = 0.1191;
 const EYE: f32 = 7.0;
-const FLOWER_LIFE: f32 = 1.155;
-// How long a path stays in the picture, in simulated seconds.
-const TAIL: f32 = 0.14;
-
 function hash(n: u32): f32 {
   return fract(sin(f32(n) * 12.9898) * 43758.545);
 }
 
-function weight(id: u32): f32 {
-  return 0.25 + hash(id * 7) * 0.75;
-}
-
 const PETAL: f32 = 2.12;
-
-function stamen(id: u32): boolean {
-  return id % 14 === 0;
-}
-
-// How far along its vein a particle is: 0 in the heart of the flower, 1 at the rim.
-function reach(id: u32, age: f32): f32 {
-  return hash(id * 7 + 1) * 1.25 - 0.4 + age * (0.4 + hash(id * 7 + 6) * 0.31);
-}
-
-// Across the petal, -1 to 1. More particles gather on one side, where a petal lies on the next.
-function across(id: u32): f32 {
-  return 1.0 - 2.0 * hash(id * 7 + 2) ** 1.2;
-}
 
 function lean(p: vec3): vec3 {
   const y = p.y * 0.858 + p.z * 0.514;
@@ -82,102 +47,6 @@ function cupped(s: Seat, k: f32, u: f32, r: f32): vec3 {
   const angle = 1.5708 + k * 1.256637 + u * 0.62 * (1.0 - r * 0.55);
   const round = PETAL * mix(0.235, 0.2, loose) * sin(3.1416 * min(0.06 + r * 0.45, 1.0)) * (1.0 + loose * 0.25 * r);
   return lean(vec3(cos(angle) * round, sin(angle) * round, r * mix(1.08, 0.35, loose) - mix(0.62, 0.5, loose)));
-}
-
-// One particle in nine runs up a sepal. An open flower hides them.
-function calyx(id: u32): boolean {
-  return id % 9 === 4 && !stamen(id);
-}
-
-function vein(s: Seat, id: u32, age: f32): vec3 {
-  const r = max(reach(id, age), 0.0);
-  const stray = vec3(hash(id * 7 + 3), hash(id * 7 + 4), hash(id * 7 + 5)) - 0.5;
-  if (stamen(id)) {
-    const tall = r * 1.031 * smoothstep(0.35, 1.0, s.pose.z);
-    return lean(vec3(stray.xy * (0.108 + 0.216 * r), tall));
-  }
-  const u = across(id);
-  const k = f32(id % 5);
-  if (calyx(id)) {
-    const up = clamp(r, 0.0, 1.0);
-    return cupped(s, k + 0.5, u * (1.0 - up * 0.75), up) + stray * 0.03;
-  }
-  const sway = sin(world.time * 0.5 + k * 1.9) * 0.05;
-  const open = 0.284 + 0.427 * smoothstep(0.0, 0.6, r);
-  const bud = 1.0 - opened(s, k, r);
-  const furl = bud * (r * 2.6 + 0.3);
-  const angle = 1.5708 + k * 1.256637 + u * open + r * r * 0.124 + sway * r - furl;
-  const ruffle = sin(u * 6.533 + k * 2.3 + world.time * 0.7) * 0.02 + sin(u * 15.0 + k * 4.1 - world.time * 0.4) * 0.009 * r;
-  const far = PETAL * r * (1.0 - abs(u) ** 3.0 * 0.282 + ruffle * r);
-  const dish = (0.95 + ruffle * 3.0) * r * r + u * r * 0.28;
-  const cup = mix(dish, r * 2.1, bud) - 0.45;
-  // The bud is a narrow column that closes at its tip.
-  const column = PETAL * 0.17 * sin(3.1416 * min(0.14 + r * 0.85, 1.0)) * smoothstep(-0.02, 0.1, r);
-  const wide = mix(far, column, bud);
-  // Only a few leave the petal, and not far.
-  const loose = hash(id * 11 + 8) > 0.96 ? 0.34 : 0.12;
-  const off = stray * (loose * (0.3 + r) * (1.0 - bud * 0.8));
-  return lean(vec3(cos(angle) * wide, sin(angle) * wide, cup)) + off;
-}
-
-// The heart is crimson and runs out along the veins into rose, lilac and a pale rim.
-function petalInk(s: Seat, id: u32, r: f32): vec3 {
-  if (stamen(id)) {
-    return mix(vec3(1.0, 0.72, 0.34), vec3(1.0, 0.95, 0.72), r);
-  }
-  if (calyx(id)) {
-    return mix(vec3(0.16, 0.42, 0.2), vec3(0.4, 0.62, 0.36), clamp(r * 0.6 + hash(id * 7 + 5) * 0.5, 0.0, 1.0));
-  }
-  const bleed = r + (hash(id * 7 + 5) - 0.5) * 0.2 + abs(across(id)) * 0.12;
-  const heart = mix(vec3(0.95, 0.02, 0.16), vec3(1.0, 0.16, 0.5), smoothstep(0.16, 0.4, bleed));
-  const rose = mix(vec3(0.883, 0.268, 0.602), vec3(0.8, 0.5, 0.86), s.pose.w);
-  const petal = mix(rose, mix(vec3(0.911, 0.62, 0.909), vec3(0.8, 0.78, 0.96), s.pose.w), smoothstep(0.5, 1.05, bleed));
-  return mix(heart, petal, smoothstep(0.28, 0.56, bleed));
-}
-
-@compute([64])
-export function seed(gid: builtin<"global_invocation_id">): void {
-  if (gid.x >= u32(particles.length) / 2) {
-    return;
-  }
-  const id = owners[gid.x] % 65536;
-  const age = fract(f32(id) * 0.618034);
-  particles[gid.x * 2] = vec4(vein(seats[owners[gid.x] / 65536], id, age), age);
-  particles[gid.x * 2 + 1] = vec4(0.0);
-}
-
-// From a place on the screen's plane through the middle of a flower back into the flower.
-function within(s: Seat, q: vec2): vec3 {
-  const at = (q - s.place.xy) / s.place.z;
-  const p = vec2(at.x * cos(s.place.w) + at.y * sin(s.place.w), at.y * cos(s.place.w) - at.x * sin(s.place.w));
-  const back = -sin(s.pose.y) * p.y;
-  const c = cos(s.pose.x);
-  const sn = sin(s.pose.x);
-  return vec3(c * p.x - sn * back, cos(s.pose.y) * p.y, sn * p.x + c * back);
-}
-
-@compute([64])
-export function step(gid: builtin<"global_invocation_id">): void {
-  if (gid.x >= u32(particles.length) / 2) {
-    return;
-  }
-  const id = owners[gid.x] % 65536;
-  const s = seats[owners[gid.x] / 65536];
-  const at = particles[gid.x * 2].xyz;
-  const age = particles[gid.x * 2].w + world.dt / FLOWER_LIFE;
-  if (age >= 1.0) {
-    particles[gid.x * 2] = vec4(vein(s, id, 0.0), 0.0);
-    particles[gid.x * 2 + 1] = vec4(0.0);
-    return;
-  }
-  const to = within(s, world.pointer.xy) - at;
-  const r2 = dot(to, to) + SOFT;
-  const now = vein(s, id, age);
-  const next = vein(s, id, age + world.dt / FLOWER_LIFE);
-  const pulled = to * (min(world.pointer.z / (r2 * sqrt(r2)), 12.0) * 0.12);
-  const go = (next - now) / world.dt + (now - at) * 11.0 + pulled;
-  particles[gid.x * 2] = vec4(at + go * world.dt, age);
-  particles[gid.x * 2 + 1] = vec4(go, 0.0);
 }
 
 // Turns the flower, tilts it and applies perspective. z is the magnification.
@@ -204,63 +73,7 @@ function depthOf(flower: u32, near: f32): f32 {
   return 1.0 - (f32(flower) + toward) / f32(seats.length);
 }
 
-interface Dot {
-  pos: builtin<"position">;
-  corner: location<0, vec2>;
-  tint: location<1, vec3>;
-}
-
-@vertex
-export function particleVs(vi: builtin<"vertex_index">, ii: builtin<"instance_index">): Dot {
-  const id = owners[ii] % 65536;
-  const s = seats[owners[ii] / 65536];
-  const scale = s.place.z * world.look.z;
-  const body = points[ii * 2];
-  const vel = points[ii * 2 + 1].xyz;
-  const corner = vec2(f32(vi % 2) * 2.0 - 1.0, f32(vi / 2) * 2.0 - 1.0);
-  const r = reach(id, body.w);
-  // It comes and goes without a jump.
-  const life = smoothstep(0.0, 0.2, body.w) * (1.0 - smoothstep(0.7, 1.0, body.w));
-  const rim = 0.34 + 0.09 * smoothstep(0.4, 1.0, abs(across(id)));
-  // The furled petals hide the stamens until the flower has opened half way.
-  const show = mix(0.4, 0.16, s.give.z) * smoothstep(0.5, 0.8, s.pose.z);
-  // The bud holds as many particles in less room, so each gives less light.
-  const spread = 0.12 + 0.88 * opened(s, f32(id % 5), r) ** 1.5;
-  const ends = smoothstep(0.0, 0.08, r) * (1.0 - smoothstep(0.95, 1.05, r));
-  const petal = spread * ends * s.give.x * s.give.y * (stamen(id) ? show : calyx(id) ? 2.6 * smoothstep(0.75, 0.3, s.pose.z) / max(spread, 0.1) * 0.4 : rim);
-  const thread = stamen(id) || calyx(id) ? 1.0 : mix(0.4, 0.3, s.give.z) + 2.6 * hash(id * 7 + 9) ** 6.0;
-  const here = project(s, body.xyz);
-  const before = project(s, body.xyz - vel * world.dt);
-  // A nearer particle is larger and brighter, which shows the depth.
-  const wide = 0.55 + weight(id) ** 2.0 * 0.237;
-  const size = world.view.y * wide * here.z * mix(1.0, world.look.z, 0.12);
-  // The quad covers the way the particle came in this step, so the tails join into its path.
-  const move = (here.xy - before.xy) * scale;
-  const travel = length(move);
-  const along = travel > 0.00001 ? move / travel : vec2(1.0, 0.0);
-  const across = vec2(-along.y, along.x);
-  const local = along * (corner.x * (travel * 0.5 + size)) - move * 0.5 + across * (corner.y * size);
-  // The light that the frames of the path would have added up to.
-  const frames = min(1.0 + 2.0 * size / max(travel, 0.00001), TAIL / world.dt);
-  const fades = 1.0 - exp(-world.dt / TAIL);
-  const load = max(1.0, frames * fades * 0.55);
-  const head = onScreen(s.place.xy + here.xy * s.place.z);
-  // The strokes of a petal stray about its sheet, so only another flower hides them.
-  const back = stamen(id) ? depthOf(owners[ii] / 65536, here.z) : depthOf(owners[ii] / 65536, 100.0);
-  return {
-    pos: vec4(head.x + local.x / world.view.x, head.y + local.y, back, 1.0),
-    corner: corner,
-    tint: petalInk(s, id, r) * (world.dt * 50.0 * life * petal * thread * here.z * here.z * load),
-  };
-}
-
-@fragment
-export function particleFs(corner: location<0, vec2>, tint: location<1, vec3>): vec4 {
-  const glow = (1.0 - corner.y * corner.y) * (1.0 - abs(corner.x) ** 8.0);
-  return vec4(tint * glow * 0.3, 1.0);
-}
-
-// The petals under the strokes: five thin sheets of paint that open and turn with the flower.
+// The petals: five thin sheets of paint that open and turn with the flower.
 const ALONG: u32 = 28;
 const ACROSS: u32 = 20;
 
@@ -274,7 +87,7 @@ interface Sheet {
   mine: location<3, vec3>;
 }
 
-// A point of a petal. It is the path that vein() gives the strokes, without what makes them stray.
+// A point of a petal.
 function sheet(s: Seat, k: f32, u: f32, r: f32): vec3 {
   const sway = sin(world.time * 0.5 + k * 1.9) * 0.05;
   // The petals overlap at their foot, so that nothing shows through the heart.
@@ -470,8 +283,6 @@ export function grainVs(vi: builtin<"vertex_index">, ii: builtin<"instance_index
   const c = hash(seed * 7 + 4);
   const d = hash(seed * 11 + 6);
   const grown = smoothstep(0.4, 1.0, s.pose.z);
-  // Every point drifts a little about its place.
-  const t = world.time * (0.5 + 0.7 * d) + a * 40.0;
   let h = a;
   let out = 0.055 * sqrt(b) * (1.2 - 0.5 * a);
   let turn = c * 6.2832;
@@ -495,7 +306,7 @@ export function grainVs(vi: builtin<"vertex_index">, ii: builtin<"instance_index
   }
   // They come loose one after the other as the flower opens.
   const free = smoothstep(h * 0.4, h * 0.4 + 0.55, grown);
-  const place = vec3(cos(turn) * out * free + 0.008 * sin(t), sin(turn) * out * free + 0.008 * cos(t * 1.3), -0.4 + 1.3 * h * grown);
+  const place = vec3(cos(turn) * out * free, sin(turn) * out * free, -0.4 + 1.3 * h * grown);
   const here = project(s, lean(place));
   const corner = vec2(f32(vi % 2) * 2.0 - 1.0, f32(vi / 2) * 2.0 - 1.0);
   // It is never smaller than about a pixel, but then it is fainter.
