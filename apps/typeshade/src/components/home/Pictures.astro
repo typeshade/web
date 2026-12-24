@@ -357,9 +357,9 @@ const pictures = [
     const before = started.get(id);
     if (!before) started.set(id, start(id));
     else {
-      // It plays from the beginning when the theme comes back to it, unless the reader asked for less motion.
+      // It plays from the beginning when the theme comes back to it.
       const again = await before;
-      if (again && !matchMedia('(prefers-reduced-motion: reduce)').matches) again();
+      if (again) again();
     }
   };
 

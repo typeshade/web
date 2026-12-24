@@ -132,10 +132,6 @@ export async function runMugunghwa(
     };
   });
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  // Where the reader asked for less motion the finished picture stands still. A press of the button that
-  // plays it again is a wish to see it, so it plays once.
-  let asks = false;
   const deep = (size: [number, number]) => device.texture({ size, format: 'depth24plus' });
   // How far back the nearest petal lies.
   let front = deep([1, 1]);
@@ -214,20 +210,15 @@ export async function runMugunghwa(
     const bed = beds[tall ? 1 : 0]!;
     const whole = Math.min(tall ? 1 / 1.1 : 1 / 1.08, wide / (tall ? 0.47 : 1.52));
     unit = 2 / (stage.clientHeight * whole);
-    const moving = closer.step(
-      elapsed,
-      (s) => ({
-        x: (wide / whole) * (1 - 1 / s),
-        up: up(1 / whole, s),
-        down: (1 / whole) * (1 - 1 / s),
-      }),
-      still.matches,
-    );
+    closer.step(elapsed, (s) => ({
+      x: (wide / whole) * (1 - 1 / s),
+      up: up(1 / whole, s),
+      down: (1 / whole) * (1 - 1 / s),
+    }));
     const { view } = closer;
     const enlarged = whole * share * view.size;
     const middle = [view.x, view.y + low / enlarged] as const;
-    if ((clock - began) * PACE > 6) asks = false;
-    const since = still.matches && !asks ? 99 : (clock - began) * PACE;
+    const since = (clock - began) * PACE;
     const light = document.documentElement.dataset.ground === 'dark' ? 0 : 1;
     const seats = new Float32Array(bed.flowers.length * 12);
     // The wind and a drag bend the flowers as they bend the stems.
@@ -241,7 +232,7 @@ export async function runMugunghwa(
     };
     bed.flowers.forEach(({ x, y, size: unitSize, axis, born, when, open, hue, seed: own }, i) => {
       const t = since - when;
-      const turn = still.matches ? 0 : 0.13 * Math.sin(clock * 0.5 + i * 1.9);
+      const turn = 0.13 * Math.sin(clock * 0.5 + i * 1.9);
       // A bud springs out of its twig, draws itself together, and bursts open a little too far.
       const wait = Math.max(0, 1 - Math.abs(t + 0.15) / 0.2);
       const bud = open < 0.5 ? 1 : 0.7 + 0.3 * spring(t * 0.9);
@@ -302,7 +293,7 @@ export async function runMugunghwa(
     });
     await f.submit();
     running = false;
-    if (visible && (!still.matches || asks || moving || clock < 2)) wake();
+    if (visible) wake();
   };
   // Many events ask for a frame, and only one may be on its way: each would start a loop.
   function wake() {
@@ -320,7 +311,6 @@ export async function runMugunghwa(
   return () => {
     began = clock;
     last = 0;
-    asks = true;
     closer.whole();
     wake();
   };

@@ -118,10 +118,6 @@ export async function runIlwol(
     }
   }
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  // Where the reader asked for less motion the finished picture stands still. A press of the button that
-  // plays it again is a wish to see it, so it plays once.
-  let asks = false;
   const spin = { yaw: 0, tip: 0, held: false };
   let clock = 0;
   let began = 0;
@@ -177,27 +173,22 @@ export async function runIlwol(
     }
     const elapsed = last ? Math.min((now - last) / 1000, 1 / 10) : 1 / 60;
     last = now;
-    if (!still.matches || asks) clock += elapsed;
-    if ((clock - began) * PACE > 10) asks = false;
+    clock += elapsed;
     if (!spin.held) {
-      const back = still.matches ? 0 : Math.exp(-4 * elapsed);
+      const back = Math.exp(-4 * elapsed);
       spin.yaw *= back;
       spin.tip *= back;
     }
-    const since = still.matches && !asks ? 99 : (clock - began) * PACE;
+    const since = (clock - began) * PACE;
     unit = 2 / (stage.clientHeight * whole);
-    const moving = closer.step(
-      elapsed,
-      (size) => {
-        const half = 1 / (whole * size);
-        return {
-          x: Math.max(REACH - wide * half, 0),
-          up: up(1 / whole, size),
-          down: Math.max(1 / whole - half, 0),
-        };
-      },
-      still.matches,
-    );
+    closer.step(elapsed, (size) => {
+      const half = 1 / (whole * size);
+      return {
+        x: Math.max(REACH - wide * half, 0),
+        up: up(1 / whole, size),
+        down: Math.max(1 / whole - half, 0),
+      };
+    });
     const { view } = closer;
     const scale = whole * share * view.size;
     // The finished colours are painted once more, finer, the first time that it is enlarged.
@@ -207,7 +198,7 @@ export async function runIlwol(
       last = 0;
     }
     const ground = document.documentElement.dataset.ground === 'night' ? 1 : 0;
-    night = still.matches ? ground : night + (ground - night) * (1 - Math.exp(-7 * elapsed));
+    night = night + (ground - night) * (1 - Math.exp(-7 * elapsed));
     const at = (name: Name) => [...LAYERS[name].middle, ...LAYERS[name].half];
     const scene = {
       view: [aspect, 2 / h],
@@ -217,7 +208,7 @@ export async function runIlwol(
       ],
       sky: [2.36, 1.82],
       scale,
-      yaw: within(spin.yaw, MOST_YAW) + (still.matches ? 0 : 0.04 * Math.sin(clock * 0.25)),
+      yaw: within(spin.yaw, MOST_YAW) + 0.04 * Math.sin(clock * 0.25),
       tilt: within(spin.tip, MOST_TIP),
       time: clock + 40,
       night,
@@ -239,7 +230,7 @@ export async function runIlwol(
     });
     await f.submit();
     asked = false;
-    if (visible && (!still.matches || asks || spin.held || moving)) wake();
+    if (visible) wake();
   };
   function wake() {
     if (asked || !visible) return;
@@ -258,7 +249,6 @@ export async function runIlwol(
   return () => {
     began = clock;
     last = 0;
-    asks = true;
     closer.whole();
     wake();
   };
