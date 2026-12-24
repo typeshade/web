@@ -1391,7 +1391,6 @@ export const ko: Copy = {
     lede: `익숙한 문법으로 작성하면 WebGPU용 WGSL과 WebGL2용 ${glsl}으로 컴파일됩니다.`,
     playground: 'Playground 열기',
     quickStart: '시작하기',
-    why: '왜 TypeShade인가요?',
     pictures: {
       mugunghwa: {
         name: '무궁화',
@@ -1413,28 +1412,6 @@ export const ko: Copy = {
         { how: '확대한 뒤 끌기', what: '옮겨 보기' },
       ],
     },
-    language: {
-      h: 'TypeScript에 GPU 타입을 더했습니다',
-      p: '함수, 클래스, 모듈은 TypeScript처럼 씁니다. 여기에 GPU 데이터와 셰이더 단계를 다루는 타입과 선언이 추가됩니다.',
-      more: '언어 살펴보기',
-      rows: [
-        {
-          title: 'GPU 타입',
-          code: 'f32, vec3, mat4',
-          body: '스칼라, 벡터, 행렬을 바로 씁니다. 구조화된 데이터는 클래스와 타입 별칭으로 정의합니다.',
-        },
-        {
-          title: '셰이더 단계',
-          code: '@vertex / @fragment / @compute([64])',
-          body: '속성 하나로 버텍스, 프래그먼트, 컴퓨트 진입점을 선언합니다. 애플리케이션의 데이터는 uniform과 storage로 받습니다.',
-        },
-        {
-          title: 'Vite 연동',
-          code: 'import { fs } from "./scene.shade.ts"',
-          body: '셰이더 파일을 import해서 함수처럼 호출합니다. 컴퓨트와 프래그먼트에 필요한 디바이스와 파이프라인은 런타임이 준비합니다.',
-        },
-      ],
-    },
     targets: {
       h: '작성한 코드와 컴파일 결과',
       p: '컴파일된 코드는 직접 만든 WebGPU나 WebGL2 렌더러에서도 쓸 수 있습니다. 지원하는 기능은 타깃마다 다릅니다.',
@@ -1442,22 +1419,6 @@ export const ko: Copy = {
       source: 'hello.shade.ts',
       wgsl: 'WGSL',
       glsl: `${glsl} 프래그먼트`,
-    },
-    oracle: {
-      h: '컴파일러 테스트',
-      steps: [
-        { where: 'CPU', what: '셰이더 계산을 테스트합니다.' },
-        { where: 'Tint', what: 'WGSL을 컴파일합니다.' },
-        { where: 'WebGL2', what: 'GLSL을 컴파일하고 링크합니다.' },
-      ],
-      more: '테스트 방법 보기',
-      caption:
-        '같은 그라디언트 셰이더를 WebGPU와 WebGL2로 그린 결과입니다. 사이트를 빌드할 때 캡처했습니다.',
-    },
-    gallery: {
-      h: '예제를 바로 고쳐 보세요',
-      p: '예제의 소스를 보고 Playground에서 편집하고 실행할 수 있습니다.',
-      all: '예제 모두 보기',
     },
     install: {
       h: 'TypeShade 설치하기',
