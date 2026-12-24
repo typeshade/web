@@ -1782,7 +1782,7 @@ async function checkBindings(page, problems) {
 const DECLARED = [
   ['vec4(n', 0, /^declare function vec4\b/],
   ['normalize(', 0, /^declare function normalize\b/],
-  ['Math.max', 'Math.'.length, /^\s+max\(/],
+  ['Math.max', 'Math.'.length, /^\s+max[<(]/],
   ['uniform<', 0, /^(?:type|declare function) uniform\b/],
   ['@fragment', 1, /^declare function fragment\b/],
 ];
@@ -2492,9 +2492,13 @@ async function checkRoute(browser, origin, route) {
       const named = await wgslPane(page);
       await setOption(page, '[data-opt-obfuscate]', true);
       const obfuscated = await wgslPane(page);
-      if (obfuscated.includes('Clip'))
+      // The names of structs stay, so that reflect() of the shipped module reads as the
+      // development module's does (Rule 11.10). A local's name is what has to go.
+      if (!/\blet x\b/.test(named))
+        problems.push(`the sample's local x is not in the WGSL:\n    ${named.slice(0, 200)}`);
+      if (/\blet x\b/.test(obfuscated))
         problems.push(
-          `obfuscate left the struct's authored name in the WGSL:\n    ${obfuscated.slice(0, 200)}`,
+          `obfuscate left the local's authored name in the WGSL:\n    ${obfuscated.slice(0, 200)}`,
         );
       if (obfuscated.length >= named.length)
         problems.push(
