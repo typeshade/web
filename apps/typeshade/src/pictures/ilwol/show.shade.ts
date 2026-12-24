@@ -186,6 +186,10 @@ export function showFs(at: location<0, vec2>): vec4 {
   const halo = vec2(at.x / 3.6, (at.y - 0.5) / 2.0);
   const lapis = vec3(0.055, 0.06, 0.2) * exp(-1.6 * dot(halo, halo)) * (0.8 + 0.4 * cloud(at * 0.9));
   let c = mix(vec3(1.0), PAGE + lapis, scene.night);
+  if (at.y > 3.6) {
+    // Nothing is painted so high.
+    return vec4(c, 1.0);
+  }
 
   // The land is drawn round what stands before it, so look at the nearest layer first.
   const painting = scene.since < DONE;

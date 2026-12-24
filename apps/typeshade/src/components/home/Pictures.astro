@@ -10,8 +10,8 @@ interface Props {
 const { locale } = Astro.props;
 const f = copyFor(locale).front.pictures;
 const pictures = [
-  { id: 'mugunghwa', title: f.mugunghwa, still: mugunghwaStill },
-  { id: 'ilwol', title: f.ilwol, still: ilwolStill },
+  { id: 'mugunghwa', ...f.mugunghwa, still: mugunghwaStill },
+  { id: 'ilwol', ...f.ilwol, still: ilwolStill },
 ];
 ---
 
@@ -32,11 +32,11 @@ const pictures = [
 </script>
 
 <section class="sky" aria-labelledby="front-title">
-  <div class="sky-copy mx-auto max-w-[820px] px-5 sm:px-8">
+  <div class="sky-copy mx-auto max-w-[1040px] px-5 sm:px-8">
     <slot />
   </div>
   {
-    pictures.map(({ id, title, still }) => (
+    pictures.map(({ id, name, title, about, still }) => (
       <div class:list={['picture', id]} data-picture={id}>
         <canvas role="img" aria-label={title} />
         <img
@@ -48,8 +48,21 @@ const pictures = [
           hidden
         />
         <div class="picture-bar" hidden>
-          <PictureButton label={f.again} />
-          <PictureButton label={f.closer} closer={f.closer} whole={f.whole} />
+          <PictureButton kind="again" label={f.again} />
+          <PictureButton kind="zoom" label={f.closer} whole={f.whole} />
+          <PictureButton kind="help" label={f.help} opens={`${id}-note`} />
+        </div>
+        <div class="picture-note" id={`${id}-note`} popover>
+          <h2>{name}</h2>
+          <p>{about}</p>
+          <dl>
+            {f.moves.map(({ how, what }) => (
+              <div>
+                <dt>{how}</dt>
+                <dd>{what}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
     ))
@@ -95,7 +108,6 @@ const pictures = [
   :global([data-ground='night']) .ilwol {
     display: block;
   }
-  .picture canvas,
   .picture img {
     position: absolute;
     inset: 0;
@@ -103,23 +115,121 @@ const pictures = [
     block-size: 100%;
     object-fit: contain;
   }
-  .ilwol canvas,
+  /* The canvas runs up behind the words, so that an enlarged picture has the whole stage. */
+  .picture canvas {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    inline-size: 100%;
+    block-size: calc(100% + var(--above, 0px));
+  }
+  /* What stands over the picture is frosted glass, so that both can be read. */
+  .sky {
+    --glass: color-mix(in srgb, var(--color-ground) 62%, transparent);
+    --frost: blur(18px) saturate(1.6);
+    --glass-edge: color-mix(in srgb, var(--color-text-1) 12%, transparent);
+  }
+  .sky-copy::before {
+    content: '';
+    position: absolute;
+    inset: clamp(12px, 3vw, 40px) 12px -20px;
+    z-index: -1;
+    border: 1px solid var(--glass-edge);
+    border-radius: 24px;
+    background: var(--glass);
+    backdrop-filter: var(--frost);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .sky:has(.picture[data-close]) .sky-copy::before {
+    opacity: 1;
+  }
+  /* A drag goes through the words, and they step aside while it lasts. */
+  .sky:has(.picture[data-close]) .sky-copy :global(:is(h1, p)) {
+    pointer-events: none;
+  }
+  .sky-copy {
+    transition: opacity 0.2s;
+  }
+  .sky:has(.picture[data-close] canvas:active) .sky-copy {
+    opacity: 0;
+  }
+  .ilwol canvas {
+    mask-image: linear-gradient(to top, transparent, #000 60px);
+  }
   .ilwol img {
     mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 86%, transparent);
   }
   .picture-bar {
     position: absolute;
-    inset-inline: 0;
+    inset-inline-end: clamp(12px, 2vw, 24px);
     inset-block-end: 20px;
     display: flex;
-    justify-content: center;
     gap: 8px;
     pointer-events: none;
   }
   .picture-bar :global(button) {
     pointer-events: auto;
-    background-color: color-mix(in srgb, var(--color-ground) 82%, transparent);
-    backdrop-filter: blur(8px);
+    inline-size: 40px;
+    block-size: 40px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 12px;
+    background-color: var(--glass);
+    backdrop-filter: var(--frost);
+  }
+  .picture-bar :global(.when-close),
+  .picture[data-close] .picture-bar :global(.when-whole) {
+    display: none;
+  }
+  .picture[data-close] .picture-bar :global(.when-close) {
+    display: block;
+  }
+  .picture-bar :global([data-help]) {
+    anchor-name: --picture-help;
+  }
+  /* Over the button in the corner, or in the middle of the screen where a browser has no anchors. */
+  .picture-note {
+    inline-size: min(320px, calc(100vw - 24px));
+    padding: 20px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--color-ground) 74%, transparent);
+    backdrop-filter: var(--frost);
+    color: var(--color-text-1);
+    font-size: 14px;
+    line-height: 1.7;
+    cursor: auto;
+    user-select: text;
+  }
+  @supports (position-area: top span-left) {
+    .picture-note {
+      margin: 0 0 8px;
+      inset: auto;
+      position-anchor: --picture-help;
+      position-area: top span-left;
+    }
+  }
+  .picture-note h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .picture-note p {
+    margin: 4px 0 0;
+  }
+  .picture-note dl {
+    display: grid;
+    gap: 4px;
+    margin: 16px 0 0;
+  }
+  .picture-note dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .picture-note dd {
+    margin: 0;
+    text-align: end;
   }
   .picture [hidden] {
     display: none;
@@ -176,6 +286,18 @@ const pictures = [
     background: transparent;
     border-color: transparent;
   }
+  :global(body:has(.picture[data-close]) .site-header:not([data-scrolled])) {
+    background: color-mix(in srgb, var(--color-ground) 62%, transparent);
+    backdrop-filter: blur(18px) saturate(1.6);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .sky {
+      --glass: var(--color-ground);
+    }
+    .picture-note {
+      background: var(--color-ground);
+    }
+  }
 </style>
 
 <script>
@@ -196,6 +318,15 @@ const pictures = [
     const stage = document.querySelector<HTMLElement>(`[data-picture='${id}']`)!;
     const bar = stage.querySelector<HTMLElement>('.picture-bar')!;
     const canvas = stage.querySelector('canvas')!;
+    // The canvas reaches up to the top of the stage, as far as one screen shows it with its buttons.
+    const reach = () => {
+      if (!stage.clientHeight) return;
+      const above = Math.min(stage.offsetTop, Math.max(0, innerHeight - stage.clientHeight));
+      stage.style.setProperty('--above', `${above}px`);
+    };
+    reach();
+    new ResizeObserver(reach).observe(stage);
+    addEventListener('resize', reach);
     try {
       const run = await starts[id]();
       const again = await run(canvas, stage, stage.querySelector('[data-zoom]')!);

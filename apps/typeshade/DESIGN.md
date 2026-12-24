@@ -690,15 +690,23 @@ why lives on its own page.
   is only a dim glow behind the peaks: a stage that was lapis all over tired the eyes, as the
   maintainer said on 2026-12-24. `<html data-ground>` names the ground (`paper` or `night`), and a
   script sets it before the first paint. Each picture has a box of its own: 16:9 on a wide screen, a taller
-  one on a phone. Nothing enlarges by itself: a button, a double click, two fingers
+  one on a phone. Its canvas runs up behind the words to the top of the stage, so that an enlarged picture is
+  cut only by the screen. Nothing enlarges by itself: a button, a double click, two fingers
   or ctrl and the wheel do. Once it is enlarged, the wheel alone enlarges and a drag moves the picture.
-  While the whole picture shows, a sideways drag turns it and the page scrolls up and down as usual. A
-  second button plays it again, and so does a change back to its theme. Each picture is a chunk
+  While the whole picture shows, a sideways drag turns it and the page scrolls up and down as usual. Three
+  icons stand in the lower right corner: play again, enlarge, and a question mark that opens a note with
+  the name of the picture and how to move it. A change back to its theme plays it again too. The word
+  TypeScript in the headline has the blue of its logo, #3178c6. What covers
+  an enlarged picture (the header, the words, the icons, the note) is frosted glass, as the maintainer
+  asked on 2026-12-24, and the words step aside while a drag lasts. Each picture is a chunk
   that loads after the page's `load` event, and only for the theme that shows it. Without WebGPU a
   still stands in its place, and with reduced motion the finished picture. The
-  maintainer reopened the home's design on 2026-12-23. `HomeSection` gives each later topic the
-  same columns and separators: source beside generated code, three
-  language concepts, the two backend stills, six example tiles and the install command. The
+  maintainer reopened the home's design on 2026-12-23. On 2026-12-24 the maintainer
+  asked for a bold one: `HomeSection` sets each later topic as a headline up to 7rem with one line and a link under it,
+  and the page has no column of its own, only `--home-edge` at both sides. Source stands beside generated
+  code; the example pictures run off the screen in a strip; the code itself is the headline of each
+  language concept; one gradient fills the width, each half drawn by one backend, with the three
+  compiler checks below it; the install command closes the page. The
   home ships `typeshade/runtime` and no compiler. Both locales share these templates.
 - `/guide/…`: the documentation, on the layout every documentation site uses (VitePress,
   Docusaurus): a sidebar on the left with eight groups (Getting Started, Coming from, Language, Concepts,
@@ -1173,6 +1181,9 @@ Keep its explanation, tone, examples and calls to action. Use natural Korean wor
 polite endings; retain established API and technical names. The local
 `.claude/skills/readable-korean/SKILL.md` provides translation guidance. Do not independently
 rewrite the Korean into an encyclopedic or promotional voice.
+
+The home page is the exception. The maintainer asked on 2026-12-24 for Korean copy of its own there, so
+`front` in `src/i18n/ko.ts` states the same facts as the English in its own short words.
 
 ## Languages
 

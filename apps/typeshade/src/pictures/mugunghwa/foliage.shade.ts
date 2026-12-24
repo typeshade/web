@@ -1,8 +1,7 @@
 "use typeshade";
 
-// The stems and leaves of the mugunghwa, made as its flowers are: a faint sheet of paint, and over it
-// a cloud of particles that run up the wood and out along the veins of the leaves. The particles leave
-// their light in a picture of their own, which the petals then cover.
+// The stems and leaves of the mugunghwa, made as its flowers are: thin sheets of paint, which
+// the petals then cover.
 
 class Scene {
   // Half the size of the screen in the units of the picture, and its middle.
@@ -15,12 +14,6 @@ class Scene {
   push: vec2;
   // 1 on a light ground, 0 on a dark one.
   light: f32;
-  // Where the pointer is, and 1 in z while it pulls.
-  pointer: vec3;
-  // Half a pixel of the trails, what one particle gives, and the seconds of this frame.
-  pixel: f32;
-  gain: f32;
-  real: f32;
 }
 
 class Part {
@@ -38,7 +31,7 @@ class Part {
 
 declare const scene: uniform<Scene>;
 declare const parts: storage<array<Part>>;
-// What each strip is: its part * 16384, + 8192 for a piece of a sheet, + its number.
+// What each strip is: its part * 16384, + the number of the piece of its sheet.
 declare const strips: storage<array<u32>>;
 
 const ALONG: f32 = 24.0;
@@ -115,123 +108,33 @@ function place(k: Part, u: f32, v: f32): vec2 {
   return k.a.xy + (vec2(cos(aim), sin(aim)) * (k.a.w * u) + vec2(-sin(angle), cos(angle)) * (k.b.x * v * (v * (k.kind.y - 0.5) > 0.0 ? k.b.z : 1.0))) * pop;
 }
 
-// Where on its part a particle is, when it has gone t of its way.
-function path(k: Part, id: f32, t: f32): vec2 {
-  const a = speck(vec2(id, 1.3));
-  const b = speck(vec2(id, 7.7));
-  if (k.kind.x < 0.5) {
-    if (b < 0.07) {
-      // Wrinkles go around it: a few at the nodes, and more under a fork.
-      const c = speck(vec2(id, 3.1));
-      const node = k.when.y > 0.5 ? 0.3 + 0.3 * c : (floor(c * 2.0) + 0.3 + 0.12 * fract(c * 2.0)) / 2.0;
-      const v = (a * 2.0 - 1.0) * 0.6 + (t - 0.5) * 0.8;
-      return vec2(node + 0.05 * v * v, clamp(v, -0.97, 0.97));
-    }
-    // Thickest in the middle, and a few run outside the wood.
-    const v = a * 2.0 - 1.0;
-    return vec2(t, v * (0.92 + 0.9 * b ** 12.0) + 0.12 * sin(t * 5.0 + b * 40.0));
-  }
-  const side = b > 0.5 ? 1.0 : -1.0;
-  const c = speck(vec2(id, 3.1));
-  const run = clamp(t, 0.0, 1.0);
-  const lobe = 0.35 + 0.65 * speck(vec2(k.kind.y * 57.0, 3.0));
-  if (a < 0.09) {
-    // Up the middle vein, closer to it the farther it goes.
-    const along = run * (0.75 + 0.23 * c);
-    return vec2(along, side * c * 0.045 * (1.0 - 0.7 * run));
-  }
-  if (a < 0.2) {
-    // From the foot in a fan, side by side to the tip, as the threads of a petal run.
-    const at = run * (0.72 + 0.27 * speck(vec2(id, 5.9)));
-    return vec2(0.15 + 0.85 * at, side * c * leafForm(at, lobe) * 0.98);
-  }
-  // Out along one of six side veins, which leave the middle vein in turn. A few lie between them.
-  const which = floor((a - 0.2) * 7.49);
-  const spread = (c - 0.5) * (speck(vec2(id, 5.9)) > 0.62 ? 1.0 : 0.12);
-  const from = max((which + 0.5 + spread + (side > 0.0 ? 0.25 : 0.0)) * 0.135 - 0.06, 0.0);
-  const at = from + (0.36 - 0.2 * from) * run ** 1.25;
-  const stray = 1.0 + 0.25 * speck(vec2(id, 9.4)) ** 7.0;
-  return vec2(0.15 + 0.85 * at, side * run ** 0.9 * leafWide(at - 0.08 * lobe * run, lobe) * 0.97 * stray);
-}
-
 interface Mark {
   pos: builtin<"position">;
-  // On a sheet: along it from its foot, and across it. On a particle: along it and across it, -1 to 1.
+  // Along it from its foot, and across it.
   at: location<0, vec2>;
   world: location<1, vec2>;
-  // On a sheet: half its width, its length, how far it has sprung out. On a particle: its colour.
+  // Half its width, its length, how far it has sprung out.
   size: location<2, vec3>;
   kind: location<3, vec4>;
-  // On a sheet x is 1 where a branch leaves the wood. On a particle y is how much paint it carries.
-  load: location<4, vec2>;
-}
-
-// What lies in front is nearer: the stalks, then the leaves from the last to the first.
-function depthOf(k: Part): f32 {
-  return k.kind.x < 0.5 ? 0.05 : 0.9 - 0.8 * k.kind.w;
+  // 1 where a branch leaves the wood.
+  joint: location<4, f32>;
 }
 
 @vertex
 export function partVs(vi: builtin<"vertex_index">, ii: builtin<"instance_index">): Mark {
+  // Three cells of one of the rows of a sheet.
   const code = strips[ii];
   const k = parts[code / 16384];
-  const number = code % 8192;
-  const along = f32(vi / 2) / 3.0;
+  const number = code % 16384;
   const side = f32(vi % 2) * 2.0 - 1.0;
   const born = scene.since - k.when.x;
   const stem = k.kind.x < 0.5;
   const grown = clamp(born / max(k.when.z, 0.01), 0.0, 1.0);
-  if (code / 8192 % 2 == 1) {
-    // A piece of a sheet: three cells of one of its rows.
-    const u = (f32(number % 8) * 3.0 + f32(vi / 2)) / ALONG;
-    const v = (f32(number / 8) + side * 0.5 + 0.5) / ACROSS * 2.0 - 1.0;
-    const p = swayed(place(k, stem ? u * grown : u, v));
-    const size = stem ? vec3(mix(k.kind.z, k.kind.w, u), length(k.b.zw - k.a.xy), 1.0) : vec3(k.b.x, k.a.w, spring(born, 1.0));
-    return { pos: vec4(born <= 0.0 ? vec2(3.0) : (p - scene.middle) / scene.half, depthOf(k), 1.0), at: vec2(u, v), world: p, size: size, kind: k.kind, load: vec2(k.when.y, 0.0) };
-  }
-  const id = f32(number) + k.kind.y * 911.0;
-  const luck = speck(vec2(id, 2.1));
-  const stray = speck(vec2(id, 6.6));
-  // One in four only drifts about its place.
-  const point = speck(vec2(id, 3.7)) > (stem ? 0.85 : 0.9);
-  const life = fract(scene.time * 0.34 * (0.75 + 0.5 * stray) + speck(vec2(id, 8.8)));
-  const start = speck(vec2(id, 5.2));
-  const tail = point ? 0.012 : (stem ? 0.12 : 0.22) + 0.2 * stray;
-  const head = start * (stem ? 1.4 : 1.15) - (stem ? 0.3 : 0.2) + life * (point ? 0.06 : 0.5);
-  const t = clamp(head - tail * (1.0 - along), stem ? -0.25 : 0.0, stem ? 1.25 : 1.06);
-  const spot = path(k, id, t);
-  const next = path(k, id, t + 0.02);
-  const before = path(k, id, t - 0.02);
-  const way = place(k, next.x, next.y) - place(k, before.x, before.y);
-  const across = vec2(-way.y, way.x) / max(length(way), 0.00001);
-  const off = (vec2(speck(vec2(id, 12.0)), speck(vec2(id, 14.0))) - 0.5) * (stray > 0.94 ? 0.05 : 0.008);
-  let p = swayed(place(k, spot.x, spot.y) + off);
-  // The pointer draws them to it, as it does those of the petals.
-  const to = scene.pointer.xy - p;
-  p += to * (scene.pointer.z * 0.45 * exp(-dot(to, to) * 14.0) * (0.4 + 0.6 * luck));
-  const wide = scene.pixel * (0.85 + 0.75 * luck * luck);
-  let load = scene.gain * (stem ? mix(0.6, 1.0, scene.light) : 1.0) * (0.2 + 1.8 * luck ** 6.0) * (stem ? 0.13 : 0.17) * mix(0.42, 1.0, scene.light);
-  let c = vec3(0.0);
-  if (stem) {
-    const young = smoothstep(0.014, 0.006, mix(k.kind.z, k.kind.w, clamp(spot.x, 0.0, 1.0)));
-    const bark = mix(mix(vec3(0.62, 0.47, 0.42), vec3(0.95, 0.78, 0.66), stray), mix(vec3(0.42, 0.62, 0.3), vec3(0.72, 0.85, 0.46), stray), young);
-    // Light falls from the upper left, so one side is thicker with paint.
-    c = bark * mix(1.0, 0.75, smoothstep(-0.7, 0.8, spot.y));
-    // Bark: long furrows that open and close, darker on the side away from the light.
-    const deep = noise(vec2(spot.y * 6.0 + k.kind.y * 9.0, dot(p, vec2(0.8, 0.6)) * 7.0));
-    load *= mix(1.0, 0.25 + 2.4 * smoothstep(0.42, 0.8, deep), 1.0 - young);
-    load *= step(spot.x, grown < 1.0 ? grown : 1.3) * mix(0.6 + 0.4 * scene.light * smoothstep(-0.8, 0.9, spot.y), 0.9, young) * mix(smoothstep(-0.12, 0.02, t), smoothstep(0.02, 0.4, spot.x), k.when.y) * smoothstep(1.12, 0.98, t);
-  } else {
-    // Deep along the middle vein, paler and yellower toward the edge, some blue in the shade.
-    const deep = mix(vec3(0.1, 0.5, 0.36), vec3(0.2, 0.56, 0.28), k.kind.z);
-    const pale = mix(vec3(0.42, 0.8, 0.5), vec3(0.72, 0.88, 0.42), k.kind.z);
-    c = mix(deep, pale, clamp(stray * 0.55 + abs(spot.y) * 0.75 + (spot.y > 0.0 ? -0.15 : 0.1), 0.0, 1.0));
-    load *= 0.8 * smoothstep(0.0, 0.06, spot.x) * (1.0 - 0.5 * smoothstep(0.9, 1.06, t));
-  }
-  const seen = smoothstep(0.0, 0.2, life) * (1.0 - smoothstep(0.7, 1.0, life)) * smoothstep(0.0, 0.3, born);
-  // Its light adds up over the frames that the trail keeps.
-  p += across * (wide * side);
-  return { pos: vec4(born <= 0.0 ? vec2(3.0) : (p - scene.middle) / scene.half, depthOf(k), 1.0), at: vec2(along * 2.0 - 1.0, side), world: p, size: c, kind: vec4(0.0), load: vec2(1.0, load * seen * scene.real * (point ? 9.0 : 5.0)) };
+  const u = (f32(number % 8) * 3.0 + f32(vi / 2)) / ALONG;
+  const v = (f32(number / 8) + side * 0.5 + 0.5) / ACROSS * 2.0 - 1.0;
+  const p = swayed(place(k, stem ? u * grown : u, v));
+  const size = stem ? vec3(mix(k.kind.z, k.kind.w, u), length(k.b.zw - k.a.xy), 1.0) : vec3(k.b.x, k.a.w, spring(born, 1.0));
+  return { pos: vec4(born <= 0.0 ? vec2(3.0) : (p - scene.middle) / scene.half, 0.5, 1.0), at: vec2(u, v), world: p, size: size, kind: k.kind, joint: k.when.y };
 }
 
 interface Shade {
@@ -245,7 +148,7 @@ interface Shade {
 export function shadeVs(vi: builtin<"vertex_index">, ii: builtin<"instance_index">): Shade {
   const code = strips[ii];
   const k = parts[code / 16384];
-  const number = code % 8192;
+  const number = code % 16384;
   const side = f32(vi % 2) * 2.0 - 1.0;
   const u = (f32(number % 8) * 3.0 + f32(vi / 2)) / ALONG;
   const v = ((f32(number / 8) + side * 0.5 + 0.5) / ACROSS * 2.0 - 1.0) * 1.25;
@@ -264,27 +167,8 @@ export function shadeFs(at: location<0, vec2>, size: location<1, vec3>): vec4 {
   return vec4(vec3(0.03, 0.1, 0.1) * a, a);
 }
 
-// Marks where a leaf lies, so that the particles of the leaves behind it do not show through.
 @fragment
-export function maskFs(at: location<0, vec2>, size: location<2, vec3>, kind: location<3, vec4>): vec4 {
-  if (kind.x > 0.5) {
-    const lobe = 0.35 + 0.65 * speck(vec2(kind.y * 57.0, 3.0));
-    const y = abs(at.y);
-    const b = (at.x - 0.15) / 0.85;
-    if (min((leafWide(b - 0.14 * lobe * y, lobe) - y) * size.x, b * size.y * 0.5) < 0.004) {
-      discard;
-    }
-  }
-  return vec4(0.0);
-}
-
-@fragment
-export function trailFs(at: location<0, vec2>, size: location<2, vec3>, load: location<4, vec2>): vec4 {
-  return vec4(size * (load.y * (1.0 - at.y * at.y) * (1.0 - at.x * at.x)), 1.0);
-}
-
-@fragment
-export function partFs(at: location<0, vec2>, world: location<1, vec2>, size: location<2, vec3>, kind: location<3, vec4>, load: location<4, vec2>): vec4 {
+export function partFs(at: location<0, vec2>, world: location<1, vec2>, size: location<2, vec3>, kind: location<3, vec4>, joint: location<4, f32>): vec4 {
   // The wash: thin, uneven, and lost at its edge.
   const own = kind.y * 57.0;
   const pool = cloud(at * vec2(4.0, 2.0) + own * 1.7);
@@ -320,9 +204,9 @@ export function partFs(at: location<0, vec2>, world: location<1, vec2>, size: lo
     const grey = mix(mix(vec3(0.44, 0.36, 0.32), vec3(0.72, 0.65, 0.58), bark), vec3(0.6, 0.64, 0.46), 0.35 * smoothstep(0.55, 0.8, cloud(world * 5.0 + 9.0)) * smoothstep(-0.2, 0.6, v));
     const shoot = mix(vec3(0.44, 0.6, 0.3), vec3(0.62, 0.44, 0.34), smoothstep(0.0, 0.9, v) * 0.6);
     // Shade lies in the fork.
-    const fork = load.x * smoothstep(0.1, 0.35, at.x) * smoothstep(0.85, 0.35, at.x) * smoothstep(0.012, 0.02, size.x);
+    const fork = joint * smoothstep(0.1, 0.35, at.x) * smoothstep(0.85, 0.35, at.x) * smoothstep(0.012, 0.02, size.x);
     const c = (mix(shoot, grey, smoothstep(0.006, 0.014, size.x)) + vec3(0.2, 0.17, 0.12) * dash * old) * light * 1.12 * (1.0 - 0.35 * fork) * mix(0.62, 1.0, scene.light);
-    const a = smoothstep(0.0, 0.16 + 0.1 * bark, 1.0 - abs(v)) * 0.96 * mix(1.0, smoothstep(0.1, 0.55, at.x), load.x);
+    const a = smoothstep(0.0, 0.16 + 0.1 * bark, 1.0 - abs(v)) * 0.96 * mix(1.0, smoothstep(0.1, 0.55, at.x), joint);
     return vec4(c * a, a);
   }
   const y = abs(at.y);
@@ -334,7 +218,7 @@ export function partFs(at: location<0, vec2>, world: location<1, vec2>, size: lo
   // Paint gathers where the wash dries last.
   const edge = body * smoothstep(0.045, 0.012, far);
   // Soft bands run with the side veins, and the two halves of the leaf face the light differently.
-  // The same side veins as the particles run on. Between two of them the leaf swells a little, and a
+  // The side veins. Between two of them the leaf swells a little, and a
   // net of fine veins joins them.
   const run = clamp(y / max(leafForm(b - 0.08 * lobe * y, lobe), 0.02), 0.0, 1.0);
   const bent = run ** 1.4;

@@ -1459,11 +1459,26 @@ export const en = {
     quickStart: 'Get started',
     why: 'Why TypeShade?',
     pictures: {
-      mugunghwa: 'A branch of mugunghwa, the rose of Sharon, coming into bloom',
-      ilwol: 'Irworobongdo: a red sun, a white moon, five peaks, waterfalls, pines and waves',
+      mugunghwa: {
+        name: 'Mugunghwa',
+        title: 'A branch of mugunghwa, the rose of Sharon, coming into bloom',
+        about: 'The rose of Sharon, the national flower of Korea. Drawn with TypeShade.',
+      },
+      ilwol: {
+        name: 'Irworobongdo',
+        title: 'Irworobongdo: a red sun, a white moon, five peaks, waterfalls, pines and waves',
+        about:
+          'The sun, the moon and five peaks, after the screen that stood behind the Joseon throne. Drawn with TypeShade.',
+      },
       again: 'Play again',
       closer: 'Look closer',
       whole: 'Show all',
+      help: 'About this picture',
+      moves: [
+        { how: 'Drag sideways', what: 'Turn' },
+        { how: 'Double-click, pinch, Ctrl + wheel', what: 'Look closer' },
+        { how: 'Drag while enlarged', what: 'Move' },
+      ],
     },
     language: {
       h: 'Write shaders with TypeScript',
@@ -1497,7 +1512,11 @@ export const en = {
     },
     oracle: {
       h: 'Compiler testing',
-      p: 'TypeShade tests shader calculations on the CPU, compiles generated WGSL with Tint, and compiles and links GLSL in WebGL2.',
+      steps: [
+        { where: 'CPU', what: 'Shader calculations are tested.' },
+        { where: 'Tint', what: 'WGSL is compiled.' },
+        { where: 'WebGL2', what: 'GLSL is compiled and linked.' },
+      ],
       more: 'How TypeShade is tested',
       caption:
         'The same gradient shader rendered with WebGPU and WebGL2. Images captured when the site was built.',
