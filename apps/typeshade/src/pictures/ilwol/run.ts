@@ -1,7 +1,7 @@
 // The host: paints the three layers once for the size of the canvas, then shows them each frame.
-import { createDevice } from 'typeshade/runtime';
 import bakeProgram from './bake.shade.ts';
 import showProgram from './show.shade.ts';
+import { openGpu } from '../gpu.ts';
 import { lookCloser, standing } from '../view.ts';
 import type { Strokes } from './paint.worker.ts';
 
@@ -10,20 +10,26 @@ const FLOATS = 24;
 const TURN = 0.004;
 /** Seconds of the brush in one second: the picture is done after about three. */
 const PACE = 2.1;
+/** The time at which the first line shows. */
+const START = 0.2;
 /** The picture has no back, so it turns this far at most and springs back. */
 const MOST_YAW = 0.38;
 const MOST_TIP = 0.2;
 /** The sheets of a layer, in the order of `Layer.sheet`. */
 const SHEETS = ['', 'Flat', 'Draft', 'Wet'];
 const within = (angle: number, most: number) => most * Math.tanh(angle / most);
-/** Where each layer lies in the picture: its middle, and half its size. */
+/** Where each layer lies in the picture: its middle, half its size, and the steps of a stroke. The waves
+ *  and the needles are short, and there are many of them. */
 const LAYERS = {
-  land: { middle: [0, 0.3], half: [5, 1.65] },
-  sea: { middle: [0, -2.05], half: [5.2, 1.65] },
-  pine: { middle: [3.5, -0.65], half: [1.6, 2.65] },
+  land: { middle: [0, 0.3], half: [5, 1.65], steps: 32 },
+  sea: { middle: [0, -2.05], half: [5.2, 1.65], steps: 24 },
+  pine: { middle: [3.5, -0.65], half: [1.6, 2.65], steps: 16 },
 } as const;
 type Name = keyof typeof LAYERS;
 const NAMES = Object.keys(LAYERS) as Name[];
+/** The order the sheets are painted in, one before each frame: the first frame needs the drawing of the
+ *  peaks alone. The finished colours of a layer come last, since the wet sheet says when they show. */
+const ORDER = ['Draft', 'Flat', 'Wet', ''].flatMap((kind) => NAMES.map((name) => ({ name, kind })));
 
 /** Half the width of the picture. */
 const REACH = 4.3;
@@ -44,27 +50,39 @@ function layOutStrokes() {
   });
 }
 
-export async function runIlwol(
-  canvas: HTMLCanvasElement,
-  stage: HTMLElement,
-  zoom: HTMLButtonElement,
-) {
-  const adapter = await navigator.gpu?.requestAdapter();
-  if (!adapter) return false;
-  const raw = await adapter.requestDevice();
-  const device = await createDevice({ device: raw });
-  const context = canvas.getContext('webgpu')!;
-  const format = navigator.gpu.getPreferredCanvasFormat();
-  context.configure({ device: raw, format, alphaMode: 'opaque' });
+// It starts when this file is read: the strokes, the device and the pipelines need no canvas.
+async function prepare() {
+  const strokes = Promise.resolve(window.earlyStrokes as Promise<Strokes | null> | undefined).then(
+    (early) => early ?? layOutStrokes(),
+  );
+  strokes.catch(() => {});
+  const gpu = await openGpu();
+  if (!gpu) return null;
+  const { device, format } = gpu;
   const over = { srcFactor: 'one' as const, dstFactor: 'one-minus-src-alpha' as const };
   const [laid, marks, show] = await Promise.all([
-    layOutStrokes(),
+    strokes,
     device.load(bakeProgram).render({
       primitive: { topology: 'triangle-strip' },
       targets: [{ format: 'rgba8unorm', blend: { color: over, alpha: over } }],
     }),
     device.load(showProgram).render({ targets: [format] }),
   ]);
+  return { ...gpu, laid, marks, show };
+}
+const prepared = prepare();
+prepared.catch(() => {});
+
+export async function runIlwol(
+  canvas: HTMLCanvasElement,
+  stage: HTMLElement,
+  zoom: HTMLButtonElement,
+) {
+  const ready = await prepared;
+  if (!ready) return false;
+  const { raw, device, format, laid, marks, show } = ready;
+  const context = canvas.getContext('webgpu')!;
+  context.configure({ device: raw, format, alphaMode: 'opaque' });
   const smooth = raw.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const strokes = Object.fromEntries(
     NAMES.map((name) => {
@@ -78,44 +96,50 @@ export async function runIlwol(
     }),
   ) as Record<Name, { buffer: GPUBuffer; count: number }>;
   const sheets: Record<string, GPUTexture> = {};
+  // Empty paper stands for a sheet that is not painted yet.
+  for (const name of NAMES)
+    for (const kind of SHEETS)
+      sheets[name + kind] = raw.createTexture({
+        size: [1, 1],
+        format: 'rgba8unorm',
+        usage: GPUTextureUsage.TEXTURE_BINDING,
+      });
+  let unpainted: typeof ORDER = [];
   let baked = 0;
   let closeUp = 0;
 
-  /** Paints these sheets of every layer with `density` pixels to a unit of the picture. */
-  async function bake(kinds: readonly string[], density: number) {
-    for (const name of NAMES) {
-      const { middle, half } = LAYERS[name];
-      const [w, h] = half.map((v) => Math.min(4096, Math.round(v * 2 * density)));
-      for (const kind of kinds) {
-        const target = raw.createTexture({
-          size: [w!, h!],
-          format: 'rgba8unorm',
-          usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-        });
-        const f = device.frame();
-        f.pass(
-          { color: [{ target: target.createView(), load: 'clear', clear: [0, 0, 0, 0] }] },
-          (pass) => {
-            pass.draw(
-              marks,
-              {
-                layer: {
-                  middle: [...middle],
-                  half: [...half],
-                  px: 1 / density,
-                  sheet: Math.max(SHEETS.indexOf(kind), 0),
-                },
-                strokes: strokes[name].buffer,
-              },
-              { count: 130, instances: strokes[name].count },
-            );
+  /** Paints one sheet of one layer with `density` pixels to a unit of the picture. */
+  async function bake({ name, kind }: (typeof ORDER)[number], density: number) {
+    const { middle, half, steps } = LAYERS[name];
+    const [w, h] = half.map((v) => Math.min(4096, Math.round(v * 2 * density)));
+    const target = raw.createTexture({
+      size: [w!, h!],
+      format: 'rgba8unorm',
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+    });
+    const f = device.frame();
+    f.pass(
+      { color: [{ target: target.createView(), load: 'clear', clear: [0, 0, 0, 0] }] },
+      (pass) => {
+        pass.draw(
+          marks,
+          {
+            layer: {
+              middle: [...middle],
+              half: [...half],
+              px: 1 / density,
+              sheet: Math.max(SHEETS.indexOf(kind), 0),
+              steps,
+            },
+            strokes: strokes[name].buffer,
           },
+          { count: 2 * (steps + 1), instances: strokes[name].count },
         );
-        await f.submit();
-        sheets[name + kind]?.destroy();
-        sheets[name + kind] = target;
-      }
-    }
+      },
+    );
+    await f.submit();
+    sheets[name + kind]?.destroy();
+    sheets[name + kind] = target;
   }
 
   const spin = { yaw: 0, tip: 0, held: false };
@@ -166,7 +190,8 @@ export async function runIlwol(
     const whole = tall ? Math.min(0.3, wide / REACH) : Math.min(0.4, wide / 4.4);
     const density = ((whole * h * share) / 2) * 1.12;
     if (Math.abs(density / (baked || 1) - 1) > 0.1) {
-      await bake(SHEETS, density);
+      unpainted = [...ORDER];
+      await bake(unpainted.shift()!, density);
       baked = density;
       last = 0;
       now = performance.now();
@@ -179,7 +204,7 @@ export async function runIlwol(
       spin.yaw *= back;
       spin.tip *= back;
     }
-    const since = (clock - began) * PACE;
+    const since = START + (clock - began) * PACE;
     unit = 2 / (stage.clientHeight * whole);
     closer.step(elapsed, (size) => {
       const half = 1 / (whole * size);
@@ -194,7 +219,7 @@ export async function runIlwol(
     // The finished colours are painted once more, finer, the first time that it is enlarged.
     if (view.size > 1.2 && closeUp !== baked) {
       closeUp = baked;
-      await bake(['Near'], density * Math.min(MOST, 2.4));
+      for (const name of NAMES) await bake({ name, kind: 'Near' }, density * Math.min(MOST, 2.4));
       last = 0;
     }
     const ground = document.documentElement.dataset.ground === 'night' ? 1 : 0;
@@ -229,6 +254,9 @@ export async function runIlwol(
       pass.draw(show, { scene, ...shown, ...fine, smooth }, { count: 3 });
     });
     await f.submit();
+    // One more sheet after each frame, until all are there.
+    const next = unpainted.shift();
+    if (next) await bake(next, baked);
     asked = false;
     if (visible) wake();
   };

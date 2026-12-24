@@ -700,7 +700,9 @@ why lives on its own page.
   TypeScript in that line has the blue of its logo, #3178c6. What covers
   an enlarged picture (the header, the words, the icons, the note) is frosted glass, as the maintainer
   asked on 2026-12-24, and the words step aside while a drag lasts. Each picture is a chunk
-  that starts to load as soon as the page is read, beside it, and only for the theme that shows it. Without WebGPU a
+  that starts to load as soon as the page is read, beside it, and only for the theme that shows it. The head of the page asks
+  for the GPU and for those files before the style sheets (`scripts/early-picture.mjs`), and the first frame waits
+  only for what it shows: the wood of the mugunghwa, the drawing of the peaks. Without WebGPU a
   still stands in its place. The pictures
   move with reduced motion on too, as the maintainer asked on 2026-12-24. The
   maintainer reopened the home's design on 2026-12-23, and on 2026-12-24 found the bold version of that
