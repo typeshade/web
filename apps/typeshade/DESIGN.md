@@ -685,8 +685,9 @@ why lives on its own page.
 - `/`: a full-bleed stage under a transparent header, with `HomeIntro`'s headline and actions
   centred over a picture and no frame between them. The maintainer made the two pictures, and
   `Pictures` shows one for each theme: on a light page a branch of mugunghwa opens its flowers on
-  the page's own white; on a dark page an Irworobongdo is painted on lapis, and the stage and the
-  header take that lapis too. `<html data-ground>` names the ground (`paper` or `lapis`), and a
+  the page's own white; on a dark page an Irworobongdo stands on the page's own dark ground. Its lapis
+  is only a dim glow behind the peaks: a stage that was lapis all over tired the eyes, as the
+  maintainer said on 2026-12-24. `<html data-ground>` names the ground (`paper` or `night`), and a
   script sets it before the first paint. Each picture has a box of its own: 16:9 on a wide screen, a taller
   one on a phone. Nothing enlarges by itself: a button, two fingers or ctrl and the wheel do. While
   the whole picture shows, a sideways drag turns it and the page scrolls up and down as usual. A

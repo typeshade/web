@@ -17,13 +17,13 @@ const pictures = [
 
 <script is:inline>
   // Before the first paint: a light page has the mugunghwa on its own ground, a dark one the
-  // Irworobongdo on lapis.
+  // Irworobongdo at night.
   {
     const root = document.documentElement;
     const dark = matchMedia('(prefers-color-scheme: dark)');
     const lay = () => {
       const { theme } = root.dataset;
-      root.dataset.ground = (theme ? theme === 'dark' : dark.matches) ? 'lapis' : 'paper';
+      root.dataset.ground = (theme ? theme === 'dark' : dark.matches) ? 'night' : 'paper';
     };
     lay();
     dark.addEventListener('change', lay);
@@ -59,17 +59,11 @@ const pictures = [
 <style>
   /* No frame: the words and the picture stand on one ground, which runs under the header too. */
   .sky {
-    --sky-ground: var(--color-ground);
     position: relative;
     margin-block-start: calc(-1 * var(--nav-height));
     padding-block-start: var(--nav-height);
     overflow: clip;
-    background: var(--sky-ground);
-  }
-  /* The lapis of the old screens, the same as in ilwol/show.shade.ts. */
-  :global([data-ground='lapis']) .sky {
-    --sky-ground: #1f1c80;
-    --color-text-2: #c9c9ea;
+    background: var(--color-ground);
   }
   /* The picture runs up behind the words, and takes no press that is meant for them. */
   .sky-copy {
@@ -95,12 +89,11 @@ const pictures = [
     cursor: grabbing;
   }
   .ilwol,
-  :global([data-ground='lapis']) .mugunghwa {
+  :global([data-ground='night']) .mugunghwa {
     display: none;
   }
-  :global([data-ground='lapis']) .ilwol {
+  :global([data-ground='night']) .ilwol {
     display: block;
-    background: linear-gradient(to bottom, var(--sky-ground) 60%, var(--color-ground));
   }
   .picture canvas,
   .picture img {
@@ -225,7 +218,7 @@ const pictures = [
 
   let shown = '';
   const show = async () => {
-    const id = root.dataset.ground === 'lapis' ? 'ilwol' : 'mugunghwa';
+    const id = root.dataset.ground === 'night' ? 'ilwol' : 'mugunghwa';
     if (id === shown) return;
     shown = id;
     const before = started.get(id);

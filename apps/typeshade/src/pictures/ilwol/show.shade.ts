@@ -13,7 +13,7 @@ class Scene {
   yaw: f32;
   tilt: f32;
   time: f32;
-  // 0 is white paper, 1 the lapis ground of the old screens.
+  // 0 is white paper, 1 the night: the dark ground of the page, with lapis only round the peaks.
   night: f32;
   // How far below the middle the picture ends.
   deep: f32;
@@ -41,6 +41,8 @@ declare const pineWet: texture_2d<f32>;
 declare const smooth: sampler;
 
 const EYE: f32 = 9.0;
+/** The ground of a dark page: --color-ground. */
+const PAGE = vec3(0.078, 0.078, 0.078);
 
 function speck(p: vec2): f32 {
   return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.545);
@@ -118,7 +120,7 @@ function sofar(under: vec3, all: vec4, flat: vec4, draft: vec4, wet: vec4, p: ve
   return c * (1.0 - all.w * deep * free) + all.xyz * deep * free;
 }
 
-// The drawing is ink on white paper. On the lapis ground it is gold, as in the old books on indigo
+// The drawing is ink on white paper. On the dark ground it is gold, as in the old books on indigo
 // paper, and the gold is not even.
 function lineInk(p: vec2): vec3 {
   const gold = mix(vec3(0.8, 0.62, 0.3), vec3(1.0, 0.88, 0.58), smoothstep(0.3, 0.7, cloud(p * 5.0 + 71.0)));
@@ -181,7 +183,9 @@ export function showVs(vi: builtin<"vertex_index">): Page {
 
 @fragment
 export function showFs(at: location<0, vec2>): vec4 {
-  let c = mix(vec3(1.0), vec3(0.12, 0.11, 0.5) * (0.9 + 0.2 * cloud(at * 0.9)), scene.night);
+  const halo = vec2(at.x / 3.6, (at.y - 0.5) / 2.0);
+  const lapis = vec3(0.055, 0.06, 0.2) * exp(-1.6 * dot(halo, halo)) * (0.8 + 0.4 * cloud(at * 0.9));
+  let c = mix(vec3(1.0), PAGE + lapis, scene.night);
 
   // The land is drawn round what stands before it, so look at the nearest layer first.
   const painting = scene.since < DONE;
@@ -274,7 +278,7 @@ export function showFs(at: location<0, vec2>): vec4 {
   // Mist drifts before the rocks.
   const h = (l.y - 0.05) * 1.7;
   const mist = exp(-h * h) * smoothstep(0.45, 0.8, cloud(vec2(l.x * 0.7 - scene.time * 0.1, l.y * 2.4)));
-  c = lay(c, mix(vec3(1.0), vec3(0.6, 0.66, 0.95), scene.night), mist * 0.5 * calm);
+  c = lay(c, mix(vec3(1.0), vec3(0.6, 0.66, 0.95), scene.night), mist * 0.5 * calm * sides(l));
 
   if (painting) {
     const seaInk = textureSampleLevel(seaDraft, smooth, seaUv, 0.0);

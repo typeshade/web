@@ -122,8 +122,8 @@ export async function runIlwol(
   let began = 0;
   let last = 0;
   let visible = true;
-  // The ground turns from paper to lapis and back in about half a second.
-  let night = document.documentElement.dataset.ground === 'lapis' ? 1 : 0;
+  // The ground turns from paper to night and back in about half a second.
+  let night = document.documentElement.dataset.ground === 'night' ? 1 : 0;
   let asked = false;
   let unit = 1;
   let began_at = { yaw: 0, tip: 0 };
@@ -192,7 +192,7 @@ export async function runIlwol(
       await bake(['Near'], density * Math.min(MOST, 2.4));
       last = 0;
     }
-    const ground = document.documentElement.dataset.ground === 'lapis' ? 1 : 0;
+    const ground = document.documentElement.dataset.ground === 'night' ? 1 : 0;
     night = still.matches ? ground : night + (ground - night) * (1 - Math.exp(-7 * elapsed));
     const at = (name: Name) => [...LAYERS[name].middle, ...LAYERS[name].half];
     const scene = {
