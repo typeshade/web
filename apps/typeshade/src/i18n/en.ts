@@ -1458,7 +1458,13 @@ export const en = {
     playground: 'Try it online',
     quickStart: 'Get started',
     why: 'Why TypeShade?',
-    source: 'Source language',
+    pictures: {
+      mugunghwa: 'A branch of mugunghwa, the rose of Sharon, coming into bloom',
+      ilwol: 'Irworobongdo: a red sun, a white moon, five peaks, waterfalls, pines and waves',
+      again: 'Play again',
+      closer: 'Look closer',
+      whole: 'Show all',
+    },
     language: {
       h: 'Write shaders with TypeScript',
       p: 'Use functions, classes and modules to organize your shaders. TypeShade adds the types and declarations you need to work with GPU data and shader stages.',

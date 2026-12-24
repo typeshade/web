@@ -47,6 +47,24 @@ export interface LiveShaderPayload extends LiveProject {
   readonly entries: readonly { readonly name: string; readonly stage: string }[];
 }
 
+// Each locale renders the same program, and a plot program takes seconds to compile.
+const compiled = new Map<string, ReturnType<typeof compile>>();
+function compileOnce(text: string, project: LiveProject): ReturnType<typeof compile> {
+  const key = JSON.stringify([text, project.fileName, project.files]);
+  let result = compiled.get(key);
+  if (!result) compiled.set(key, (result = compile(text, projectOptions(project))));
+  return result;
+}
+
+type Module = ReturnType<typeof compile>['module'];
+const reflected = new WeakMap<Module, ReturnType<typeof reflect>>();
+const packed = new WeakMap<Module, ReturnType<typeof packModule>>();
+function memo<T>(cache: WeakMap<Module, T>, module: Module, make: (m: Module) => T): T {
+  let value = cache.get(module);
+  if (value === undefined) cache.set(module, (value = make(module)));
+  return value;
+}
+
 /** Compile one sample and derive its controls. `props` is what the page's author wrote for
  *  each uniform field; a prop for a field the module has no uniform for stops the build. */
 export function liveShader(
@@ -62,7 +80,7 @@ export function liveShader(
   // common authoring mistake (a path that falls through without a return) is one of those.
   let result: ReturnType<typeof compile>;
   try {
-    result = compile(text, options);
+    result = compileOnce(text, project);
   } catch (error) {
     throw new Error(
       `[live-shader] '${id}' does not compile: ${error instanceof Error ? error.message : String(error)}`,
@@ -83,7 +101,7 @@ export function liveShader(
     throw new Error(`[live-shader] '${id}' emitted no GLSL ES 3.00, so it has no WebGL2 fallback`);
   }
 
-  const reflection = reflect(result.module);
+  const reflection = memo(reflected, result.module, reflect);
   const layout = layoutFor(id, reflection);
 
   const stray = strayProps(layout, props);
@@ -118,7 +136,7 @@ export function liveShader(
   const controls = controlsFor(layout, props);
   const instance = layout.instance ?? '';
   const supplied = needsFullscreenVertex(reflection.entries)
-    ? withFullscreenVertex({ wgsl: result.wgsl, manifest: packModule(result.module) })
+    ? withFullscreenVertex({ wgsl: result.wgsl, manifest: memo(packed, result.module, packModule) })
     : null;
   const { vertex, fragment } = supplied
     ? { vertex: supplied.vertex, fragment: result.glsl.fragment }

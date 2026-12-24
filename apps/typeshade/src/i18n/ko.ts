@@ -1392,7 +1392,13 @@ export const ko: Copy = {
     playground: '온라인에서 실행',
     quickStart: '시작하기',
     why: '왜 TypeShade인가요?',
-    source: '소스 언어',
+    pictures: {
+      mugunghwa: '차례로 피어나는 무궁화 가지',
+      ilwol: '일월오봉도: 붉은 해, 흰 달, 다섯 봉우리, 폭포, 소나무, 물결',
+      again: '다시 보기',
+      closer: '크게 보기',
+      whole: '전체 보기',
+    },
     language: {
       h: 'TypeScript로 셰이더 작성하기',
       p: '함수, 클래스, 모듈로 셰이더를 구성하세요. TypeShade는 GPU 데이터와 셰이더 단계를 다루는 데 필요한 타입과 선언을 추가합니다.',

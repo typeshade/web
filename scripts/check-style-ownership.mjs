@@ -19,6 +19,13 @@ const local = new Set([
   "ui-theme.css",
   "accessibility.css",
 ]);
+// TypeShade's component library is Astryx, layered inside the `antd` slot.
+const siteOnly = {
+  typeshade: new Set([
+    "@astryxdesign/core/astryx.css",
+    "../theme/typeshade.css",
+  ]),
+};
 for (const site of ["typenn", "typecv", "typeshade"]) {
   const file = resolve(`apps/${site}/src/styles/global.css`);
   const css = readFileSync(file, "utf8");
@@ -39,13 +46,16 @@ for (const site of ["typenn", "typecv", "typeshade"]) {
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/@import[^;]+;/g, "")
       .replace(/@layer theme, base, antd, components, utilities;/g, "")
+      .replace(/@layer antd\.[\w-]+(?:\s*,\s*antd\.[\w-]+)*;/g, "")
       .trim(),
     "",
     `${site}: global entry must only assemble base layers`,
   );
   for (const [, path] of imports) {
     assert.ok(
-      common.has(path) || (path.startsWith("./") && local.has(basename(path))),
+      common.has(path) ||
+        siteOnly[site]?.has(path) ||
+        (path.startsWith("./") && local.has(basename(path))),
       `${site}: feature import in global entry: ${path}`,
     );
     if (path.startsWith("./")) {

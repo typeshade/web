@@ -1,6 +1,7 @@
 ---
 import './SiteHeader.css';
 import NavLink from '@typeshade/site-ui/astro/NavLink';
+import { SiteTopNav } from './ui/SiteTopNav.tsx';
 // Primary destinations sit beside the brand; search and preferences sit at the far edge.
 // Native disclosures keep the same destinations available on narrow screens.
 import { MARK } from '../lib/mark.ts';
@@ -37,31 +38,15 @@ const activeLink =
 ---
 
 <header class="site-header" data-pagefind-ignore>
-  <div class="site-header-in flex h-(--nav-height) max-inline-(--container) items-center gap-6 mx-auto px-(--gutter-x) min-[72rem]:gap-10">
-    <a class="site-name shrink-0" href={localePath(locale, '/')}>
-      <img src={MARK.src} alt="" width="28" height="28" />
-      TypeShade
-    </a>
-
-    <div class="site-bar hidden min-w-0 flex-1 items-center justify-between gap-6 min-[64rem]:flex">
-      <nav class="site-nav flex shrink-0 items-center gap-5" aria-label={t.nav.primary}>
-        {groups.map((group) => (
-          <div
-            class:list={[
-              'site-nav-group flex items-center gap-5',
-              group === 'build' && 'border-s border-line-1 ps-5',
-            ]}
-          >
-            {navigation
-              .filter((link) => link.group === group)
-              .map((link) => (
-                <NavLink href={link.href} active={link === activeLink}>
-                  {link.label}
-                </NavLink>
-              ))}
-          </div>
-        ))}
-      </nav>
+  <div class="site-header-in max-inline-(--container) mx-auto px-(--gutter-x)">
+    <SiteTopNav
+      home={localePath(locale, '/')}
+      logo={MARK.src}
+      label={t.nav.primary}
+      items={navigation.map((link) => ({ href: link.href, label: link.label, selected: link === activeLink }))}
+    >
+      <Fragment slot="endContent">
+    <div class="site-bar hidden items-center min-[64rem]:flex">
       <div class="site-tools ms-auto flex shrink-0 items-center gap-1 border-s border-line-1 ps-4">
         <button class="site-search" type="button" aria-label={t.nav.search} data-search-open>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -279,6 +264,8 @@ const activeLink =
         </div>
       </details>
     </div>
+      </Fragment>
+    </SiteTopNav>
   </div>
 </header>
 
@@ -297,12 +284,21 @@ const activeLink =
   syncThemeButtons();
   for (const b of document.querySelectorAll('[data-theme-toggle]'))
     b.addEventListener('click', () => {
-      const next = themeIsDark() ? 'light' : 'dark';
-      document.documentElement.dataset.theme = next;
-      try {
-        localStorage.setItem('theme', next);
-      } catch {}
-      syncThemeButtons();
+      const change = () => {
+        const next = themeIsDark() ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {}
+        syncThemeButtons();
+      };
+      // The home page has a picture for each theme, so there one page fades into the other.
+      const fades =
+        document.startViewTransition &&
+        document.querySelector('.sky') &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (fades) document.startViewTransition(change);
+      else change();
     });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (!document.documentElement.dataset.theme) syncThemeButtons();

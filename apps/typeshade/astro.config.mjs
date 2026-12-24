@@ -2,6 +2,7 @@ import { copyFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from '
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
+import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import expressiveCode from 'astro-expressive-code';
@@ -94,6 +95,7 @@ export default defineConfig({
       },
     },
     expressiveCode(), // options in ec.config.mjs
+    react(), // Astryx components render at build time; no page hydrates one
     sitemap({
       filter: (page) =>
         ![
@@ -219,6 +221,11 @@ export default defineConfig({
         {
           find: /^typeshade\/runtime$/,
           replacement: path.join(root, 'vendor/shader-dsl/src/runtime.ts'),
+        },
+        // `astro dev` adds this import to each shader module; a build does not.
+        {
+          find: /^typeshade\/fuse$/,
+          replacement: path.join(root, 'vendor/shader-dsl/src/fuse.ts'),
         },
       ],
     },

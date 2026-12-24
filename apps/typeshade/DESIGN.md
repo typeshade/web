@@ -1,6 +1,6 @@
 ---
 name: TypeShade
-description: A shader language you write in TypeScript, documented in Ant Design v5's language as plain CSS tokens.
+description: A shader language you write in TypeScript, documented with the Astryx design system.
 colors:
   primary: "#1677ff"
   primary-hover: "#4096ff"
@@ -187,12 +187,17 @@ judges each passage in context. Comments in code explain implementation decision
 
 ## The system
 
-Ant Design v5's language, written as plain CSS custom properties in `src/styles/tokens.css`.
-There is no React and no antd package: the tokens at the top of that file are the whole
-system, and every component style in the site is built from them. Ant supplies the palette,
-the neutral scale, the radii, the elevation, the control heights and the button, card, list,
-menu, anchor and table shapes. IBM Plex supplies the letterforms, because it is self-hosted
-and has a matching Korean cut.
+[Astryx](https://github.com/meta/astryx), by the maintainer's decision of 2026-12-23, which
+replaces the Ant Design v5 pin of 2026-09-21. `src/theme/typeshade.ts` extends the Astryx
+neutral theme with IBM Plex and the site's blue; `bun run build:theme` writes
+`src/theme/typeshade.css`, which is committed. The names in `src/styles/tokens.css` read
+Astryx tokens, so a colour or a radius changes in the theme.
+
+Astryx React components render at build time (`src/components/ui`), and no page hydrates
+one. A part that needs state keeps its own script.
+
+The colour values, radii and component shapes listed below this section describe the Ant
+rendition and are being replaced by the theme's.
 
 ## Shared implementation
 
@@ -677,16 +682,23 @@ The front page answers "what is it" in about 350 words, the length of comparable
 front pages (htmx, esbuild, wgpu, TypeGPU are 250 to 350). Everything that explains how or
 why lives on its own page.
 
-- `/`: an editorial home at a 1280px measure. `HomeIntro` owns the headline and action
-  layout; `HomeSection` gives each topic the same heading/content columns, spacing and
-  separators. The hero introduces the language with two actions and a link to its rationale.
-  Three build-time stills of examples (kaleidoscope, plasma, tunnel) sit directly under it, one
-  on a phone, so the first screen shows compiler output before a sentence of explanation.
-  A compact strip names the authoring language and output targets. Three language concepts
-  lead into a native disclosure containing the complete source and generated-code tabs.
-  Verification uses small build-time stills, followed by three example previews and the
-  install command. The home ships no shader runtime. Both locales share these templates.
-  Primary navigation stays beside the brand, with search and preferences at the far edge.
+- `/`: a full-bleed stage under a transparent header, with `HomeIntro`'s headline and actions
+  centred over a picture and no frame between them. The maintainer made the two pictures, and
+  `Pictures` shows one for each theme: on a light page a branch of mugunghwa opens its flowers on
+  the page's own white; on a dark page an Irworobongdo stands on the page's own dark ground. Its lapis
+  is only a dim glow behind the peaks: a stage that was lapis all over tired the eyes, as the
+  maintainer said on 2026-12-24. `<html data-ground>` names the ground (`paper` or `night`), and a
+  script sets it before the first paint. Each picture has a box of its own: 16:9 on a wide screen, a taller
+  one on a phone. Nothing enlarges by itself: a button, a double click, two fingers
+  or ctrl and the wheel do. Once it is enlarged, the wheel alone enlarges and a drag moves the picture.
+  While the whole picture shows, a sideways drag turns it and the page scrolls up and down as usual. A
+  second button plays it again, and so does a change back to its theme. Each picture is a chunk
+  that loads after the page's `load` event, and only for the theme that shows it. Without WebGPU a
+  still stands in its place, and with reduced motion the finished picture. The
+  maintainer reopened the home's design on 2026-12-23. `HomeSection` gives each later topic the
+  same columns and separators: source beside generated code, three
+  language concepts, the two backend stills, six example tiles and the install command. The
+  home ships `typeshade/runtime` and no compiler. Both locales share these templates.
 - `/guide/…`: the documentation, on the layout every documentation site uses (VitePress,
   Docusaurus): a sidebar on the left with eight groups (Getting Started, Coming from, Language, Concepts,
   Examples, Language reference, Compiler API, Project), the document in the middle, and on a
