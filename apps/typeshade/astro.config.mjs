@@ -1,3 +1,4 @@
+import { earlyPicture } from './scripts/early-picture.mjs';
 import { copyFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -94,6 +95,7 @@ export default defineConfig({
         },
       },
     },
+    earlyPicture(),
     expressiveCode(), // options in ec.config.mjs
     react(), // Astryx components render at build time; no page hydrates one
     sitemap({
