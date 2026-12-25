@@ -1,5 +1,7 @@
 // The layout of the screen: every stroke of the peaks, the rocks, the falls, the water and one pine,
 // and when it is painted. Each part has its own painter, and all of them work at the same time.
+import { KIND, pair, write, type Stroke } from '../engine/stroke.ts';
+
 type Rgb = readonly [number, number, number];
 type Point = readonly [number, number];
 
@@ -78,7 +80,12 @@ interface Timing {
   flat?: boolean;
 }
 
-const form = (r: Rock) => [r.blunt, r.upright, r.lean, r.corner ? -r.corner : (r.bell ?? 0)];
+const form = (r: Rock): Stroke['b'] => [
+  r.blunt,
+  r.upright,
+  r.lean,
+  r.corner ? -r.corner : (r.bell ?? 0),
+];
 
 function sheet(seed: number, plan: Plan) {
   const data: number[] = [];
@@ -93,32 +100,34 @@ function sheet(seed: number, plan: Plan) {
   // `pale` thins every colour, for what stands farther off.
   const thin = (c: Rgb) => mix(c, [0.88, 0.95, 0.9], now.pale);
   const put = (
-    a: number[],
-    b: number[],
+    a: Stroke['a'],
+    b: Stroke['b'],
     ink: Rgb,
     alpha: number,
-    rim: number[],
-    kind: number,
+    rim: Stroke['rim'],
+    kind: Stroke['kind'],
     wide: number,
     dry: number,
     t: Timing,
   ) => {
-    const edge = kind > 1 ? [...thin([rim[0]!, rim[1]!, rim[2]!]), rim[3]!] : rim;
-    data.push(
-      ...a,
-      ...b,
-      ...thin(ink),
+    write(data, {
+      a,
+      b,
+      ink: thin(ink),
       alpha,
-      ...edge,
+      // The first three are a colour for a rock and a clump alone.
+      rim: kind > KIND.outline ? [...thin([rim[0], rim[1], rim[2]]), rim[3]] : rim,
       kind,
       wide,
       dry,
-      rand(),
-      t.draft ?? SKIP,
-      t.at ?? now.flat,
-      t.at ?? now.paint + (t.later ?? 0),
-      t.takes ?? 0.25,
-    );
+      own: rand(),
+      when: [
+        t.draft ?? SKIP,
+        t.at ?? now.flat,
+        t.at ?? now.paint + (t.later ?? 0),
+        t.takes ?? 0.25,
+      ],
+    });
   };
   return {
     data,
@@ -145,12 +154,12 @@ function sheet(seed: number, plan: Plan) {
       t: Timing = {},
     ) =>
       put(
-        [...p[0]!, ...p[1]!],
-        [...p[2]!, ...p[3]!],
+        pair(p[0]!, p[1]!),
+        pair(p[2]!, p[3]!),
         ink,
         alpha,
         [taper, t.flat ? 1 : 0, 0, press],
-        0,
+        KIND.line,
         wide,
         dry,
         t,
@@ -163,9 +172,10 @@ function sheet(seed: number, plan: Plan) {
       dry: number,
       press = 0.7,
       t: Timing = {},
-    ) => put([r.x, r.y, r.w, r.h], form(r), ink, alpha, [0, 0, 0, press], 1, wide, dry, t),
+    ) =>
+      put([r.x, r.y, r.w, r.h], form(r), ink, alpha, [0, 0, 0, press], KIND.outline, wide, dry, t),
     rock: (r: Rock, ink: Rgb, rim: Rgb, reach: number, t: Timing = {}) =>
-      put([r.x, r.y, r.w, r.h], form(r), ink, 1, [...rim, reach], 2, 0, r.sink ?? 0, {
+      put([r.x, r.y, r.w, r.h], form(r), ink, 1, [...rim, reach], KIND.rock, 0, r.sink ?? 0, {
         draft: COVER,
         takes: 0.35,
         ...t,
@@ -188,7 +198,7 @@ function sheet(seed: number, plan: Plan) {
         ink,
         alpha,
         [...rim, reach],
-        3,
+        KIND.clump,
         0,
         t.point ?? 0,
         t,
@@ -514,26 +524,19 @@ export function paintLand(): Float32Array<ArrayBuffer> {
       ) => {
         for (let i = 0; i + 3 < inner.length; i += 3) {
           const [w0, w1] = [gap(i) * wide + more, gap(i + 3) * wide + more];
-          k.data.push(
-            ...spot(i, v),
-            ...spot(i + 1, v),
-            ...spot(i + 2, v),
-            ...spot(i + 3, v),
-            ...ink,
+          const laid = FALL + (time.later ?? 0) * 0.9 + 0.05 * i;
+          write(k.data, {
+            a: pair(spot(i, v), spot(i + 1, v)),
+            b: pair(spot(i + 2, v), spot(i + 3, v)),
+            ink,
             alpha,
-            1 - w1 / w0,
-            time.flat ? 1 : 0,
-            3,
-            0,
-            0,
-            w0,
-            0,
-            rand(),
-            time.draft ?? SKIP,
-            FALL + (time.later ?? 0) * 0.9 + 0.05 * i,
-            FALL + (time.later ?? 0) * 0.9 + 0.05 * i,
-            0.15,
-          );
+            rim: [1 - w1 / w0, time.flat ? 1 : 0, 3, 0],
+            kind: KIND.line,
+            wide: w0,
+            dry: 0,
+            own: rand(),
+            when: [time.draft ?? SKIP, laid, laid, 0.15],
+          });
         }
       };
       const body = [0.12, 0.31, 0.5, 0.69, 0.88];
@@ -1032,23 +1035,18 @@ const wayAt = (c: Curve, s: number): Point => {
 };
 
 const layWood = (k: Sheet, w: Wood, extra: number, ink: Rgb, body: boolean) =>
-  k.data.push(
-    ...w.curve.flat(),
-    ...ink,
-    1,
-    1 - (w.to + extra) / (w.from + extra),
-    body ? 1 : 0,
-    w.foot ? 2 : 1,
-    0,
-    0,
-    w.from + extra,
-    0,
-    k.rand(),
-    body ? COVER : w.draft,
-    w.flat,
-    w.paint,
-    w.takes,
-  );
+  write(k.data, {
+    a: pair(w.curve[0], w.curve[1]),
+    b: pair(w.curve[2], w.curve[3]),
+    ink,
+    alpha: 1,
+    rim: [1 - (w.to + extra) / (w.from + extra), body ? 1 : 0, w.foot ? 2 : 1, 0],
+    kind: KIND.line,
+    wide: w.from + extra,
+    dry: 0,
+    own: k.rand(),
+    when: [body ? COVER : w.draft, w.flat, w.paint, w.takes],
+  });
 
 /** The twigs that a limb parts into in its pad. A limb is as thick as all its twigs together, so its end
  *  is as wide as they are side by side, and each goes on the way the limb went before it turns aside. */

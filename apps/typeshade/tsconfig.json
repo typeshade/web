@@ -11,5 +11,13 @@
   // src/ocean-demo is bundled by Vite, which aliases `typeshade/runtime` and compiles the
   // `"use typeshade"` modules of renderer/ with the compiler's plugin. tsc resolves neither, so
   // the build is the check for that directory (renderer/ is a copy, see ocean-demo/README.md).
-  "exclude": ["dist", "vendor", "src/ocean-demo", "src/pictures"]
+  // The same holds for src/pictures, but for its engine/, which imports neither.
+  "exclude": [
+    "dist",
+    "vendor",
+    "src/ocean-demo",
+    "src/pictures/*.ts",
+    "src/pictures/ilwol",
+    "src/pictures/mugunghwa"
+  ]
 }

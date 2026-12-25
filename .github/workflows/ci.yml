@@ -113,6 +113,7 @@ jobs:
           pnpm --filter typeshade-site test:playground-boundaries
           pnpm --filter typeshade-site test:ocean-pacer
           pnpm --filter typeshade-site test:ocean-camera
+          pnpm --filter typeshade-site test:picture-strokes
       - run: pnpm build:${{ matrix.site }}
       - run: pnpm test:styles apps/${{ matrix.site }}/dist
       - if: matrix.site == 'typecv'
