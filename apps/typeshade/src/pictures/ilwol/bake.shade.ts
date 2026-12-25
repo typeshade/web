@@ -12,6 +12,8 @@ class Layer {
   // What is painted: 0 the finished colours, 1 the first flat colours, 2 the drawing in ink,
   // when it is drawn and when the flat colour comes, 3 when the finished colour comes.
   sheet: f32;
+  // The steps of a stroke, from one end to the other.
+  steps: f32;
 }
 
 class Stroke {
@@ -43,7 +45,6 @@ const LONGEST: f32 = 7.0;
 declare const layer: uniform<Layer>;
 declare const strokes: storage<array<Stroke>>;
 
-const SEGMENTS: u32 = 64;
 
 function speck(p: vec2): f32 {
   return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.545);
@@ -131,7 +132,7 @@ interface Mark {
 @vertex
 export function markVs(vi: builtin<"vertex_index">, ii: builtin<"instance_index">): Mark {
   const k = strokes[ii];
-  const s = f32(vi / 2) / f32(SEGMENTS);
+  const s = f32(vi / 2) / layer.steps;
   const side = f32(vi % 2) * 2.0 - 1.0;
   const here = along(k, s);
   let across = vec2(1.0, 0.0);
