@@ -32376,12 +32376,12 @@
         ]
       },
       {
-        "revision": "0eac9d5ed0e78af7a765e658202e095bbe86e48a",
-        "runtime": "0eac9d5ed0e78af7a765e658202e095bbe86e48a",
-        "runtimeDigest": "bac06c0b8b991ccec74a3fffd9cc00f9794abc5c14ea738516a4632bccd39598",
+        "revision": "87313c7dc6e99810cb380b15050d5b869e8d836b",
+        "runtime": "87313c7dc6e99810cb380b15050d5b869e8d836b",
+        "runtimeDigest": "0b1c4315c0a9d082bef6b6728e63460cead4419b3307612421bde9688ccc5a01",
         "inputProjection": true,
-        "url": "/benchmarks/artifacts/bac06c0b8b991ccec74a3fffd9cc00f9794abc5c14ea738516a4632bccd39598.js",
-        "bytes": 870351,
+        "url": "/benchmarks/artifacts/0b1c4315c0a9d082bef6b6728e63460cead4419b3307612421bde9688ccc5a01.js",
+        "bytes": 873495,
         "cases": [
           {
             "id": "layout-aos-8-read-1",
@@ -32902,6 +32902,6 @@
         ]
       }
     ],
-    "digest": "6a9b95495b9455a1d30bd1867d23da3ae783986ac0b7e310d3d1f8d18d85d037"
+    "digest": "07af672afbae87666363cc048033874e338af87742474dfa7e1f9bdd79c70586"
   }
 ]
