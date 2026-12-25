@@ -923,6 +923,8 @@ function paintTuft(
   }
 }
 
+type Pad = readonly [x: number, y: number, r: number];
+
 /** A cushion of needles: a few round lobes grown together, full above and flat below. */
 function paintClump(k: Sheet, x: number, y: number, r: number, depth = 0) {
   const { rand, near } = k;
@@ -988,173 +990,253 @@ function paintClump(k: Sheet, x: number, y: number, r: number, depth = 0) {
       );
     }
   });
-  if (depth) return;
-  // The twigs that hold it, red among the green: they fan out from one stem, fork, and end in buds.
-  const root: Point = [x + r * near(-lean, 0.1), y - r * flat * 0.6];
-  const fork: Point = [root[0] + near(0, 0.02), y - r * flat * 0.15];
-  const wide = 0.015 * (r / 0.3);
-  const red: Rgb = [0.87, 0.2, 0.15];
-  const bud = (p: Point, later: number) =>
-    k.clump(
-      p[0],
-      p[1],
-      near(0.0105, 0.003),
-      near(0.0095, 0.002),
-      MINT,
-      [0.35, 0.6, 0.45],
-      0.35,
-      1,
-      0.5,
-      { later, takes: 0.05 },
-    );
-  k.line(
-    [
-      root,
-      [near(root[0], 0.015), (root[1] + fork[1]) / 2],
-      [near(fork[0], 0.015), (root[1] + fork[1]) / 2],
-      fork,
-    ],
-    wide * 1.15,
-    red,
+}
+
+type Curve = readonly [Point, Point, Point, Point];
+/** A trunk, or a bough, which carries a pad on its end. */
+interface Limb {
+  /** Where it winds through. The end in the pad is not among them. */
+  points: readonly Point[];
+  /** Half its width at its foot. The twigs in the pad say how wide its end is. */
+  wide: number;
+  pad: Pad;
+  /** How far the painter is through the work when it is begun. */
+  turn: number;
+  /** It spreads at its foot. */
+  foot?: boolean;
+}
+/** A piece of a limb or of a twig, and when it is painted. */
+interface Wood {
+  curve: Curve;
+  /** Half its width at its start and at its end. */
+  from: number;
+  to: number;
+  foot?: boolean;
+  draft: number;
+  flat: number;
+  paint: number;
+  takes: number;
+}
+
+const on = (c: Curve, s: number): Point => {
+  const r = 1 - s;
+  const at = (j: 0 | 1) =>
+    c[0][j] * r ** 3 + c[1][j] * 3 * r * r * s + c[2][j] * 3 * r * s * s + c[3][j] * s ** 3;
+  return [at(0), at(1)];
+};
+/** The way that a curve goes at `s`, one long. */
+const wayAt = (c: Curve, s: number): Point => {
+  const [p, q] = [on(c, s - 0.02), on(c, s + 0.02)];
+  const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+  return [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+};
+
+const layWood = (k: Sheet, w: Wood, extra: number, ink: Rgb, body: boolean) =>
+  k.data.push(
+    ...w.curve.flat(),
+    ...ink,
     1,
+    1 - (w.to + extra) / (w.from + extra),
+    body ? 1 : 0,
+    w.foot ? 2 : 1,
     0,
     0,
-    0.2,
-    { draft: k.now.draft + 0.15, later: 0.6, takes: 0.1 },
+    w.from + extra,
+    0,
+    k.rand(),
+    body ? COVER : w.draft,
+    w.flat,
+    w.paint,
+    w.takes,
   );
+
+/** The twigs that a limb parts into in its pad. A limb is as thick as all its twigs together, so its end
+ *  is as wide as they are side by side, and each goes on the way the limb went before it turns aside. */
+const twigsOf = (r: number) => {
   const arms = r > 0.24 ? 5 : 4;
+  const wide = 0.0125 * (r / 0.3) ** 0.7;
+  return { arms, wide, end: wide * Math.sqrt(arms) };
+};
+
+/** Lays out a limb: the pieces of it, and of the twigs on its end. */
+function growLimb(k: Sheet, { points, wide, pad, turn, foot }: Limb) {
+  const { near, now } = k;
+  const [x, y, r] = pad;
+  const { arms, wide: thin, end } = twigsOf(r);
+  const all: readonly Point[] = [...points, [x, y - r * 0.2]];
+  const n = all.length - 1;
+  const at = (i: number) => all[Math.min(Math.max(i, 0), n)]!;
+  const w = (i: number) => wide + (end - wide) * (i / n) ** 0.8;
+  k.turn(turn);
+  // Curves that run on into each other at the points.
+  const limb = Array.from({ length: n }, (_, i): Wood => {
+    const [p, a, b, q] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    return {
+      curve: [
+        a,
+        [a[0] + (b[0] - p[0]) / 5, a[1] + (b[1] - p[1]) / 5],
+        [b[0] - (q[0] - a[0]) / 5, b[1] - (q[1] - a[1]) / 5],
+        b,
+      ],
+      from: w(i),
+      to: w(i + 1),
+      foot: foot && i === 0,
+      draft: now.draft + (0.4 * i) / n,
+      flat: now.flat,
+      paint: now.paint + (0.5 * i) / n,
+      takes: 0.5 / n + 0.1,
+    };
+  });
+  // The twigs come with their pad, when the limb is done.
+  turnTo(k, pad);
+  const last = limb[n - 1]!.curve;
+  const [fork, way] = [last[3], wayAt(last, 0.98)];
+  const up = Math.atan2(way[1] + 1, way[0]);
+  const twigs: Wood[] = [];
+  const buds: { at: Point; paint: number }[] = [];
+  const twig = (curve: Curve, from: number, later: number, takes: number) => {
+    const paint = now.paint + later;
+    twigs.push({
+      curve,
+      from,
+      to: from * 0.4,
+      draft: now.draft + 0.2,
+      flat: now.flat,
+      paint,
+      takes,
+    });
+    buds.push({ at: curve[3], paint: paint + 0.45 });
+  };
   for (let i = 0; i < arms; i++) {
     const side = (i / (arms - 1) - 0.5) * 2;
-    const a = Math.PI / 2 - side * 1.35 + near(0, 0.12);
-    const l = r * near(0.62, 0.08);
-    const end: Point = [
-      fork[0] + Math.cos(a) * l * 1.15,
-      fork[1] + Math.sin(a) * l * flat * 1.1 + 0.02,
+    const a = up - side * 1.3 + near(0, 0.1);
+    const l = r * near(0.68, 0.08);
+    const reach = [Math.cos(a) * l * 1.15, Math.sin(a) * l * 0.8] as const;
+    const off = side * (end - thin);
+    const start: Point = [fork[0] + way[1] * off, fork[1] - way[0] * off];
+    const arm: Curve = [
+      start,
+      [start[0] + way[0] * l * 0.24, start[1] + way[1] * l * 0.24],
+      [fork[0] + reach[0] * 0.55 + near(0, 0.014), fork[1] + reach[1] * 0.5 + near(0, 0.014)],
+      [fork[0] + reach[0], fork[1] + reach[1]],
     ];
-    const knee: Point = [
-      fork[0] + (end[0] - fork[0]) * 0.5 + near(0, 0.018),
-      fork[1] + (end[1] - fork[1]) * 0.42 + near(0, 0.018),
-    ];
-    const later = 0.68 + 0.03 * i;
-    k.line([fork, knee, knee, end], wide * 0.75, red, 1, 0, 0, 0.6, {
-      draft: k.now.draft + 0.2,
-      later,
-      takes: 0.1,
-    });
-    bud(end, later + 0.45);
+    const later = 0.6 + 0.03 * i;
+    twig(arm, thin, later, 0.12);
+    // It forks once more on each side.
     for (const s of [-1, 1]) {
-      const b = a + s * near(0.75, 0.2);
+      const spot = near(0.52, 0.07);
+      const from = on(arm, spot);
+      const go = wayAt(arm, spot);
+      const b = Math.atan2(go[1], go[0]) + s * near(0.75, 0.2);
       const m = l * near(0.36, 0.08);
-      const tip: Point = [knee[0] + Math.cos(b) * m, knee[1] + Math.sin(b) * m * 0.85];
-      const mid: Point = [
-        (knee[0] + tip[0]) / 2 + near(0, 0.008),
-        (knee[1] + tip[1]) / 2 + near(0, 0.008),
-      ];
-      k.line([knee, mid, mid, tip], wide * 0.5, red, 1, 0, 0, 0.6, {
-        later: later + 0.08,
-        takes: 0.08,
-      });
-      bud(tip, later + 0.5);
+      const tip: Point = [from[0] + Math.cos(b) * m, from[1] + Math.sin(b) * m * 0.85];
+      twig(
+        [
+          from,
+          [from[0] + go[0] * m * 0.3, from[1] + go[1] * m * 0.3],
+          [(from[0] + tip[0]) / 2 + near(0, 0.006), (from[1] + tip[1]) / 2 + near(0, 0.006)],
+          tip,
+        ],
+        thin * 0.6,
+        later + 0.1,
+        0.08,
+      );
     }
+  }
+  return { limb, twigs, buds };
+}
+
+/** The painter goes on to a pad: the crown is painted from the top down. */
+const turnTo = (k: Sheet, [, y]: Pad) => k.turn(0.35 + (1.45 - y) * 0.42);
+
+/** Bark in scales that lie across the wood, smaller toward the tip, and moss on both sides of it. */
+function paintBark(k: Sheet, wood: Wood, i: number) {
+  const { rand, near } = k;
+  const { curve, from: thick } = wood;
+  if (thick < 0.02) return;
+  const long = Math.hypot(curve[3][0] - curve[0][0], curve[3][1] - curve[0][1]);
+  const rows = Math.round(long / (thick * 0.42));
+  for (let row = 0; row < rows; row++)
+    for (let c = -1; c <= 1; c++) {
+      const s = Math.min((row + 0.5 + near(0, 0.25)) / rows, 0.98);
+      const [ux, uy] = wayAt(curve, s);
+      const [px, py] = on(curve, s);
+      const here = thick + (wood.to - thick) * s;
+      const off = (c * 0.58 + (row % 2) * 0.3 - 0.15 + near(0, 0.08)) * here;
+      const point = (a: number, b: number): Point => [
+        px - uy * (off + a * here) + ux * b * here,
+        py + ux * (off + a * here) + uy * b * here,
+      ];
+      if (c && Math.sin(row * 0.9 + c * 2 + i * 1.7) > 0.45 && rand() < 0.6) {
+        const [mx, my] = point(c * 0.94 - off / here, near(0, 0.2));
+        const size = near(0.0125, 0.004);
+        k.clump(mx, my, size + 0.004, size + 0.004, DEEP, DEEP, 0.2, 0.9, 0.7, {
+          later: 1.1,
+          takes: 0.05,
+        });
+        k.clump(mx, my, size, size, MINT, [0.42, 0.68, 0.5], 0.5, 1, 0.8, {
+          later: 1.15 + 0.3 * rand(),
+          takes: 0.05,
+        });
+      }
+      if (rand() < 0.35) continue;
+      k.line(
+        [point(-0.26, -0.1), point(-0.2, 0.26), point(0.2, 0.26), point(0.26, -0.1)],
+        0.0035 + 0.0025 * rand(),
+        rand() < 0.78 ? [0.42, 0.06, 0.05] : [0.97, 0.56, 0.38],
+        0.75,
+        0.35,
+        1,
+        0,
+        { later: 0.5 + 0.4 * rand(), takes: 0.05 },
+      );
+    }
+}
+
+/** A tree: its trunk comes first in the list. Every pad lies on the end of a limb, so none of them hangs in
+ *  the air. */
+function paintTree(k: Sheet, limbs: readonly Limb[]) {
+  for (const { pad } of [...limbs].sort((a, b) => b.pad[1] - a.pad[1])) {
+    turnTo(k, pad);
+    paintClump(k, ...pad);
+  }
+  const grown = limbs.map((limb) => ({ ...growLimb(k, limb), turn: limb.turn }));
+  // The dark line goes round the whole tree and not through its joints, so all of it lies below the red.
+  for (const { limb, twigs } of grown)
+    for (const w of [...limb, ...twigs])
+      layWood(k, w, Math.min(0.007, w.from * 0.35), [0.3, 0.04, 0.05], false);
+  // The trunk covers the feet of its boughs.
+  for (const { limb, turn } of [...grown].reverse()) {
+    k.turn(turn);
+    for (const w of limb) layWood(k, w, 0, RED, true);
+    limb.forEach((w, i) => paintBark(k, w, i));
+  }
+  for (const { twigs, buds } of grown) {
+    for (const w of twigs) layWood(k, w, 0, RED, true);
+    for (const { at, paint } of buds)
+      k.clump(
+        at[0],
+        at[1],
+        k.near(0.0105, 0.003),
+        k.near(0.0095, 0.002),
+        MINT,
+        [0.35, 0.6, 0.45],
+        0.35,
+        1,
+        0.5,
+        { later: paint - k.now.paint, takes: 0.05 },
+      );
   }
 }
 
-/** A trunk or a bough that winds through the points, `wide` at its foot and `thin` at its tip. */
-function paintBough(k: Sheet, points: readonly Point[], wide: number, thin: number, foot = false) {
-  const { rand, near } = k;
-  const n = points.length - 1;
-  const at = (i: number) => points[Math.min(Math.max(i, 0), n)]!;
-  const w = (i: number) => wide + (thin - wide) * (i / n) ** 0.8;
-  // Curves that run on into each other at the points.
-  const pieces = Array.from({ length: n }, (_, i) => {
-    const [p, a, b, q] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-    return [
-      a,
-      [a[0] + (b[0] - p[0]) / 5, a[1] + (b[1] - p[1]) / 5],
-      [b[0] - (q[0] - a[0]) / 5, b[1] - (q[1] - a[1]) / 5],
-      b,
-    ] as [Point, Point, Point, Point];
-  });
-  const t = (i: number) => ({ later: (0.5 * i) / n, takes: 0.5 / n + 0.1 });
-  const lay = (i: number, extra: number, ink: Rgb, time: Timing) =>
-    k.data.push(
-      ...pieces[i]!.flat(),
-      ...ink,
-      1,
-      1 - (w(i + 1) + extra) / (w(i) + extra),
-      time.flat ? 1 : 0,
-      foot && i === 0 ? 2 : 1,
-      0,
-      0,
-      w(i) + extra,
-      0,
-      rand(),
-      time.draft ?? SKIP,
-      k.now.flat,
-      k.now.paint + (time.later ?? 0),
-      time.takes ?? 0.3,
-    );
-  pieces.forEach((_, i) =>
-    lay(i, 0.007, [0.3, 0.04, 0.05], { ...t(i), draft: k.now.draft + (0.4 * i) / n }),
-  );
-  pieces.forEach((_, i) => lay(i, 0, RED, { ...t(i), draft: COVER, flat: true }));
-  // Bark in scales that lie across it, smaller toward the tip.
-  pieces.forEach((p, i) => {
-    const on = (s: number, j: 0 | 1) => {
-      const r = 1 - s;
-      return (
-        p[0][j] * r ** 3 + p[1][j] * 3 * r * r * s + p[2][j] * 3 * r * s * s + p[3][j] * s ** 3
-      );
-    };
-    const long = Math.hypot(p[3][0] - p[0][0], p[3][1] - p[0][1]);
-    const thick = w(i);
-    if (thick < 0.02) return;
-    const rows = Math.round(long / (thick * 0.42));
-    for (let row = 0; row < rows; row++)
-      for (let c = -1; c <= 1; c++) {
-        const s = Math.min((row + 0.5 + near(0, 0.25)) / rows, 0.98);
-        const [dx, dy] = [on(s + 0.02, 0) - on(s - 0.02, 0), on(s + 0.02, 1) - on(s - 0.02, 1)];
-        const l = Math.hypot(dx, dy) || 1;
-        const [ux, uy] = [dx / l, dy / l];
-        const here = thick + (w(i + 1) - thick) * s;
-        const off = (c * 0.58 + (row % 2) * 0.3 - 0.15 + near(0, 0.08)) * here;
-        const point = (a: number, b: number): Point => [
-          on(s, 0) - uy * (off + a * here) + ux * b * here,
-          on(s, 1) + ux * (off + a * here) + uy * b * here,
-        ];
-        // Moss grows on both sides of the trunk.
-        if (c && Math.sin(row * 0.9 + c * 2 + i * 1.7) > 0.45 && rand() < 0.6) {
-          const [mx, my] = point(c * 0.94 - off / here, near(0, 0.2));
-          const size = near(0.0125, 0.004);
-          k.clump(mx, my, size + 0.004, size + 0.004, DEEP, DEEP, 0.2, 0.9, 0.7, {
-            later: 1.1,
-            takes: 0.05,
-          });
-          k.clump(mx, my, size, size, MINT, [0.42, 0.68, 0.5], 0.5, 1, 0.8, {
-            later: 1.15 + 0.3 * rand(),
-            takes: 0.05,
-          });
-        }
-        if (rand() < 0.35) continue;
-        k.line(
-          [point(-0.26, -0.1), point(-0.2, 0.26), point(0.2, 0.26), point(0.26, -0.1)],
-          0.0035 + 0.0025 * rand(),
-          rand() < 0.78 ? [0.42, 0.06, 0.05] : [0.97, 0.56, 0.38],
-          0.75,
-          0.35,
-          1,
-          0,
-          { later: 0.5 + 0.4 * rand(), takes: 0.05 },
-        );
-      }
-  });
-}
-
 export function paintPine(): Float32Array<ArrayBuffer> {
+  // Each part has numbers of its own, so that a change to the trees leaves the rocks as they are.
   const k = sheet(33, PINE);
-  const { near, rand } = k;
+  const trees = sheet(34, PINE);
+  const front = sheet(2264385141, PINE);
   // Low rounded rocks in rows, the nearer before the farther.
-  const bank = (rows: readonly number[]) => {
+  const bank = (k: Sheet, rows: readonly number[]) => {
+    const { near, rand } = k;
     for (const row of rows)
       for (let i = 0; i < 7; i++) {
         const x = 2.86 + row * -0.04 + i * 0.36 + (row % 2) * 0.17 + near(0, 0.05);
@@ -1198,101 +1280,122 @@ export function paintPine(): Float32Array<ArrayBuffer> {
     k.turn(0.3 + (1.45 - y) * 0.4);
     paintClump(k, x, y, r, 0.45);
   });
-  bank([0]);
-  // Two trunks rise side by side out of the rocks and wind away from each other.
-  k.turn(0);
-  paintBough(
-    k,
-    [
-      [3.82, -1.95],
-      [3.98, -1.3],
-      [3.76, -0.7],
-      [3.98, -0.12],
-      [3.84, 0.42],
-      [4.02, 0.92],
-    ],
-    0.088,
-    0.03,
-    true,
-  );
-  k.turn(0.12);
-  paintBough(
-    k,
-    [
-      [3.92, -0.3],
-      [4.2, -0.2],
-      [4.32, 0.04],
-      [4.6, 0.1],
-    ],
-    0.042,
-    0.018,
-  );
-  k.turn(0.02);
-  paintBough(
-    k,
-    [
-      [3.6, -1.95],
-      [3.3, -1.28],
-      [3.52, -0.62],
-      [3.24, -0.04],
-      [3.44, 0.54],
-      [3.24, 1.0],
-      [3.34, 1.3],
-    ],
-    0.104,
-    0.03,
-    true,
-  );
-  k.turn(0.15);
-  paintBough(
-    k,
-    [
-      [3.36, -0.26],
-      [3.1, -0.1],
-      [2.88, -0.16],
-      [2.7, 0.16],
-    ],
-    0.048,
-    0.018,
-  );
-  paintBough(
-    k,
-    [
-      [3.38, 0.34],
-      [3.1, 0.48],
-      [2.92, 0.44],
-      [2.72, 0.7],
-    ],
-    0.044,
-    0.016,
-  );
-  paintBough(
-    k,
-    [
-      [3.38, 0.68],
-      [3.6, 0.84],
-      [3.7, 1.06],
-    ],
-    0.034,
-    0.016,
-  );
-  bank([1, 2, 3, 4, 5]);
-  // The crown, from the top down, with room between for the boughs.
-  const front: [number, number, number][] = [
-    [3.32, 1.42, 0.34],
-    [4.02, 1.06, 0.31],
-    [2.68, 0.88, 0.27],
-    [3.72, 0.66, 0.19],
-    [4.66, 0.8, 0.3],
-    [3.08, 0.7, 0.19],
-    [2.68, 0.22, 0.22],
-    [3.1, 0.2, 0.15],
-    [4.52, 0.2, 0.28],
-    [4.3, -0.32, 0.19],
-  ];
-  front.forEach((c) => {
-    k.turn(0.35 + (1.45 - c[1]) * 0.42);
-    paintClump(k, ...c);
-  });
-  return new Float32Array(k.data);
+  bank(k, [0]);
+  // Two trunks rise side by side out of the rocks and wind away from each other. There is room between the
+  // pads for the boughs.
+  paintTree(trees, [
+    {
+      points: [
+        [3.82, -1.95],
+        [3.98, -1.3],
+        [3.76, -0.7],
+        [3.98, -0.12],
+        [3.84, 0.42],
+        [3.98, 0.8],
+      ],
+      wide: 0.088,
+      pad: [4.02, 1.06, 0.31],
+      turn: 0,
+      foot: true,
+    },
+    {
+      points: [
+        [3.92, -0.3],
+        [4.2, -0.2],
+        [4.38, 0],
+      ],
+      wide: 0.042,
+      pad: [4.52, 0.2, 0.28],
+      turn: 0.12,
+    },
+    {
+      points: [
+        [3.86, 0.36],
+        [4.14, 0.42],
+        [4.36, 0.44],
+        [4.58, 0.58],
+      ],
+      wide: 0.04,
+      pad: [4.66, 0.8, 0.3],
+      turn: 0.12,
+    },
+    {
+      points: [
+        [3.82, -0.56],
+        [4.02, -0.54],
+        [4.2, -0.48],
+      ],
+      wide: 0.03,
+      pad: [4.3, -0.32, 0.19],
+      turn: 0.12,
+    },
+  ]);
+  paintTree(trees, [
+    {
+      points: [
+        [3.6, -1.95],
+        [3.3, -1.28],
+        [3.52, -0.62],
+        [3.24, -0.04],
+        [3.44, 0.54],
+        [3.24, 1.0],
+      ],
+      wide: 0.104,
+      pad: [3.32, 1.42, 0.34],
+      turn: 0.02,
+      foot: true,
+    },
+    {
+      points: [
+        [3.36, -0.26],
+        [3.1, -0.1],
+        [2.88, -0.16],
+        [2.74, 0.02],
+      ],
+      wide: 0.048,
+      pad: [2.68, 0.22, 0.22],
+      turn: 0.15,
+    },
+    {
+      points: [
+        [3.38, 0.34],
+        [3.1, 0.48],
+        [2.92, 0.44],
+        [2.76, 0.62],
+      ],
+      wide: 0.044,
+      pad: [2.68, 0.88, 0.27],
+      turn: 0.15,
+    },
+    {
+      points: [
+        [3.38, 0.38],
+        [3.56, 0.4],
+        [3.68, 0.5],
+      ],
+      wide: 0.034,
+      pad: [3.72, 0.66, 0.19],
+      turn: 0.15,
+    },
+    {
+      points: [
+        [3.2, 0.44],
+        [3.12, 0.54],
+      ],
+      wide: 0.022,
+      pad: [3.08, 0.7, 0.19],
+      turn: 0.17,
+    },
+    {
+      points: [
+        [3.3, 0.06],
+        [3.18, 0.08],
+      ],
+      wide: 0.022,
+      pad: [3.1, 0.2, 0.15],
+      turn: 0.17,
+    },
+  ]);
+  bank(front, [1, 2, 3, 4, 5]);
+  return new Float32Array([...k.data, ...trees.data, ...front.data]);
 }
