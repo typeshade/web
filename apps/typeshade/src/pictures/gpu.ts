@@ -1,4 +1,4 @@
-import { createDevice } from 'typeshade/runtime';
+import { createDevice } from './host.ts';
 
 declare global {
   interface Window {
@@ -18,7 +18,7 @@ export async function openGpu() {
   if (!raw) return null;
   return {
     raw,
-    device: await createDevice({ device: raw }),
+    device: createDevice(raw),
     format: navigator.gpu.getPreferredCanvasFormat(),
   };
 }
