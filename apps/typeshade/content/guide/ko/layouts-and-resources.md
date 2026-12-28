@@ -2,7 +2,7 @@
 id: layouts-and-resources
 source: 446faedebd679f022a8a95c6949919d168ebcb6c51dd96f9a329efdf7ad76c59
 sourceLine: 1036
-rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=, 10.3 n58hWzeF8OKlkCMH5HP__tB45yGOYkd-oBs2EaG1OyY=, 10.5 Phj5yhh5YMV_EYayUhNfVBLp4EsPk3YFbRgAEF_twjI=
+rules: 12.3 zj4pTpOCEs4q-ElHTn8keFsKxccapOT1Jo6dePmGTBo=, 10.3 n58hWzeF8OKlkCMH5HP__tB45yGOYkd-oBs2EaG1OyY=, 10.5 Phj5yhh5YMV_EYayUhNfVBLp4EsPk3YFbRgAEF_twjI=
 ---
 
 이 페이지를 읽으면 버텍스, 유니폼, 스토리지, 텍스처 레이아웃을 한 번 선언하고, 그 선언 하나에서 모든 필드를 읽을 수 있습니다.

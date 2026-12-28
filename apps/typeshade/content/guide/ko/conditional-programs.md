@@ -1,8 +1,8 @@
 ---
 id: conditional-programs
-source: 827401cc7fdb4a7bd21d76ab63d46415b4bedf16685a529219a453d7826905d3
-sourceLine: 2349
-rules: 11.8 j5xHEMPfl09u3W5EswgDFa-F9ZTdPY1d1pUCYwZmj30=, 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=
+source: 0fff1bcf4f1fae2b331847ef19cfbfe9c9fa119090defb46f9fe8478503a556b
+sourceLine: 2357
+rules: 11.8 j5xHEMPfl09u3W5EswgDFa-F9ZTdPY1d1pUCYwZmj30=, 12.3 zj4pTpOCEs4q-ElHTn8keFsKxccapOT1Jo6dePmGTBo=
 ---
 
 이 페이지는 프로그램 구조가 다른 변형, 상수만 다른 변형, 호스트가 선택하는 변형을 구분하고, 변형별 캐시 키를 구성하는 방법을 설명합니다.
@@ -148,7 +148,7 @@ packModule(module).entries // each entry with the `bindings` that it reaches
 
 - 각 GLSL 프로그램은 진입점이 닿는 것만 선언하므로 `color.fragment`는 `ids`를 선언하지 않습니다. WGSL 텍스트에는 두 진입점과 모든 바인딩이 들어 있습니다. 진입점에 필요한 바인딩은 `packModule(module).entries`가 알려 줍니다.
 - 파일에 버텍스 진입점이 없어도 됩니다. 이때 `vertex`에는 `main()`이 없으므로 컴파일하지 마십시오. 호스트의 버텍스 셰이더가 프래그먼트의 입력을 이름으로 씁니다. 여기서는 `out vec2 uv`입니다.
-- 이 파일에서 `compile(source).glsl`은 `undefined`이며, `typeshade check`는 두 진입점의 이름을 담은 `TS8015` 경고를 출력합니다. GLSL ES 3.00 셰이더에는 `main()`이 하나뿐이므로 컴파일러가 진입점을 대신 고르지 않습니다. 진입점 이름을 지정하는 프로그램에는 이 경고가 해당하지 않습니다.
+- 이 파일에서 `compile(source).glsl`은 `undefined`이며, `compile()`은 두 진입점의 이름을 담은 `TS8015` 경고를 냅니다. GLSL ES 3.00 셰이더에는 `main()`이 하나뿐이므로 컴파일러가 진입점을 대신 고르지 않습니다. `typeshade check`는 이 경고를 다시 내지 않고 각 진입점의 GLSL을 씁니다. GLSL이 없는 진입점과, 파일의 버텍스 진입점과 함께 쓸 때 GLSL이 거부되는 프래그먼트 진입점에 대해서만 경고합니다.
 
 ### override로 다른 값 하나
 

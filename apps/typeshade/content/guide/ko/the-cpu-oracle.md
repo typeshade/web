@@ -2,7 +2,7 @@
 id: the-cpu-oracle
 source: 3acca4c30d273b205519aabb98391f71f3d7ac75e97622408038a446a64aa553
 sourceLine: 1581
-rules: 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 7.2 wlmpRhtlud3YE9W4fihhtnK2P-1wjbRTHmdDN2Jvvdw=, 3.9 Mi_kIWc781Uk29mUbwe28dU4BWb4uO1TeI4OFTHxp94=, 8.25 1LCCBRokDSqNwtT9iZuu8aRCly-ez2r5Qld2hDC9NEo=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 g4kZSfBsO_owwaOeTkCXI_1c0SDpRM11EV0KuXHeftI=, 11.7 l_3W0Bcp_ocThcmyXSkeu8vSXotKnK0bvv8IycU4zJI=, 11.8 j5xHEMPfl09u3W5EswgDFa-F9ZTdPY1d1pUCYwZmj30=, 8.24 gJ5-EhR--KOuQqPUymNuqhNVfwmpcFhb70nOcfMU1gs=, 11.23 8q84m4oC2SE72KzUv6yBnCVi6AQgXP6_Jbg7qS34Zsg=, 8.23 j03qXCHXmRW60sO8BKGJHEVKUo13Ni59d38l0DJLsUE=, 6.7 7fQUyYSJmunEfXykf6lu8pZWsJk0bO1ouuIjljBgVZE=, 8.11 bdI8v2tZMIqWUKswVcS3dBN7MFB95yqPf4U-ob-yoDQ=, 8.17 3dDbjQ83yPgsunyNIqxOqRQlw7OXbqsY-2rqtESUsa8=, 8.8 CRY6RjtTmtH8y6ujFmI17qF-ezEFTrtzDIt8HCb4H4U=
+rules: 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 7.2 wlmpRhtlud3YE9W4fihhtnK2P-1wjbRTHmdDN2Jvvdw=, 3.9 Mi_kIWc781Uk29mUbwe28dU4BWb4uO1TeI4OFTHxp94=, 8.25 1SpN0y-Anbs6u78y97b6rgiR8BxEZFN5kPIxgC3-uos=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 FHUuGenZkCgCpgz1vOId6yZtkEtUfUXJJwy6MduMQXA=, 11.7 l_3W0Bcp_ocThcmyXSkeu8vSXotKnK0bvv8IycU4zJI=, 11.8 j5xHEMPfl09u3W5EswgDFa-F9ZTdPY1d1pUCYwZmj30=, 8.24 gJ5-EhR--KOuQqPUymNuqhNVfwmpcFhb70nOcfMU1gs=, 11.23 8q84m4oC2SE72KzUv6yBnCVi6AQgXP6_Jbg7qS34Zsg=, 8.23 j03qXCHXmRW60sO8BKGJHEVKUo13Ni59d38l0DJLsUE=, 6.7 7fQUyYSJmunEfXykf6lu8pZWsJk0bO1ouuIjljBgVZE=, 8.11 bdI8v2tZMIqWUKswVcS3dBN7MFB95yqPf4U-ob-yoDQ=, 8.17 3dDbjQ83yPgsunyNIqxOqRQlw7OXbqsY-2rqtESUsa8=, 8.8 CRY6RjtTmtH8y6ujFmI17qF-ezEFTrtzDIt8HCb4H4U=
 ---
 
 이 페이지는 같은 모듈을 CPU에서 배정밀도로 실행하고 GPU 결과와 비교하는 방법을 설명합니다.

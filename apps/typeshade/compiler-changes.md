@@ -685,3 +685,23 @@ id first, then the pull request that did the work.
   (en and ko), handled in #81.
 - 0215: a constant names the length of an array: the GPU types page's array paragraph (en and
   ko), handled in #81.
+- 0216: an expression of written numbers has one value (Rule 5.6): the `TS8003` line says in both
+  locales that such an expression with a finite value is that number, so `Math.pow(-2., 2.)` is 4,
+  and that an `f64` constant whose written numbers give no finite value is not supported; the
+  Korean guide's values-and-mutation section is translated again. The language guide and the f64
+  pages were searched for a constant that keeps its builtin call and for an `f64` constant that
+  rounds each `f32` operation; no sentence of the site says either. Handled in #109.
+- 0217 (section 3): a file with no `import` or `export` may not redeclare a library type: the
+  `TS8023` line in both locales. No text of the site said that a builtin type name wins over a
+  declaration of the file. Handled in #109.
+- Pin `87313c7d` (#109; the pin moved from `d5224fd4`, by way of `0eac9d5e` on the branch).
+  Destructuring patterns in parameters (#3254): the `TS8020` line and the destructuring row of the
+  TypeScript mapping (en and ko). `typeshade check` no longer repeats the `TS8015` warning for a
+  file with several entries of a stage, and `minify()`, `prune()`, `inline({ maxGrowth })` and the
+  `obfuscate()` preset changed: the Korean translations of the guide sections overview,
+  values-and-mutation, emitting-and-reflection, conditional-programs and production-emit, and the
+  Korean API pages of `EmitPlugin` and `SemanticDiffOptions`. Rule 5.6 is new and Rules 1.3, 3.2,
+  3.4, 4.2, 5.1, 6.3, 7.4, 8.12, 8.25, 11.27, 12.3 and 12.7 changed; the pages that explain them
+  were read, and `READ_AGAINST`, `content/guide/ko/rules.json` and the guide front matter record
+  the fingerprints. Changes 0218, 0219 and 0220 are proposals in this range, and the site does not
+  describe them.

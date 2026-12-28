@@ -2,7 +2,7 @@
 id: migrating-a-glsl-shader
 source: c4f24d7f221aba3cb3f439124634d7944da57d9977e80cdd6454f9e2c5c25a96
 sourceLine: 3472
-rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=
+rules: 12.3 zj4pTpOCEs4q-ElHTn8keFsKxccapOT1Jo6dePmGTBo=
 ---
 
 이 페이지는 기존 GLSL ES 3.00 셰이더를 옮기는 경우를 위한 구문 대응표입니다. GLSL 구문을 `"use typeshade"` 파일에서 표현하는 방법과 타깃별 생성 결과를 설명합니다. 가이드의 다른 페이지는 새 셰이더를 작성하는 순서로 구성되어 있습니다.
