@@ -1483,7 +1483,7 @@ export const en = {
     },
     targets: {
       h: 'Compile to WGSL and GLSL',
-      p: 'Use the generated code in your own WebGPU or WebGL2 renderer. Compare the source and compiled output below. Supported features vary by target.',
+      p: 'Run the compiled program with the TypeShade runtime, or use the generated code in your own WebGPU or WebGL2 renderer. Compare the source and compiled output below. Supported features vary by target.',
       summary: 'View source and compiled output',
       source: 'hello.shade.ts',
       wgsl: 'WGSL',

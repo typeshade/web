@@ -1416,7 +1416,7 @@ export const ko: Copy = {
     },
     targets: {
       h: '작성한 코드와 컴파일 결과',
-      p: '컴파일된 코드는 직접 만든 WebGPU나 WebGL2 렌더러에서도 쓸 수 있습니다. 지원하는 기능은 타깃마다 다릅니다.',
+      p: '컴파일된 프로그램은 TypeShade 런타임으로 실행할 수 있고, 생성된 코드를 직접 만든 WebGPU나 WebGL2 렌더러에서 쓸 수도 있습니다. 지원하는 기능은 타깃마다 다릅니다.',
       summary: '소스와 컴파일 결과 보기',
       source: 'hello.shade.ts',
       wgsl: 'WGSL',

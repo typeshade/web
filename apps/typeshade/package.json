@@ -19,7 +19,7 @@
     "check:api-ko": "bun scripts/check-api-translations.ts",
     "check:notes": "bun scripts/check-reference-notes.ts",
     "check:notes:lint": "bun scripts/check-reference-notes.ts --lint",
-    "check:types": "tsc --noEmit -p tsconfig.json && tsc -p worker/tsconfig.json",
+    "check:types": "tsc --noEmit -p tsconfig.json && bun scripts/picture-shaders.mjs && tsc -p src/pictures/tsconfig.json && tsc -p worker/tsconfig.json",
     "format": "prettier --write . && bun scripts/astro-semicolons.ts",
     "format:check": "prettier --check . && bun scripts/astro-semicolons.ts --check",
     "build:icons": "bun scripts/build-icons.ts",
