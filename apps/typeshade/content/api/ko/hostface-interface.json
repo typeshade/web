@@ -1,6 +1,6 @@
 {
   "slug": "hostface-interface",
-  "source": "d172f6cd846d109471d7c5cdd53e3af67dc7fdb264563f185c2d41a82164e3be",
+  "source": "4626b367810f51da543c1d53aa79e2ffda354974a3b7a44caadc05ea31a1de15",
   "texts": {
     "summary": "셰이더 모듈 하나의 호스트 인터페이스(host face)입니다.",
     "members.diagnostics": "모듈 자체의 진단입니다. 그중 하나라도 오류이면 `code`가 없고 빌드는 이 진단을 내며 실패하며, `exports`와 `view`도 없습니다. `message` 진단은 `typeshade/runtime`이 로드하지 않는, 호스트의 셰이더 텍스트가 제공하는 심볼의 이름을 알려 줍니다.",
@@ -8,6 +8,8 @@
     "members.code": "생성 모듈의 JavaScript입니다.",
     "members.gl": "`glModule`이 가리키는 모듈의 JavaScript이며, `code`가 그 모듈을 import할 때 있습니다.",
     "members.cpu": "`cpuModule`이 가리키는 모듈의 JavaScript이며, `code`가 그 모듈을 import할 때 있습니다.",
+    "members.load": "`loadModule`이 가리키는 모듈의 JavaScript이며, `code`가 그 모듈을 import할 때 있습니다.",
+    "members.loadGl": "`loadGlModule`이 가리키는 모듈의 JavaScript이며, `load`가 그 모듈을 import할 때 있습니다.",
     "members.files": "컴파일이 읽은 모든 파일로, 모듈 자신이 맨 앞에 옵니다. 번들러가 감시하는 목록이라서, 모듈이 가져오는 파일을 고치면 모듈이 다시 빌드됩니다."
   }
 }
