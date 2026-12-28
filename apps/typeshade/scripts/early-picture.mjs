@@ -29,6 +29,26 @@ const early = (files) => {
   add('script', { type: 'module', src: picture });
 };
 
+/** The first load of a home page holds none of the compiler's runtime: the pictures have their own
+ *  host code (scripts/picture-shaders.mjs). It reads every script the page names, the pictures'
+ *  chunks among them, with what each imports at once. */
+export function checkNoRuntime(page, html, chunks, pictures) {
+  const seen = new Set();
+  const walk = (file) => {
+    const chunk = chunks.get(file);
+    if (!chunk || seen.has(file)) return;
+    seen.add(file);
+    const bad = chunk.moduleIds.find((id) => /vendor\/shader-dsl\/src\/runtime/.test(id));
+    if (bad)
+      throw new Error(
+        `[early-picture] the first load of ${page} holds the runtime: ${file} (${bad})`,
+      );
+    for (const next of chunk.imports) walk(next);
+  };
+  for (const [, file] of html.matchAll(/["'(]\/(_astro\/[^"'()\s]+\.js)/g)) walk(file);
+  for (const file of pictures) walk(file);
+}
+
 export function earlyPicture() {
   const chunks = new Map();
   const find = (end) =>
@@ -82,7 +102,14 @@ export function earlyPicture() {
           if (at < 0 || at > html.indexOf('</head>'))
             throw new Error(`[early-picture] ${page} has no style sheet in its head`);
           const script = `<script>(${early})(${JSON.stringify(files)})</script>`;
-          writeFileSync(path, html.slice(0, at) + script + html.slice(at));
+          const written = html.slice(0, at) + script + html.slice(at);
+          checkNoRuntime(
+            page,
+            written,
+            chunks,
+            files.map((f) => f.picture.slice(1)),
+          );
+          writeFileSync(path, written);
         }
       },
     },

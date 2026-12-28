@@ -25,6 +25,7 @@ import { playgroundHostTypes } from './scripts/playground-host-types.mjs';
 import { compilerOnNode } from './scripts/compiler-on-node.mjs';
 import { compilerWasm } from './scripts/compiler-wasm.mjs';
 import { oceanPublicPacer } from './scripts/ocean-pacer-plugin.mjs';
+import { pictureShaders } from './scripts/picture-shaders.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -200,8 +201,10 @@ export default defineConfig({
   vite: {
     // The ocean demo (src/ocean-demo) imports `*.shade.ts` modules; the compiler's own plugin
     // turns each into its WGSL and layout at build time, so the page ships no compiler.
+    // The home page's pictures have their own, smaller host code (scripts/picture-shaders.mjs).
     plugins: [
       tailwindcss(),
+      pictureShaders(),
       shadePlugin,
       playgroundHostTypes(root),
       compilerOnNode(),
