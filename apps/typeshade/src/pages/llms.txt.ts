@@ -12,12 +12,15 @@ const copy = copyFor(defaultLocale);
 const summary = [
   `TypeShade compiles TypeScript files that start with "use typeshade".`,
   `One intermediate representation emits WGSL for WebGPU and`,
-  `${facts.glslTarget} for WebGL2. The same source also compiles to a CPU function that runs in double`,
+  `${facts.glslTarget} for WebGL2. The package also ships a program runtime, typeshade/runtime: it loads a`,
+  `compiled program and runs it on WebGPU or WebGL2, where it creates the pipelines, binds the resources`,
+  `and records the draws and dispatches. An application can also use the emitted shader text in its own`,
+  `renderer. The same source also compiles to a CPU function that runs in double`,
   `precision, and the test suite checks the compiler's algebra against it. A misspelt uniform field is`,
   `a TypeScript error at author time; reflect() recovers`,
   `${facts.layoutStandards.join(' and ')} layouts, so a host packs its uniform buffer from the compiler's`,
   `own layout; emulated double precision is authored with the same syntax as f32. It has`,
-  `${facts.runtimeDeps} runtime dependency, TypeScript, and is ${facts.license} licensed. Its own CI compiles every`,
+  `${facts.runtimeDeps} npm dependency, TypeScript, and is ${facts.license} licensed. Its own CI compiles every`,
   `WGSL emit on Tint and links every renderable example on WebGL2, on every push. Version`,
   `${facts.nextVersion} is not published yet and the npm name typeshade is reserved, so start from the`,
   `mirror and the authoring guide.`,
@@ -190,7 +193,7 @@ const table = [
   },
   {
     dest: links.conceptsWebgpu,
-    note: 'what the host application owns, what the compiler owns, and where WebGL2 differs',
+    note: 'how an application runs a compiled program, with typeshade/runtime or with its own GPU code, and where WebGL2 differs',
   },
   {
     dest: links.conceptsWgsl,
