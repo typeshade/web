@@ -708,7 +708,8 @@ id first, then the pull request that did the work.
 - Pin `2727944b` (#115; the pin moved from `87313c7d`, by way of `27e58fa4` on the branch). The
   sections below record each change of the range that changes what an author sees. Rules 4.2, 6.6,
   6.7, 6.12, 7.1, 7.9, 7.10, 8.17, 8.18, 11.9, 11.10, 11.11 and 12.7 have new fingerprints: each was
-  read against its diff, and the guide front matter and `content/guide/ko/rules.json` record them.
+  read against its diff, and `READ_AGAINST`, the guide front matter and
+  `content/guide/ko/rules.json` record them.
   The Korean API pages of `ExternFnDecl`, `HostFace`, `HostFaceOptions`, `initCompiler` and `Pack`
   were translated again, and the guide sections migrating-a-glsl-shader and the-cpu-oracle.
 - 0218: `@pure declare function`: the host-function row and a paragraph with its example in the

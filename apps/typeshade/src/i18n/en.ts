@@ -597,7 +597,7 @@ export const en = {
           name: 'Attributes',
           summary:
             'The attributes written with `@`: an entry’s stage, a kernel function’s workgroup size, the decorated form of the attribute types and `@pure` on a host function.',
-          description: `The ${facts.languageAttributes} attributes written with \`@\`: an entry’s stage, a kernel function’s workgroup size, the decorated form of the attribute types and \`@pure\` on a host function.`,
+          description: `The ${facts.languageAttributes} attributes written with \`@\`: an entry’s stage, a kernel’s workgroup size, the decorated attribute types and \`@pure\` on a host function.`,
         },
         builtin: {
           name: 'Builtin values',
