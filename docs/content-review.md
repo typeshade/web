@@ -429,8 +429,7 @@ Read and changed:
   `migrating-a-glsl-shader`) were already stale before this pin and stay in English under the
   untranslated note. They are open work.
 
-Compiler changes handled (`apps/typeshade/compiler-changes.md`): 0169, 0173, 0178, 0179 and
-0181. 0178 also changed code: the hero figures, the live shader and the Playground bound a
+Compiler changes handled (`apps/typeshade/compiler-changes.md`): 0169, 0173, 0178, 0179 and 0181. 0178 also changed code: the hero figures, the live shader and the Playground bound a
 uniform block by its struct name and now bind `BindEntry.glslBlock`; the block snippet of the
 WGSL and GLSL page names `u_block_`.
 
@@ -493,6 +492,20 @@ Not documented yet: whole objects read from a plain TypeScript file, the refusal
 type names declared in a module, `TS8035` for a class field read before its value, `super`
 reaching a mixin member, the refusal of unknown option keys, matrix constructor type arguments
 and `DocumentSync`.
+
+## Compiler pin at 71cd0ac7 (branch `claude/upbeat-archimedes-laqcjk`)
+
+The pin moves from `87313c7d` to `71cd0ac7`. One subagent made the changes and read the
+compiler's CHANGELOG diff, the changed design rules, the English dictionary lines of the error
+codes that enforce them and the Korean guide sections that name them. It wrote the new English and
+Korean copy and translated the changed Korean API texts itself. The
+main agent read the changed English and Korean dictionary lines and corrected two of them. The Luna agents that `AGENTS.md` asks for were not used.
+
+Added: the `TS8083` page, `@pure declare function` on the functions page and a paragraph on a page
+that only loads a program on the WebGPU and WebGL2 page. Corrected: the lines for `TS8002`,
+`TS8004`, `TS8006`, `TS8023` and `TS8028`.
+
+Checks are listed on the pull request. The pages were not read in a browser.
 
 ## The program runtime in `/llms.txt` and on the TypeShade home page
 

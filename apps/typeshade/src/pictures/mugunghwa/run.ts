@@ -33,7 +33,7 @@ async function prepare() {
   const loaded = device.load(program);
   const leaves = device.load(foliageProgram);
   // What a petal hides is not drawn, and the rest of the picture lies in the order it is drawn.
-  const behind = { format: 'depth24plus', compare: 'less-equal', write: false } as const;
+  const behind = { format: 'depth24plus', compare: 'less-equal', writes: false } as const;
   const flat = { ...behind, compare: 'always' } as const;
   const over = { srcFactor: 'one' as const, dstFactor: 'one-minus-src-alpha' as const };
   const foliage = leaves.render({
@@ -82,7 +82,7 @@ async function prepare() {
         depth: {
           format: 'depth24plus',
           compare: 'less',
-          write: true,
+          writes: true,
           bias: { constant: 64, slopeScale: 2 },
         },
       }),

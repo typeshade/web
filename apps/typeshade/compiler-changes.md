@@ -705,3 +705,36 @@ id first, then the pull request that did the work.
   were read, and `READ_AGAINST`, `content/guide/ko/rules.json` and the guide front matter record
   the fingerprints. Changes 0218, 0219 and 0220 are proposals in this range, and the site does not
   describe them.
+- 0193: the determinism report gains rows for host members, `hostDeterminism`. It was delivered
+  before the range of this pin, and the site has no page of the determinism report or of
+  `Geometry` outside the generated API reference, which reads the export and its JSDoc from the
+  pin. No site copy changed. Handled in this pin pull request.
+- 0217 (stage 2): in a file with an `import` or an `export`, a type the file declares under a
+  builtin type name is the file's: the `TS8023` line says so in both locales. No other text of
+  the site said that the compiler refuses it. Handled in this pin pull request.
+- 0218: `@pure declare function`: the functions page's helper paragraph, the `TS8028` and `TS8006`
+  lines, the `TS8099` family read for it, the Korean guide's CPU oracle sentence, the Korean API
+  page of `ExternFnDecl` and the attribute list the code colouring reads. Handled in this pin pull
+  request.
+- 0220 (stages 1 and 2): a production build takes the parts of a device that its files name. The
+  Playground's host frame is a worker build, which holds every part. A module that
+  holds the word `write` takes the code of `texture.write()`, so the pictures' own host code says
+  `writes` and `live-shader.ts` and `shader-runtime.ts` say `setNumber` and `put`: none writes a texture. The WGSL that `scripts/picture-shaders.mjs` writes
+  escapes the word `array`, which would take the code of `device.array()`. No site copy states what a build ships for a part. Handled in this
+  pin pull request.
+- 0221: two functions compare with `===`, `!==`, `==` and `!=`: the `TS8002` line names the
+  comparison that is still refused (en and ko). The site's pages did not say that functions cannot
+  be compared. Handled in this pin pull request.
+- 0222: a read that a call may have cleared is `TS8083`: its error-code page with a trigger and a
+  fix, in both locales. Handled in this pin pull request.
+- 0223: a production page that only loads a program leaves out its GLSL: one paragraph of the
+  WebGPU and WebGL2 page (en and ko) and the Korean API pages of `Pack`, `HostFace` and
+  `HostFaceOptions`. Handled in this pin pull request.
+- Pin `71cd0ac7` (the pin moved from `87313c7d`). A call of a class, an enum or a namespace is
+  `TS8004` and says what the name is, which the `TS8004` line states. `compile()` runs once more
+  after a stop of the wasm build: the Korean API page of `initCompiler`. `src/runtime/free-array.ts`
+  holds the free `array()`, which `src/lib/api.ts` files under the runtime. Rules 4.2, 6.6, 6.7,
+  6.12, 7.9, 8.17, 11.10 and 11.11 changed their text, and Rules 7.1, 7.10, 8.18, 11.9 and 12.7
+  gained verifying files; the pages that explain them were read, and `READ_AGAINST`,
+  `content/guide/ko/rules.json` and the guide front matter record the fingerprints. The regression
+  catalog is rebuilt.
