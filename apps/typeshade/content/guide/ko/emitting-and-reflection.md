@@ -1,8 +1,8 @@
 ---
 id: emitting-and-reflection
-source: f53f31265fd8a067abb3dfe20a22041054189b81289299b9ca96ef9bc7e53c34
-sourceLine: 1322
-rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=
+source: fbb4f5932a5f76172b154b999589ebf13a4922a84f641d552b3f56932e0d3fba
+sourceLine: 1327
+rules: 12.3 zj4pTpOCEs4q-ElHTn8keFsKxccapOT1Jo6dePmGTBo=
 ---
 
 이 페이지는 모듈을 WGSL, GLSL 스테이지 두 개, 호스트 프로그램에 결합할 모듈 조각(module fragment)으로 생성하는 방법을 설명합니다. 바인딩에 필요한 파이프라인 메타데이터를 읽는 방법도 다룹니다.
@@ -135,6 +135,8 @@ const w = emitFragment(m, { entryPoints: true })
   `emitGlslFragment(m)`을 읽습니다.
 - `#extension` 줄이 필요한 모듈. 이 줄은 호스트 셰이더의 다른 모든 토큰보다 앞에 와야 합니다.
 - 함수가 호스트 심볼(`declare function`, `extern<T>`, `externFn`, `externVar`)을 쓰는 모듈.
+
+`typeshade check`는 이 셋 가운데 첫 번째 경우에만 경고를 다시 냅니다. 나머지 두 경우는 `emitGlslFragment(m)`이 전체 텍스트를 제공합니다.
 
 `library`가 아니라 GLSL 백엔드에서 오는 한계가 두 가지 더 있습니다. `texture_2d`나 `sampler`
 매개변수가 있는 헬퍼는 전과 같이 GLSL이 전혀 생성되지 않습니다. 도함수(`dpdx`, `fwidth`)는

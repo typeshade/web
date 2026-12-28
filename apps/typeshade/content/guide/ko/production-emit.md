@@ -1,7 +1,7 @@
 ---
 id: production-emit
-source: c628b7024da080be4e50ec0b97787a1427d9dee3ed9ebb8368d2a6553002aa59
-sourceLine: 3220
+source: 6ce32086040eed4148aadbc67042a5a5202d33b7df6f9d8bb27658039f5b1a78
+sourceLine: 3230
 ---
 
 이 페이지는 배포용 변환을 코드 생성 호출에 조합하고, 변경된 식별자가 포함된 드라이버 로그를 원래 이름으로 해석하는 방법을 설명합니다.
@@ -42,7 +42,7 @@ export function fs(p: builtin<"position">): vec4 {
 
 ### 플러그인 묶음
 
-생성 플러그인은 `EmitPlugin`, 곧 생성 호출에 넘기는 이름 붙은 변환입니다. Vite나 Webpack 플러그인을 빌드에 넘기는 것과 같습니다. `emitModule`과 `emitGlslModule`은 옵션의 `plugins` 배열로 플러그인을 받습니다. 플러그인은 두 단계 중 하나에서 동작합니다. `transformIR`은 모듈이 조립되기 전에 모듈을 다시 쓰고, `transformText`는 생성된 문자열을 다시 씁니다. IR 단계는 항상 텍스트 단계보다 먼저 실행되며, 같은 단계에서는 배열 순서를 따릅니다.
+생성 플러그인은 `EmitPlugin`, 곧 생성 호출에 넘기는 이름 붙은 변환입니다. Vite나 Webpack 플러그인을 빌드에 넘기는 것과 같습니다. `emitModule`과 `emitGlslModule`은 옵션의 `plugins` 배열로 플러그인을 받습니다. 플러그인은 두 단계 중 하나에서 동작합니다. `transformIR`은 모듈이 조립되기 전에 모듈을 다시 쓰고, `transformText`는 생성된 문자열을 다시 씁니다. IR 단계는 항상 텍스트 단계보다 먼저 실행되며, 같은 단계에서는 배열 순서를 따릅니다. `minify()`만 두 단계 사이에 한 단계가 더 있으며, 모든 IR 단계가 남긴 모듈에 적용됩니다.
 
 ```ts
 import { emitModule, emitGlslModule } from 'typeshade'
@@ -51,7 +51,7 @@ import { mangle, minify, obfuscate } from 'typeshade/emit-prod'
 const renames = new Map<string, string>()
 const wgsl = emitModule(m, { plugins: [mangle({ renames }), minify()] })
 
-// obfuscate() is the standard preset: [mangle, prune, aliasTypes, minify]
+// obfuscate() is the standard preset: [prune, mangle, aliasTypes, minify]
 const vs = emitGlslModule(m, 'vertex', { plugins: obfuscate() })
 const fs = emitGlslModule(m, 'fragment', { parens: 'minimal', plugins: obfuscate() })
 ```
@@ -87,9 +87,14 @@ renames.get('noise.coordinate') // 'd'; a function-scoped key is `authoredFn.aut
 `minify()`는 생성된 소스를 토큰으로 쪼갠 뒤 그 토큰들을 다시 이어 쓰는데, 붙여 쓰면
 이웃한 두 토큰이 하나로 합쳐질 자리에만 구분자를 넣습니다. 주석은 지우고, `#` 지시문은
 한 줄을 그대로 차지하며, 숫자 리터럴은 값을 바꾸지 않는 범위에서 표기를 정리합니다.
-그래서 `0.500`은 `.5`가 됩니다. `{ numbers: 'f32' }`를 주면 float 리터럴마다 f32로 반올림했을 때
-같은 값이 되는 가장 짧은 십진수로 다시 씁니다. 손으로 검토해 둔 기준 출력과 비교할
+그래서 `0.500`은 `.5`가 됩니다. `{ numbers: 'f32' }`를 주면, 셰이더가 f32로 읽는 float 리터럴은 f32로 반올림했을 때
+같은 값이 되는 가장 짧은 십진수로 다시 씁니다. 상수에 대한 WGSL 연산의 리터럴은 자릿수를 유지합니다. WGSL은 이런 연산을
+추상 부동소수점(abstract float)으로 계산하므로 `tan(1.5707000494003296)`과 `tan(1.5707)`의 값이 다릅니다. 손으로 검토해 둔 기준 출력과 비교할
 때는 `{ numbers: false }`를 넘깁니다.
+
+`minify()` 플러그인은 스칼라 모듈 상수도 전체 길이가 짧아지는 경우에는 사용하는 자리에 써 넣고 선언을 지웁니다. 한 번 읽는 `const EDGE: f32 = 0.5;`는 읽는 자리에서 `.5`가 됩니다. 자주 읽는 긴 리터럴은 이름을 유지합니다. 플러그인은 모든 플러그인의 IR 단계가 끝난 뒤에 길이를 재므로 `mangle()`은 앞에 두어도 뒤에 두어도 됩니다. 모듈 밖의 텍스트가 읽을 수 있는 상수는 남습니다. 모듈 조각 생성, 진입점이 없는 모듈, raw 문, 호스트 심볼이 그런 경우입니다. 속성이나 다른 선언이 읽는 상수도 남습니다. WGSL에서는 값 피연산자가 모두 리터럴이거나 `i32`, `f32` 상수인 연산자나 내장 함수 호출(시프트의 값 피연산자는 왼쪽 하나입니다)에 쓰인 상수도 남습니다. `A * B`, `u32(N)`, `f32(N)`, `sqrt(K)`, `A << 2u`가 그런 예입니다. 상수에 붙은 단항 마이너스는 예외로, 그것만으로는 상수를 남기지 않아 `-K`는 값으로 쓰입니다. `minifyShaderText()`는 텍스트만 읽으므로 이 작업을 하지 않습니다.
+
+따라서 `mangle()` 없이 `minify()`만 써도 진입점이 있는 전체 모듈에서는 `EDGE` 같은 상수가 사라집니다. 이 출력에 이어 붙이는 호스트 텍스트는 그 이름을 읽을 수 없습니다. 이름을 남기려면 모듈 조각을 생성하거나, 호스트 함수나 값을 모듈에 선언합니다.
 
 `aliasTypes()`는 자주 쓰이는 타입마다 짧은 이름을 붙이고 한 번만 선언합니다. WGSL에서는
 `alias A=vec2<f32>;`로, GLSL에서는 `#define A vec2`로 선언합니다. 두 타깃 모두 그
@@ -99,11 +104,7 @@ renames.get('noise.coordinate') // 'd'; a function-scoped key is `authoredFn.aut
 표기는 건너뜁니다. 어떤 타입이 어떤 별칭이 되었는지는 같은 `renames` 맵에 함께
 기록합니다.
 
-`prune()`은 GLSL 전방 선언 가운데 함수 정의가 이미 모든 호출 지점보다 앞에 와서 필요
-없어진 것만 지우고, 나머지는 모두 남겨 둡니다. WGSL에서는 아무 일도 하지 않습니다. GLSL
-백엔드는 호출 그래프상 꼭 필요한 자리에만 전방 선언을 생성하므로, 이 플러그인은
-백엔드가 쓰지 않은 GLSL을 다룰 때 씁니다. 호스트가 끼워 넣는 모듈 조각(module
-fragment)이 그런 예입니다.
+`prune()`은 아무도 읽지 않는 모듈 상수를 지웁니다. WGSL 텍스트에서는 어떤 문장이나 선언도 이름을 쓰지 않는 구조체도 뺍니다. 최적화기가 객체를 지역 변수로 쪼갠 뒤 남은 구조체가 그런 예이며, `reflect()`에는 그대로 나타납니다. GLSL에서는 함수 정의가 모든 호출 지점보다 앞에 있는 전방 선언을 지웁니다. 진입점이 없는 모듈, raw 문, 호스트의 전역 변수나 함수가 있는 모듈은 모든 상수와 구조체를 유지합니다.
 
 ```ts
 import { aliasTypes, minify, minifyShaderText, prune } from 'typeshade/emit-prod'
@@ -129,9 +130,9 @@ minifyShaderText(wgsl, { numbers: 'f32' }) // the same pass over a string you ho
 조절할 축은 `opaque` 하나입니다. f64 하향 변환(lowering)은 자신이 끼워 넣는 에뮬레이션 라이브러리의 헬퍼에 최적화 금지 플래그를 찍어 두는데, 이 축은 그런 헬퍼를 어떻게 다룰지 정합니다. 기본값인 `'keep'`은 그런 헬퍼를 그대로 둡니다. `'single-call'`은 호출
 지점이 하나뿐인 헬퍼까지 인라인 대상에 넣습니다. 선언 하나와 호출 하나를 없애는
 것이라 복사되는 코드가 없기 때문입니다. `'all'`은 모든 헬퍼를 대상에 넣으며, 그 대가로
-생성되는 바이트가 5.1x에서 27.2x까지 늘어납니다. `maxGrowth`는 인라인하는 동안 모듈의
-연산 개수가 몇 배까지 늘어나도 되는지 상한을 정하고, `report`에는 플래그가 붙은 헬퍼를 검토할 때마다
-어떤 결정을 내렸는지 하나씩 쌓입니다.
+생성되는 바이트가 5.1x에서 27.2x까지 늘어납니다.
+
+`maxGrowth`는 인라인하기 전의 연산 개수를 기준으로, 모듈의 연산 개수가 몇 배까지 늘어나도 되는지 상한을 정합니다. `opaque` 값이 무엇이든, 플래그가 붙었든 아니든 `inline()`이 펼치는 모든 헬퍼에 적용됩니다. 상한이 있으면 헬퍼를 하나씩 검토하며, 호출 지점이 적은 것부터, 같으면 이름 순으로 처리합니다. 호출 지점이 하나뿐인 헬퍼는 본문이 복제되지 않으므로 인라인할 수 있는 한 항상 인라인합니다. 따라서 `0`은 이런 헬퍼만 인라인하고, `1`은 연산 개수를 늘리지 않는 헬퍼도 받으며, 상한이 없는 것이 기본값입니다. 상한이 있으면 `report`에 후보 헬퍼마다 결정이 하나씩 쌓이고, 없으면 `'all'`에서 플래그가 붙은 헬퍼마다 하나씩 쌓입니다.
 
 ```ts
 import { inline, obfuscate, type InlineDecision } from 'typeshade/emit-prod'
@@ -180,7 +181,7 @@ varying이 이 이름으로 두 스테이지를 연결합니다. IR 빌더가 �
 
 컴파일러가 이런 이름 가운데 하나의 표기를 바꾸게 만든 헬퍼, const, 지역 변수도 자기 이름을 유지합니다. 함수 `uv`가 있으면 진입점 매개변수 `uv`는 `uv_`로 적히며, `mangle()`은 그 함수를 그대로 둡니다.
 
-따라서 `obfuscate()`를 거친 뒤에도 배포 모듈의 `reflect()`는 테스트한 모듈의 `reflect()`와 같습니다. `inline()`이 이런 함수를 제거하면 매개변수 이름은 다시 `uv`가 됩니다. 대신 헬퍼 함수만 쓰는 구조체의 이름이 배포 텍스트에 그대로 읽힙니다. 이 때문에 예제 코퍼스의 배포 문자 수는 1.1% 늘어나며, 이런 구조체가 여럿 있는 작은 셰이더는 더 많이 늘어납니다.
+따라서 `obfuscate()`를 거친 뒤에도 배포 모듈의 `reflect()`는 테스트한 모듈의 `reflect()`와 같습니다. `inline()`이 이런 함수를 제거하면 매개변수 이름은 다시 `uv`가 됩니다. 대신 어떤 함수가 그 이름을 쓰는 동안에는 헬퍼 함수만 쓰는 구조체의 이름이 배포 텍스트에 그대로 읽힙니다. 이 때문에 예제 코퍼스의 배포 문자 수는 1.1% 늘어나며, 이런 구조체가 여럿 있는 작은 셰이더는 더 많이 늘어납니다. WGSL에서는 IR 플러그인이 남긴 float 상수를 `_c0`, `_c1` 같은 `let`에서 읽을 수 있습니다. 컴파일러가 `mangle()`이 실행된 뒤에 만드는 이름이므로 작성한 이름이 담기지 않으며 `renames` 맵에도 올라가지 않습니다.
 
 ```ts
 const renames = new Map<string, string>()

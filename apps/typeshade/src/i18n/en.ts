@@ -757,7 +757,7 @@ export const en = {
         MISSING_DIRECTIVE:
           'A file compiled as TypeShade that has no `"use typeshade"` directive at all.',
         TYPE_MISMATCH:
-          'Two types that do not fit where they meet (an operator, a condition, a declaration, a return or an argument), a read of an optional value (`T | undefined`, `T | null` or `T | null | undefined`) that no test narrowed (Rule 7.10), or an f32 literal past its range. A shift amount past 31, a divisor of 0, clamp bounds that cross and a builtin call outside its domain compile where they are written in a function and take the value the run-time form takes (Rule 7.4). At module scope the same forms compile too: a module constant that holds one is computed in each function that reads it, and a module variable that holds one is set before its first use (Rule 6.3 and Rule 6.5). A scalar `f64` constant divided by a proven zero is not supported yet.',
+          'Two types that do not fit where they meet (an operator, a condition, a declaration, a return or an argument), a read of an optional value (`T | undefined`, `T | null` or `T | null | undefined`) that no test narrowed (Rule 7.10), or an f32 literal past its range. A shift amount past 31, a divisor of 0, clamp bounds that cross and a builtin call outside its domain compile where they are written in a function and take the value the run-time form takes (Rule 7.4). At module scope the same forms compile too: a module constant that holds one is computed in each function that reads it, and a module variable that holds one is set before its first use (Rule 6.3 and Rule 6.5). A float expression of written numbers whose value is finite is the exception to both: it is that number everywhere, so `Math.pow(-2., 2.)` is 4 (Rule 5.6). A scalar `f64` constant divided by a proven zero, or one whose written numbers give a value that is not finite, is not supported yet.',
         UNKNOWN_FN:
           'A call to a function the file neither declares nor imports, or to a builtin the language removed because ECMAScript spells it, such as `arrayLength(xs)`, whose message names `xs.length` (Rule 9.9).',
         CONST_ASSIGN:
@@ -787,13 +787,13 @@ export const en = {
         ARITY_MISMATCH:
           'A wrong number of arguments, elements or fields at a call or a constructor.',
         FUNCTION_SHAPE:
-          'A function declaration or parameter shape that TypeShade does not support, such as a missing name, a missing body on a function not written with `declare`, a rest parameter or a destructured parameter.',
+          'A function declaration or parameter shape that TypeShade does not support, such as a missing name, a missing body on a function not written with `declare`, a rest parameter, or a destructured parameter where none is taken, such as on an entry or with a default.',
         RETURN_SHAPE:
           'A `return` of the wrong shape: a bare `return` where a value is required, a function that returns `undefined` and no value, or a compute entry that returns a value, with or without a written result type.',
         UNKNOWN_NAME:
           "A reference to a name that TypeShade cannot resolve and that is not a function call (`UNKNOWN_FN`) or a type name (`UNKNOWN_TYPE`). A name that the library declares for TypeScript's own use (`Object`, `Math`, `Symbol`), or that the file declares as an enum, a namespace, a class or a type, and that is read as a value, says what it is.",
         DUPLICATE_SYMBOL:
-          'The same function, binding, module constant or struct name declared twice in one scope. A struct counts whichever spelling each declaration uses: a class, an interface and a type alias of one name are one struct, so a second declaration is a duplicate.',
+          'The same function, binding, module constant or struct name declared twice in one scope. A struct counts whichever spelling each declaration uses: a class, an interface and a type alias of one name are one struct, so a second declaration is a duplicate. A file with no `import` or `export` shares one scope with the library, so there the code also refuses a `type`, `class` or `enum` under a library type name such as `f32`, and an `interface` that cannot merge into the library type (Rule 4.2). A class under the name of an empty library interface, such as `Number`, is still the file\'s.',
         BUILTIN_NAME:
           'A `@builtin("...")` with a malformed name argument, or with an id outside WGSL\'s builtin vocabulary.',
         BUILTIN_STAGE:
@@ -3622,7 +3622,7 @@ export const en = {
           },
           destructuring: {
             name: 'Destructuring',
-            p: 'Object patterns read fields. Local `const` and `let` array patterns copy elements of fixed-length arrays and homogeneous tuples in source order. Omissions consume positions; nested patterns are supported and the source is evaluated once. Bounds, element types and readonly access still apply. Rest elements, defaults, destructuring assignment, parameters, vector array patterns and arrays of runtime or specialization-dependent length are refused.',
+            p: 'Object patterns read fields. Local `const` and `let` array patterns copy elements of fixed-length arrays and homogeneous tuples in source order. Omissions consume positions; nested patterns are supported and the source is evaluated once. Bounds, element types and readonly access still apply. A helper, method, constructor or local function also takes a pattern as a parameter; an entry does not. Rest elements, defaults, destructuring assignment, vector array patterns and arrays of runtime or specialization-dependent length are refused.',
           },
           spread: {
             name: 'Object spread',
