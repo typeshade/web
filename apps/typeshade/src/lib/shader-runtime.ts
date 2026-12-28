@@ -371,12 +371,12 @@ export function createFrameState(
   const { layout, controls } = data;
   const byteLength = layout.size;
   const buf = byteLength > 0 ? new Float32Array(byteLength / 4) : null;
-  const write = buf ? writer(buf) : () => {};
+  const put = buf ? writer(buf) : () => {};
   const more = (layout.moreBlocks ?? [])
     .filter((block) => block.size > 0)
     .map((block) => {
       const blockData = new Float32Array(block.size / 4);
-      return { layout: block, data: blockData, write: writer(blockData) };
+      return { layout: block, data: blockData, put: writer(blockData) };
     });
 
   /** The live value of a `slider`/`toggle` field by name, `logmag1d` reads its `magField`. */
@@ -445,7 +445,7 @@ export function createFrameState(
         for (const f of layout.fields) {
           const v =
             override?.(f.name, seconds, undefined, now) ?? valueFor(f.name, f.type, seconds);
-          if (v) write(f, v);
+          if (v) put(f, v);
         }
       }
       // A later block takes the host's value for a field, and the control of that name when the
@@ -455,7 +455,7 @@ export function createFrameState(
           const v =
             override?.(f.name, seconds, block.layout.instance, now) ??
             valueFor(f.name, f.type, seconds);
-          if (v) block.write(f, v);
+          if (v) block.put(f, v);
         }
       }
     },
