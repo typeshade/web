@@ -1733,6 +1733,32 @@ export function main(): vec4 {
 }
 `,
   },
+  TS8083: {
+    trigger: `"use typeshade"
+
+@fragment
+export function main(): vec4 {
+  let k: f32 | undefined = 2.
+  const clear = (): void => {
+    k = undefined
+  }
+  clear()
+  return vec4(k + 1., 0., 0., 1.)
+}
+`,
+    fix: `"use typeshade"
+
+@fragment
+export function main(): vec4 {
+  let k: f32 | undefined = 2.
+  const clear = (): void => {
+    k = undefined
+  }
+  clear()
+  return vec4((k ?? 0.) + 1., 0., 0., 1.)
+}
+`,
+  },
   TS8099: {
     trigger: `"use typeshade"
 

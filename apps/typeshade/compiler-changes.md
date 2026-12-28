@@ -705,3 +705,37 @@ id first, then the pull request that did the work.
   were read, and `READ_AGAINST`, `content/guide/ko/rules.json` and the guide front matter record
   the fingerprints. Changes 0218, 0219 and 0220 are proposals in this range, and the site does not
   describe them.
+- Pin `2727944b` (#115; the pin moved from `87313c7d`, by way of `27e58fa4` on the branch). The
+  sections below record each change of the range that changes what an author sees. Rules 4.2, 6.6,
+  6.7, 6.12, 7.1, 7.9, 7.10, 8.17, 8.18, 11.9, 11.10, 11.11 and 12.7 have new fingerprints: each was
+  read against its diff, and `READ_AGAINST`, the guide front matter and
+  `content/guide/ko/rules.json` record them.
+  The Korean API pages of `ExternFnDecl`, `HostFace`, `HostFaceOptions`, `initCompiler` and `Pack`
+  were translated again, and the guide sections migrating-a-glsl-shader and the-cpu-oracle.
+- 0218: `@pure declare function`: the host-function row and a paragraph with its example in the
+  GLSL migration guide (ko), the functions page's helper paragraph, the attribute list's text, the
+  `TS8006` and `TS8028` lines (en and ko), `ExternFnDecl.pure` (ko API page), and `pure` in the
+  attributes that the code colouring marks. No other sentence of the site said that each host call
+  runs as often as it is written. Handled in #115.
+- 0221: two function values compare with `===`: one sentence on the functions page of the
+  TypeScript mapping (en and ko). No sentence of the site said that the comparison is refused.
+  Handled in #115.
+- 0222: `TS8083`: its error-code page with a trigger and a fix, in both locales. The pages that
+  quote surface §76 (the optional-value copy and the values-and-mutation guide section) state the
+  `TS8003` of a read that nothing narrowed, which did not change. Handled in #115.
+- 0217 (stage 2): a type that a module declares under a builtin type name is the file's: the
+  `TS8023` line says so (en and ko). Handled in #115.
+- 0220 and 0223: the runtime paragraph and the program-loading paragraph of the WebGPU and WebGL2
+  concept page say what a production build of the Vite plugin leaves out (en and ko). The site was
+  searched for sizes of the runtime and found none. Handled in #115.
+- 0193: the host rows of the determinism report. The reference pages of `hostDeterminism` and
+  `HostDeterminismEntry` are on the site in both locales. The pages of `determinismReport` and
+  `Geometry` are generated from the compiler's JSDoc, which does not mention the rows, so they do
+  not link to them: open, and the text is the compiler's to add.
+- Also in the range: a call of a class, an enum or a namespace is `TS8004`, and the `TS8004` line
+  says so (en and ko).
+- 0220, on this site's own build: the Vite plugin adds a runtime part to any module that holds one
+  of the part's words, and it takes no option to leave one out. The home pictures' own host code
+  holds `write`, and `array` in its WGSL strings, so the home page's first load took the runtime and
+  the early-picture check stopped the build. `scripts/pictures-without-parts.mjs` leaves
+  `src/pictures/` out. Handled in #115.

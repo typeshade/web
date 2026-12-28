@@ -35,7 +35,7 @@ const headings = [
   <TypeShadeCode code={`function swap(a: f32, b: f32): [f32, f32] {\n  return [b, a]\n}\n\nclass Ray {\n  origin: vec2\n  dir: vec2\n}\n\nfunction advance(r: Ray, t: f32): void {\n  r.origin = r.origin + r.dir * t\n}\n\nfunction spread(x: f32, y: f32, o: vec2, d: vec2): f32 {\n  let lo = x\n  let hi = y\n  if (lo > hi) {\n    [lo, hi] = swap(lo, hi)\n  }\n  const ray = new Ray()\n  ray.origin = o\n  ray.dir = d\n  advance(ray, hi - lo)\n  return ray.origin.x\n}`} />
 
   <h2 id="helper">{content.helper}</h2>
-  <p>{content.helperP}</p>
+  <p><Rich text={content.helperP} locale={locale} /></p>
   <TypeShadeCode code={`function saturate(x: f32): f32 {\n  return clamp(x, 0.0, 1.0)\n}\n\nfunction remap(x: f32): f32 {\n  return saturate(x * 2.0 - 1.0)\n}`} />
   <p>{content.helperNote}</p>
 
