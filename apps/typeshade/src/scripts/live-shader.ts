@@ -276,7 +276,7 @@ function setUp(root: HTMLElement): void {
   /** The name of one component of a vector control, for its accessible name. */
   const component = (i: number): string => copy.component[i] ?? String(i);
 
-  const write = (control: LiveControl, index: number, raw: number): void => {
+  const setNumber = (control: LiveControl, index: number, raw: number): void => {
     const slot = values[control.field];
     if (!slot) return;
     slot[index] = clamp(control, index, raw);
@@ -304,7 +304,7 @@ function setUp(root: HTMLElement): void {
     input.dataset.index = String(i);
     input.setAttribute('aria-label', control.components > 1 ? `${label}, ${component(i)}` : label);
     input.addEventListener('input', () => {
-      write(control, i, Number(input.value));
+      setNumber(control, i, Number(input.value));
       paint();
     });
     return input;
@@ -340,7 +340,7 @@ function setUp(root: HTMLElement): void {
       box.checked = (values[control.field]?.[0] ?? 0) !== 0;
       box.setAttribute('aria-label', label);
       box.addEventListener('change', () => {
-        write(control, 0, box.checked ? 1 : 0);
+        setNumber(control, 0, box.checked ? 1 : 0);
         paint();
       });
       inputs.append(box);
@@ -350,7 +350,7 @@ function setUp(root: HTMLElement): void {
       picker.value = toHex(values[control.field] ?? []);
       picker.setAttribute('aria-label', label);
       picker.addEventListener('input', () => {
-        fromHex(picker.value).forEach((n, i) => write(control, i, n));
+        fromHex(picker.value).forEach((n, i) => setNumber(control, i, n));
         paint();
       });
       inputs.append(picker);
@@ -381,12 +381,12 @@ function setUp(root: HTMLElement): void {
         const box = pad.getBoundingClientRect();
         const fx = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
         const fy = 1 - Math.min(1, Math.max(0, (e.clientY - box.top) / box.height));
-        write(
+        setNumber(
           control,
           0,
           (control.min[0] ?? 0) + fx * ((control.max[0] ?? 1) - (control.min[0] ?? 0)),
         );
-        write(
+        setNumber(
           control,
           1,
           (control.min[1] ?? 0) + fy * ((control.max[1] ?? 1) - (control.min[1] ?? 0)),

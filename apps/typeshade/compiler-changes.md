@@ -739,3 +739,6 @@ id first, then the pull request that did the work.
   holds `write`, and `array` in its WGSL strings, so the home page's first load took the runtime and
   the early-picture check stopped the build. `scripts/pictures-without-parts.mjs` leaves
   `src/pictures/` out. Handled in #115.
+- 0220, after the pin at `2727944`: the live shaders use no part of the runtime, but their code held
+  the word `write`, so 92 pages loaded about 4.8 KB more (Brotli). `src/scripts/live-shader.ts` and
+  `src/lib/shader-runtime.ts` now say `setNumber` and `put`. No site copy changed.
