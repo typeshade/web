@@ -493,3 +493,11 @@ Not documented yet: whole objects read from a plain TypeScript file, the refusal
 type names declared in a module, `TS8035` for a class field read before its value, `super`
 reaching a mixin member, the refusal of unknown option keys, matrix constructor type arguments
 and `DocumentSync`.
+
+## The program runtime in `/llms.txt` and on the TypeShade home page
+
+`/llms.txt` and the home page described the compiler and did not say that the package ships
+`typeshade/runtime`. The summary of `/llms.txt`, its line for the WebGPU and WebGL2 page, and the
+home page paragraph under "Compile to WGSL and GLSL" now name it. "1 runtime dependency" in the
+summary reads "1 npm dependency". The Korean home page translates the new English. The main agent
+checked the text against the README of the pinned compiler. No other page was read.
