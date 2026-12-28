@@ -734,3 +734,8 @@ id first, then the pull request that did the work.
   not link to them: open, and the text is the compiler's to add.
 - Also in the range: a call of a class, an enum or a namespace is `TS8004`, and the `TS8004` line
   says so (en and ko).
+- 0220, on this site's own build: the Vite plugin adds a runtime part to any module that holds one
+  of the part's words, and it takes no option to leave one out. The home pictures' own host code
+  holds `write`, and `array` in its WGSL strings, so the home page's first load took the runtime and
+  the early-picture check stopped the build. `scripts/pictures-without-parts.mjs` leaves
+  `src/pictures/` out. Handled in #115.
