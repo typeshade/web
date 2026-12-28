@@ -90,7 +90,7 @@ export interface State<V, F> {
   readonly depth?: {
     readonly format: GPUTextureFormat;
     readonly compare?: GPUCompareFunction;
-    readonly writes?: boolean;
+    readonly write?: boolean;
     readonly bias?: {
       readonly constant?: number;
       readonly slopeScale?: number;
@@ -178,7 +178,7 @@ export function createDevice(raw: GPUDevice) {
   async function render(p: PictureProgram, state: State<string, string>): Promise<Pipeline<never>> {
     onlyKeys(state, ['vertex', 'fragment', 'primitive', 'targets', 'depth'], 'render()');
     onlyKeys(state.primitive ?? {}, ['topology'], 'render(), primitive');
-    onlyKeys(state.depth ?? {}, ['format', 'compare', 'writes', 'bias'], 'render(), depth');
+    onlyKeys(state.depth ?? {}, ['format', 'compare', 'write', 'bias'], 'render(), depth');
     const vs = entryOf(p, state.vertex, 'vertex');
     const fs = entryOf(p, state.fragment, 'fragment');
     const reached = (name: string) =>
@@ -219,7 +219,7 @@ export function createDevice(raw: GPUDevice) {
               depthStencil: {
                 format: d.format,
                 depthCompare: d.compare ?? 'less',
-                depthWriteEnabled: d.writes ?? true,
+                depthWriteEnabled: d.write ?? true,
                 ...(bias.constant ? { depthBias: bias.constant } : {}),
                 ...(bias.slopeScale ? { depthBiasSlopeScale: bias.slopeScale } : {}),
                 ...(bias.clamp ? { depthBiasClamp: bias.clamp } : {}),

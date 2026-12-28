@@ -13,7 +13,7 @@ CPU 오라클은 WGSL·GLSL 생성기와 같은 IR을 읽는 세 번째 백엔�
 
 `typeshade/runtime`은 호스트 심볼이 있는 프로그램을 아직 로드하지 않습니다. 빌드는 이를 받아들이고 각 심볼을 기록합니다. 빌드에서 직접 작성한 텍스트를 생성된 텍스트와 결합하십시오(surface §79).
 
-호스트 심볼(`declare function`, `extern<T>`, 또는 목록에 적은 `externFn`이나 `externVar`)이 있는 모듈은 각 심볼에 함수나 값을 주는 `externs`와 함께 CPU에서 실행합니다. `compile(source, { externs })`, `compileModule(m, { externs })`, `compileModuleJs(m, { externs })`가 이를 받습니다(surface §79). `@pure declare function`의 구현이 몇 번 실행되는지는 약속하지 않습니다. 프로그램이 호출을 실행하는 횟수보다 많지는 않습니다.
+호스트 심볼(`declare function`, `extern<T>`, 또는 목록에 적은 `externFn`이나 `externVar`)이 있는 모듈은 각 심볼에 함수나 값을 주는 `externs`와 함께 CPU에서 실행합니다. `compile(source, { externs })`, `compileModule(m, { externs })`, `compileModuleJs(m, { externs })`가 이를 받습니다(surface §79). `@pure declare function`의 구현이 몇 번 실행되는지는 계약이 아닙니다. 프로그램이 그 호출을 실행하는 횟수보다 많이 실행되지는 않습니다.
 
 `compileModule(m)`은 `CpuModule`을 반환합니다. 함수 이름을 키로 삼는 `fns` 레코드와,
 모듈이 읽는 리소스에 값을 넣는 `setBinding` 메서드로 이루어져 있습니다. 진입점과 헬퍼

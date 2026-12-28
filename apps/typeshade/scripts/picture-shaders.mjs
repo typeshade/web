@@ -29,11 +29,6 @@ export function manifestOf(source, fileName) {
   return packModule(result.module, { emit: { plugins: obfuscate() }, console: 'never' });
 }
 
-/** The WGSL as a string literal that holds no `array` as a word. The compiler's plugin reads that
- *  word in a module as a use of `device.array()`, and brings the runtime's code for it (compiler
- *  change 0220). The minifier writes the escape as the letter again. */
-const wgslText = (wgsl) => JSON.stringify(wgsl).replace(/\barray\b/g, 'arra\\x79');
-
 /** What the generator can write of `manifest`: the entries and the bindings, each checked. */
 function read(manifest, source, fileName) {
   const fail = (why) => {
@@ -142,7 +137,7 @@ export function moduleOf(manifest, source, fileName, host = HOST) {
   return `import { program, keys, num, vec } from ${json(host)};
 ${packers.join('\n')}
 export default program(
-${wgslText(wgsl)},
+${json(wgsl)},
 {
 ${byName.join('\n')}
 },

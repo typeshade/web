@@ -1737,21 +1737,25 @@ export function main(): vec4 {
     trigger: `"use typeshade"
 
 @fragment
-export function main(uv: location<0, vec2>): vec4 {
+export function main(): vec4 {
   let k: f32 | undefined = 2.
-  const clear = (): void => { k = undefined }
+  const clear = (): void => {
+    k = undefined
+  }
   clear()
-  return vec4(k + 1., uv, 1.)
+  return vec4(k + 1., 0., 0., 1.)
 }
 `,
     fix: `"use typeshade"
 
 @fragment
-export function main(uv: location<0, vec2>): vec4 {
+export function main(): vec4 {
   let k: f32 | undefined = 2.
-  const clear = (): void => { k = undefined }
+  const clear = (): void => {
+    k = undefined
+  }
   clear()
-  return vec4((k ?? 0.) + 1., uv, 1.)
+  return vec4((k ?? 0.) + 1., 0., 0., 1.)
 }
 `,
   },
