@@ -742,3 +742,19 @@ id first, then the pull request that did the work.
 - 0220, after the pin at `2727944`: the live shaders use no part of the runtime, but their code held
   the word `write`, so 92 pages loaded about 4.8 KB more (Brotli). `src/scripts/live-shader.ts` and
   `src/lib/shader-runtime.ts` now say `setNumber` and `put`. No site copy changed.
+- Pin `73933830` (the pin moved from `2727944b`). The pages that explain Rules 3.2, 6.12, 8.12,
+  8.13, 8.16, 8.17, 8.29 and 11.11 were read against the changed rule and still hold. One error
+  line was incomplete: `TS8004` is now also the call of a constant, a variable or a parameter that
+  holds no function (en and ko, `docs.errors.lines.UNKNOWN_FN`). The other fixes of the range
+  change no sentence of the site: the scope of a name in a `case` clause, the nearest static member
+  of a class chain (so more comparisons of 0221 compile), a call whose value is dropped, the names
+  of generated structs, a struct that holds itself through a union, a `return` under an unknown
+  value, a derivative beside a `@pure` host function, and the names a debugger pause shows.
+- 0220, amended 2026-12-28: a production build gives a part of the runtime only to a page that loads
+  the runtime. The home page's pictures therefore load no part, and
+  `scripts/pictures-without-parts.mjs` (#115) is removed. The names of #116 and the build check of
+  #117 stay. No site copy changed.
+
+Proposal 0226 (a compute entry writes a 3D texture) is accepted at `73933830` and not implemented.
+The site does not describe it, and it is deliberately not listed above as handled, so that the
+downstream check asks for its work when a later pin implements it.
