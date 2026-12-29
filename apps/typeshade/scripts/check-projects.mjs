@@ -162,7 +162,8 @@ async function compare(sharp, one, other) {
  *  every animation frame is handed it and counted in `window.__frames`. A program reads its
  *  start at 0; the check then sets `__clock` and waits for frames drawn at it. With
  *  `srcdocOnly`, only host.ts's frame (an `about:srcdoc` document) gets it, and the Playground
- *  page around it keeps its own clock, which `__playground.freeze` holds. */
+ *  page around it keeps its own clock, which `__playground.freeze` holds. With `__still` set, a
+ *  frame asked for is never handed out, so the loop ends and the canvas keeps its last frame. */
 function holdClock(srcdocOnly) {
   if (srcdocOnly && window.location.href !== 'about:srcdoc') return;
   window.__clock = 0;
@@ -173,6 +174,7 @@ function holdClock(srcdocOnly) {
   window.requestAnimationFrame = (callback) => {
     window.__rafRequests += 1;
     return raf(() => {
+      if (window.__still) return;
       window.__frames += 1;
       callback(window.__clock);
     });
@@ -283,6 +285,27 @@ const groundFrame = (page, black) =>
     frame.style.borderRadius = on ? '0' : '';
   }, black);
 
+/** Takes `photograph` with the Playground's canvas at rest, its frame still up. A held clock
+ *  does not stop the drawing loop, which draws the same frame again as soon as the last one
+ *  lands: on a software GPU a heavy program leaves the GPU process no time to composite the
+ *  photograph, and `page.screenshot` times out (path-tracer in CI, 2026-12-29). The queue is
+ *  drained after the loop stops, so it stays empty, and drawing resumes however it ends. */
+export async function atRest(page, photograph) {
+  const idle = (on) =>
+    page.evaluate(
+      (value) => document.querySelector('[data-playground]').__playground.idle(value),
+      on,
+    );
+  await idle(true);
+  try {
+    await drained(page);
+    await page.waitForTimeout(200);
+    return await photograph();
+  } finally {
+    await idle(false);
+  }
+}
+
 /** The site runner's frame at the held clock (`data-result="site"`), or why there is none. */
 async function photographSite(page) {
   const state = await page.evaluate(() => {
@@ -310,14 +333,14 @@ async function photographSite(page) {
       ),
     60_000,
   );
-  await drained(page);
-  await page.waitForTimeout(200);
-  await groundFrame(page, true);
   try {
-    await page.waitForTimeout(100);
-    const box = await boxOf(page, '[data-gpu-canvas]');
-    if (!box) return { why: 'the canvas has no box' };
-    return { shot: await page.screenshot({ clip: box, timeout: 15_000 }), size: box };
+    return await atRest(page, async () => {
+      await groundFrame(page, true);
+      await page.waitForTimeout(100);
+      const box = await boxOf(page, '[data-gpu-canvas]');
+      if (!box) return { why: 'the canvas has no box' };
+      return { shot: await page.screenshot({ clip: box, timeout: 15_000 }), size: box };
+    });
   } finally {
     await page.evaluate(() =>
       document.querySelector('[data-playground]').__playground.freeze(null),
@@ -553,6 +576,9 @@ async function projectFrame(browser, dir, size) {
       if (!drawn) errors.push('drew no frame at the held clock within 60 s');
       await drained(page);
       await page.waitForTimeout(SETTLE_AFTER_HOLD);
+      // Stopped for the photograph, as the Playground's canvas is (`atRest`).
+      await page.evaluate(() => (window.__still = true));
+      await drained(page);
     }
     errors.push(...(await project.shown()));
     if (errors.length > 0) return { errors };
@@ -747,7 +773,8 @@ async function main() {
         result.note = from.why;
         return;
       }
-      const frame = await projectFrame(browser, dir, from.size);
+      // The Playground's page is still open and shares the GPU process with the project's.
+      const frame = await atRest(page, () => projectFrame(browser, dir, from.size));
       if (frame.errors.length > 0)
         result.problems.push(`the page: ${frame.errors.slice(0, 2).join(' | ')}`);
       if (!frame.shot) return;

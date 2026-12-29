@@ -113,6 +113,7 @@ jobs:
           pnpm --filter typeshade-site test:playground-boundaries
           pnpm --filter typeshade-site test:ocean-pacer
           pnpm --filter typeshade-site test:ocean-camera
+          pnpm --filter typeshade-site test:picture-strokes
       - run: pnpm build:${{ matrix.site }}
       - run: pnpm test:styles apps/${{ matrix.site }}/dist
       - if: matrix.site == 'typecv'
@@ -126,7 +127,7 @@ jobs:
           bun run check:benchmark-catalog
           bun run check:regression-catalog
           bun test scripts/compiler-start.test.ts
-          bun test scripts/playground-diagnostics.test.ts scripts/playground-host-default.test.ts scripts/compiler-authoring.test.ts scripts/compute-runtime.test.ts scripts/render-runtime.test.ts scripts/benchmarks.test.ts scripts/reference-notes.test.ts scripts/editorial-source.test.ts scripts/gallery-tile-pictures.test.ts scripts/return-plot.test.ts scripts/declaration-docs.test.ts scripts/picture-shaders.test.ts scripts/picture-pace.test.ts scripts/picture-ahead.test.ts
+          bun test scripts/playground-diagnostics.test.ts scripts/playground-host-default.test.ts scripts/compiler-authoring.test.ts scripts/compute-runtime.test.ts scripts/render-runtime.test.ts scripts/benchmarks.test.ts scripts/reference-notes.test.ts scripts/editorial-source.test.ts scripts/gallery-tile-pictures.test.ts scripts/return-plot.test.ts scripts/declaration-docs.test.ts scripts/picture-shaders.test.ts scripts/picture-pace.test.ts scripts/picture-ahead.test.ts scripts/check-projects.test.ts
           bun run qa:seo
           bun run qa:worker-routes
           bun run qa:openseo
