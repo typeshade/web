@@ -3,6 +3,7 @@ import program from './flower.shade.ts';
 import foliageProgram from './foliage.shade.ts';
 import { layOut } from './garden.ts';
 import { clocks } from './pace.ts';
+import { oneAhead } from '../ahead.ts';
 import { openGpu } from '../gpu.ts';
 import { lookCloser, standing } from '../view.ts';
 
@@ -154,9 +155,10 @@ export async function runMugunghwa(
   let size: [number, number] = [0, 0];
   let clock = 0;
   const times = clocks(PACE);
-  // The kinds of flower parts that have been drawn once. A device readies a pipeline at its first draw.
+  // How many kinds of parts have been drawn once, the shade of the leaves first. A device readies a pipeline at its first draw.
   let warm = 0;
   let since = 0;
+  let drawn = 0;
   let last = 0;
   let unit = 1;
   // A drag turns the flowers, and they spring back.
@@ -180,6 +182,7 @@ export async function runMugunghwa(
   let sharp = 2;
   let frames = 0;
   let spent = 0;
+  const ahead = oneAhead();
   const frame = async (now: number) => {
     // The other theme's picture hides this one, and nothing can be drawn without a size.
     if (!canvas.clientWidth) {
@@ -213,7 +216,8 @@ export async function runMugunghwa(
       front.destroy();
       front = deep(size);
     }
-    const elapsed = last ? Math.min((now - last) / 1000, 1 / 10) : 1 / 60;
+    // The device still compiles while the first frame is out, and that wait is no part of the growth.
+    const elapsed = drawn++ > 1 && last ? Math.min((now - last) / 1000, 1 / 10) : 1 / 60;
     last = now;
     clock += elapsed;
     for (let i = 0; i < 8; i++) {
@@ -241,7 +245,7 @@ export async function runMugunghwa(
     const middle = [view.x, view.y + low / enlarged] as const;
     // Each frame draws one more kind of part, still too small to see, so that no frame readies all.
     if (rest) warm++;
-    const time = times.step(elapsed, warm > 5);
+    const time = times.step(elapsed, warm > 6);
     since = time.rest;
     const light = document.documentElement.dataset.ground === 'dark' ? 0 : 1;
     const seats = new Float32Array(bed.flowers.length * 12);
@@ -323,9 +327,9 @@ export async function runMugunghwa(
         () => pass.draw(sepals, flower, { count: 14 * 8 * 6, instances: 5 * many }),
         () => pass.draw(stamens, flower, { count: 4, instances: GRAINS * many }),
       ];
-      for (const kind of kinds.slice(0, warm)) kind();
+      for (const kind of kinds.slice(0, warm - 1)) kind();
     });
-    await f.submit();
+    await ahead(f.submit());
     running = false;
     if (visible) wake();
   };

@@ -1,6 +1,7 @@
 // The host: paints the three layers once for the size of the canvas, then shows them each frame.
 import bakeProgram from './bake.shade.ts';
 import showProgram from './show.shade.ts';
+import { oneAhead } from '../ahead.ts';
 import { openGpu } from '../gpu.ts';
 import { lookCloser, standing } from '../view.ts';
 import type { Strokes } from './paint.worker.ts';
@@ -171,6 +172,7 @@ export async function runIlwol(
     most: MOST,
   });
 
+  const ahead = oneAhead();
   const frame = async (now: number) => {
     // The other theme's picture hides this one, and nothing can be drawn without a size.
     if (!canvas.clientWidth) {
@@ -255,7 +257,7 @@ export async function runIlwol(
     f.pass({ color: [context] }, (pass) => {
       pass.draw(show, { scene, ...shown, ...fine, smooth }, { count: 3 });
     });
-    await f.submit();
+    await ahead(f.submit());
     // One more sheet after each frame, until all are there.
     const next = unpainted.shift();
     if (next) await bake(next, baked);
