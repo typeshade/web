@@ -713,7 +713,7 @@ function paintFoam(k: Sheet, x: number, y: number, size: number, way: number) {
     };
     const curve = (a: number, b: number, d: number): Point[] => {
       // Four points on it give the curve that goes through them.
-      const [p, q, r, e] = [0, 1 / 3, 2 / 3, 1].map((f) => spot(a + (b - a) * f, d)) as [
+      const [p, q, r, e] = [0, 1 / 3, 2 / 3, 1].map((f) => spot(a + (b - a) * f, d)) as unknown as [
         Point,
         Point,
         Point,

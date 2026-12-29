@@ -1,0 +1,10 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "noEmit": true,
+    "moduleSuffixes": [".typeshade", ""],
+    "types": ["vite/client", "@webgpu/types"]
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["**/*.shade.ts"]
+}

@@ -1,8 +1,8 @@
 ---
 id: the-cpu-oracle
-source: 3acca4c30d273b205519aabb98391f71f3d7ac75e97622408038a446a64aa553
+source: 86842f15ba6f1bb9ea6a58022aa1573986da8d29cf59116727279cbddc2aeb7f
 sourceLine: 1581
-rules: 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 7.2 wlmpRhtlud3YE9W4fihhtnK2P-1wjbRTHmdDN2Jvvdw=, 3.9 Mi_kIWc781Uk29mUbwe28dU4BWb4uO1TeI4OFTHxp94=, 8.25 1LCCBRokDSqNwtT9iZuu8aRCly-ez2r5Qld2hDC9NEo=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 g4kZSfBsO_owwaOeTkCXI_1c0SDpRM11EV0KuXHeftI=, 11.7 l_3W0Bcp_ocThcmyXSkeu8vSXotKnK0bvv8IycU4zJI=, 11.8 j5xHEMPfl09u3W5EswgDFa-F9ZTdPY1d1pUCYwZmj30=, 8.24 gJ5-EhR--KOuQqPUymNuqhNVfwmpcFhb70nOcfMU1gs=, 11.23 8q84m4oC2SE72KzUv6yBnCVi6AQgXP6_Jbg7qS34Zsg=, 8.23 j03qXCHXmRW60sO8BKGJHEVKUo13Ni59d38l0DJLsUE=, 6.7 7fQUyYSJmunEfXykf6lu8pZWsJk0bO1ouuIjljBgVZE=, 8.11 bdI8v2tZMIqWUKswVcS3dBN7MFB95yqPf4U-ob-yoDQ=, 8.17 3dDbjQ83yPgsunyNIqxOqRQlw7OXbqsY-2rqtESUsa8=, 8.8 CRY6RjtTmtH8y6ujFmI17qF-ezEFTrtzDIt8HCb4H4U=
+rules: 8.22 s_iz4qFiUMmMbYzOuSGWMTFmEpxaQmZHWDR2neEjLHw=, 7.2 wlmpRhtlud3YE9W4fihhtnK2P-1wjbRTHmdDN2Jvvdw=, 3.9 Mi_kIWc781Uk29mUbwe28dU4BWb4uO1TeI4OFTHxp94=, 8.25 1SpN0y-Anbs6u78y97b6rgiR8BxEZFN5kPIxgC3-uos=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 69LsWvvjoYh5Y7AqmQtGaFk3XIYhIRrq9ZaXiYUPaiQ=, 11.7 l_3W0Bcp_ocThcmyXSkeu8vSXotKnK0bvv8IycU4zJI=, 11.8 j5xHEMPfl09u3W5EswgDFa-F9ZTdPY1d1pUCYwZmj30=, 8.24 gJ5-EhR--KOuQqPUymNuqhNVfwmpcFhb70nOcfMU1gs=, 11.23 8q84m4oC2SE72KzUv6yBnCVi6AQgXP6_Jbg7qS34Zsg=, 8.23 j03qXCHXmRW60sO8BKGJHEVKUo13Ni59d38l0DJLsUE=, 6.7 -CFUlrj3Ph7JgrEyytLq8kdrbvqpbMdEZHEKwRmeaqc=, 8.11 bdI8v2tZMIqWUKswVcS3dBN7MFB95yqPf4U-ob-yoDQ=, 8.17 asz9s7zEOvRkJKbrGippsKSAx8a8lbQz1s2Vf_Wsf7I=, 8.8 CRY6RjtTmtH8y6ujFmI17qF-ezEFTrtzDIt8HCb4H4U=
 ---
 
 이 페이지는 같은 모듈을 CPU에서 배정밀도로 실행하고 GPU 결과와 비교하는 방법을 설명합니다.
@@ -13,7 +13,7 @@ CPU 오라클은 WGSL·GLSL 생성기와 같은 IR을 읽는 세 번째 백엔�
 
 `typeshade/runtime`은 호스트 심볼이 있는 프로그램을 아직 로드하지 않습니다. 빌드는 이를 받아들이고 각 심볼을 기록합니다. 빌드에서 직접 작성한 텍스트를 생성된 텍스트와 결합하십시오(surface §79).
 
-호스트 심볼(`declare function`, `extern<T>`, 또는 목록에 적은 `externFn`이나 `externVar`)이 있는 모듈은 각 심볼에 함수나 값을 주는 `externs`와 함께 CPU에서 실행합니다. `compile(source, { externs })`, `compileModule(m, { externs })`, `compileModuleJs(m, { externs })`가 이를 받습니다(surface §79).
+호스트 심볼(`declare function`, `extern<T>`, 또는 목록에 적은 `externFn`이나 `externVar`)이 있는 모듈은 각 심볼에 함수나 값을 주는 `externs`와 함께 CPU에서 실행합니다. `compile(source, { externs })`, `compileModule(m, { externs })`, `compileModuleJs(m, { externs })`가 이를 받습니다(surface §79). `@pure declare function`의 구현이 몇 번 실행되는지는 계약이 아닙니다. 프로그램이 그 호출을 실행하는 횟수보다 많이 실행되지는 않습니다.
 
 `compileModule(m)`은 `CpuModule`을 반환합니다. 함수 이름을 키로 삼는 `fns` 레코드와,
 모듈이 읽는 리소스에 값을 넣는 `setBinding` 메서드로 이루어져 있습니다. 진입점과 헬퍼

@@ -18,6 +18,7 @@ export const TYPESHADE_ATTRIBUTES = [
   'interpolate',
   'invariant',
   'blend_src',
+  'pure',
 ];
 
 const typeshadePatterns = [

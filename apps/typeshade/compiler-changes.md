@@ -685,3 +685,76 @@ id first, then the pull request that did the work.
   (en and ko), handled in #81.
 - 0215: a constant names the length of an array: the GPU types page's array paragraph (en and
   ko), handled in #81.
+- 0216: an expression of written numbers has one value (Rule 5.6): the `TS8003` line says in both
+  locales that such an expression with a finite value is that number, so `Math.pow(-2., 2.)` is 4,
+  and that an `f64` constant whose written numbers give no finite value is not supported; the
+  Korean guide's values-and-mutation section is translated again. The language guide and the f64
+  pages were searched for a constant that keeps its builtin call and for an `f64` constant that
+  rounds each `f32` operation; no sentence of the site says either. Handled in #109.
+- 0217 (section 3): a file with no `import` or `export` may not redeclare a library type: the
+  `TS8023` line in both locales. No text of the site said that a builtin type name wins over a
+  declaration of the file. Handled in #109.
+- Pin `87313c7d` (#109; the pin moved from `d5224fd4`, by way of `0eac9d5e` on the branch).
+  Destructuring patterns in parameters (#3254): the `TS8020` line and the destructuring row of the
+  TypeScript mapping (en and ko). `typeshade check` no longer repeats the `TS8015` warning for a
+  file with several entries of a stage, and `minify()`, `prune()`, `inline({ maxGrowth })` and the
+  `obfuscate()` preset changed: the Korean translations of the guide sections overview,
+  values-and-mutation, emitting-and-reflection, conditional-programs and production-emit, and the
+  Korean API pages of `EmitPlugin` and `SemanticDiffOptions`. Rule 5.6 is new and Rules 1.3, 3.2,
+  3.4, 4.2, 5.1, 6.3, 7.4, 8.12, 8.25, 11.27, 12.3 and 12.7 changed; the pages that explain them
+  were read, and `READ_AGAINST`, `content/guide/ko/rules.json` and the guide front matter record
+  the fingerprints. Changes 0218, 0219 and 0220 are proposals in this range, and the site does not
+  describe them.
+- Pin `2727944b` (#115; the pin moved from `87313c7d`, by way of `27e58fa4` on the branch). The
+  sections below record each change of the range that changes what an author sees. Rules 4.2, 6.6,
+  6.7, 6.12, 7.1, 7.9, 7.10, 8.17, 8.18, 11.9, 11.10, 11.11 and 12.7 have new fingerprints: each was
+  read against its diff, and `READ_AGAINST`, the guide front matter and
+  `content/guide/ko/rules.json` record them.
+  The Korean API pages of `ExternFnDecl`, `HostFace`, `HostFaceOptions`, `initCompiler` and `Pack`
+  were translated again, and the guide sections migrating-a-glsl-shader and the-cpu-oracle.
+- 0218: `@pure declare function`: the host-function row and a paragraph with its example in the
+  GLSL migration guide (ko), the functions page's helper paragraph, the attribute list's text, the
+  `TS8006` and `TS8028` lines (en and ko), `ExternFnDecl.pure` (ko API page), and `pure` in the
+  attributes that the code colouring marks. No other sentence of the site said that each host call
+  runs as often as it is written. Handled in #115.
+- 0221: two function values compare with `===`: one sentence on the functions page of the
+  TypeScript mapping (en and ko). No sentence of the site said that the comparison is refused.
+  Handled in #115.
+- 0222: `TS8083`: its error-code page with a trigger and a fix, in both locales. The pages that
+  quote surface §76 (the optional-value copy and the values-and-mutation guide section) state the
+  `TS8003` of a read that nothing narrowed, which did not change. Handled in #115.
+- 0217 (stage 2): a type that a module declares under a builtin type name is the file's: the
+  `TS8023` line says so (en and ko). Handled in #115.
+- 0220 and 0223: the runtime paragraph and the program-loading paragraph of the WebGPU and WebGL2
+  concept page say what a production build of the Vite plugin leaves out (en and ko). The site was
+  searched for sizes of the runtime and found none. Handled in #115.
+- 0193: the host rows of the determinism report. The reference pages of `hostDeterminism` and
+  `HostDeterminismEntry` are on the site in both locales. The pages of `determinismReport` and
+  `Geometry` are generated from the compiler's JSDoc, which does not mention the rows, so they do
+  not link to them: open, and the text is the compiler's to add.
+- Also in the range: a call of a class, an enum or a namespace is `TS8004`, and the `TS8004` line
+  says so (en and ko).
+- 0220, on this site's own build: the Vite plugin adds a runtime part to any module that holds one
+  of the part's words, and it takes no option to leave one out. The home pictures' own host code
+  holds `write`, and `array` in its WGSL strings, so the home page's first load took the runtime and
+  the early-picture check stopped the build. `scripts/pictures-without-parts.mjs` leaves
+  `src/pictures/` out. Handled in #115.
+- 0220, after the pin at `2727944`: the live shaders use no part of the runtime, but their code held
+  the word `write`, so 92 pages loaded about 4.8 KB more (Brotli). `src/scripts/live-shader.ts` and
+  `src/lib/shader-runtime.ts` now say `setNumber` and `put`. No site copy changed.
+- Pin `73933830` (the pin moved from `2727944b`). The pages that explain Rules 3.2, 6.12, 8.12,
+  8.13, 8.16, 8.17, 8.29 and 11.11 were read against the changed rule and still hold. One error
+  line was incomplete: `TS8004` is now also the call of a constant, a variable or a parameter that
+  holds no function (en and ko, `docs.errors.lines.UNKNOWN_FN`). The other fixes of the range
+  change no sentence of the site: the scope of a name in a `case` clause, the nearest static member
+  of a class chain (so more comparisons of 0221 compile), a call whose value is dropped, the names
+  of generated structs, a struct that holds itself through a union, a `return` under an unknown
+  value, a derivative beside a `@pure` host function, and the names a debugger pause shows.
+- 0220, amended 2026-12-28: a production build gives a part of the runtime only to a page that loads
+  the runtime. The home page's pictures therefore load no part, and
+  `scripts/pictures-without-parts.mjs` (#115) is removed. The names of #116 and the build check of
+  #117 stay. No site copy changed.
+
+Proposal 0226 (a compute entry writes a 3D texture) is accepted at `73933830` and not implemented.
+The site does not describe it, and it is deliberately not listed above as handled, so that the
+downstream check asks for its work when a later pin implements it.

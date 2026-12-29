@@ -95,7 +95,9 @@ export async function runIlwol(
       return [name, { buffer, count: data.length / FLOATS }];
     }),
   ) as Record<Name, { buffer: GPUBuffer; count: number }>;
-  const sheets: Record<string, GPUTexture> = {};
+  // The four sheets of each layer are what show.shade.ts binds; the finer ones come later.
+  const sheets = {} as Record<string, GPUTexture> &
+    Record<`${Name}${'' | 'Flat' | 'Draft' | 'Wet'}`, GPUTexture>;
   // Empty paper stands for a sheet that is not painted yet.
   for (const name of NAMES)
     for (const kind of SHEETS)

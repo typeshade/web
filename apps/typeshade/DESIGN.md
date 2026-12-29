@@ -710,7 +710,14 @@ why lives on its own page.
   install command, in a measure of 1080px under small headings (`HomeSection`). Examples, the language and the
   compiler checks have pages of their own in the menu, and the home does not repeat them. The branch
   of mugunghwa enters from the left side of the screen, because the foot of the stage would cut it. The
-  home ships `typeshade/runtime` and no compiler. Both locales share these templates.
+  home ships neither `typeshade/runtime` nor the compiler. At build time `scripts/picture-shaders.mjs` compiles the
+  shaders of `src/pictures` with the vendored compiler and writes what each picture imports: the WGSL
+  with short names, the bind group layouts and a packer for each uniform struct, beside the few
+  defaults they share in `src/pictures/host.ts` (a pilot of compiler proposal 0220). It handles only
+  what these pictures use, and a form it does not know fails the build. It also writes the
+  `.shade.typeshade.ts` views that `src/pictures/tsconfig.json` type-checks `run.ts` against. The build
+  fails if the first load of a home page holds the runtime again. The Playground, the docs and the
+  ocean demo keep the compiler's plugin and the runtime. Both locales share these templates.
 - `/guide/…`: the documentation, on the layout every documentation site uses (VitePress,
   Docusaurus): a sidebar on the left with eight groups (Getting Started, Coming from, Language, Concepts,
   Examples, Language reference, Compiler API, Project), the document in the middle, and on a

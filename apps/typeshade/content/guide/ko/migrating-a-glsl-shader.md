@@ -1,8 +1,8 @@
 ---
 id: migrating-a-glsl-shader
-source: c4f24d7f221aba3cb3f439124634d7944da57d9977e80cdd6454f9e2c5c25a96
+source: 39060b96cc2307c47e3f4bf482ff68a48b26b91379ad1e14ebe8bac15422d523
 sourceLine: 3472
-rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=
+rules: 12.3 zj4pTpOCEs4q-ElHTn8keFsKxccapOT1Jo6dePmGTBo=
 ---
 
 이 페이지는 기존 GLSL ES 3.00 셰이더를 옮기는 경우를 위한 구문 대응표입니다. GLSL 구문을 `"use typeshade"` 파일에서 표현하는 방법과 타깃별 생성 결과를 설명합니다. 가이드의 다른 페이지는 새 셰이더를 작성하는 순서로 구성되어 있습니다.
@@ -15,7 +15,7 @@ rules: 12.3 oTtToQHvdwh2TMLuRUpwy7wTzAqHWZDnkHmlfFRjz5k=
 | -------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `uniform Block { … } name;`            | [`declare const name: uniform<Block>`](/guide/authoring/layouts-and-resources/)       | `@group`/`@binding` `var<uniform>`      | std140 레이아웃은 `reflect()`에서 얻으므로 오프셋을 손으로 셀 일이 없습니다                                                                                              |
 | 따로 선언한 `uniform float u_x;`       | 유니폼 구조체의 필드                                                                  | `var<uniform>` 구조체의 필드            | `declare const u_x: uniform<f32>`도 컴파일되며, 멤버가 하나인 std140 블록이 됩니다. 호스트의 prelude에 따로 선언된 유니폼은 `declare const u_x: extern<f32>;`입니다(§79) |
-| 호스트의 prelude가 선언한 함수         | `declare function f(p: vec2): vec4;` (§79)                                            | 같은 호출을 타깃별 표기로               | [`docs/use-typeshade-surface.md`](docs/use-typeshade-surface.md) §79                                                                                                     |
+| 호스트의 prelude가 선언한 함수         | `declare function f(p: vec2): vec4;` (§79)                                            | 같은 호출을 타깃별 표기로               | 함수가 값을 계산하기만 하면 앞에 `@pure`를 씁니다(아래). [`docs/use-typeshade-surface.md`](docs/use-typeshade-surface.md) §79                                            |
 | 호스트의 prelude가 선언한 전역         | `declare const u: extern<f32>;` (§79)                                                 | 같은 읽기를 타깃별 표기로               | [`docs/use-typeshade-surface.md`](docs/use-typeshade-surface.md) §79                                                                                                     |
 | 호스트의 prelude가 선언한 블록         | 없음. IR 빌더의 `hostUniform`과 `hostBlock`                                           | 같은 참조를 타깃별 표기로               | [`docs/ir-builder.md`](docs/ir-builder.md)에 있습니다                                                                                                                    |
 | 함수 매개변수의 `in` / `out` / `inout` | 없음 / [함수가 쓰는 객체](#an-object-a-function-writes-and-a-value-it-gives-back)     | 포인터 매개변수                         | 객체는 호출한 쪽의 것이고, 값은 돌려줍니다                                                                                                                               |
@@ -47,6 +47,22 @@ export function vs(pos: vec2): vec4 {
   return u_camera.u_matrix * vec4(pos / u_camera.u_viewport_px, 0., 1.);
 }
 ```
+
+호스트의 prelude가 선언한 함수는 `declare function`으로 씁니다. 컴파일러는 본문을 읽을 수 없으므로, 호출은 쓴 자리에서 쓴 횟수만큼 실행됩니다. 함수가 인자와 유니폼처럼 호출(invocation) 동안 바뀌지 않는 값으로 값을 계산하기만 하면, 선언 앞에 `@pure`를 씁니다.
+
+```ts
+"use typeshade";
+
+// vec4 project(vec2 p, float h), in the text of the host
+@pure declare function project(p: vec2, h: f32): vec4;
+
+@vertex
+export function vsHost(pos: vec2): vec4 {
+  return project(pos, 0.5);
+}
+```
+
+그러면 컴파일러는 같은 두 호출을 하나로 합치고, 값을 아무도 쓰지 않는 호출을 없앨 수 있습니다. 함수가 무엇이든 쓰거나, discard하거나, 배리어가 있거나, 프래그먼트 진입점에서 미분이나 암시적 LOD 샘플을 구하면 `@pure`를 쓰지 마십시오. 이때는 진단 없이 그림이 틀립니다. 전체 조건은 [`docs/use-typeshade-surface.md`](docs/use-typeshade-surface.md) §79에 있습니다.
 
 ### 내장 값
 

@@ -1,8 +1,8 @@
 ---
 id: values-and-mutation
-source: 592731ce7c334589c0a56d5a6cee979932dda01082bd61724d1a512c69dfc8c7
-sourceLine: 356
-rules: 11.12 8oNbd35QoEN_kWD3dN7xE7efGbGpzowACBnJVxT5Z3I=, 6.2 2l9yOzjzubcLPx8hAh2XfxxMLYW3drdADUJ4jrMB-bU=, 6.10 CPuyXQw2M-8VDtcukv8JgcoSN2q4lHGdbOS0hJkIqpw=, 8.13 pvj8XMXARwBgem2zFMyZMNcJm6IhZARWfXd1HeC1FOY=, 8.14 EoO37s9SlSQp-GjvVPBPQx-VEyzYHXmn5VxbYX5v8AU=, 8.17 3dDbjQ83yPgsunyNIqxOqRQlw7OXbqsY-2rqtESUsa8=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 g4kZSfBsO_owwaOeTkCXI_1c0SDpRM11EV0KuXHeftI=, 2.3 r7XKZw0j-Hb5AH5VaQM8ueWwC512ZArtkVGU0ccfsOE=, 4.8 FOo2XdvTFRI5oa8ncAZkyokVDNtNPq6bIz5lYbHh7Yg=, 5.3 9ZAYej6SJuFYZsBZ0rtns5Wd90akgB7MUlxvo5MHkjk=, 5.4 WqD69QRYWcR_9QMOeBQ0DfCQ1Z200AdXuK9jHOsQFys=, 6.3 THlAN0f2UvE_t7UctrUd9qi90yFUuStS1YCk3XXsd6c=, 7.1 S4xo62JVR-qVV3dTEumLYGAf-_WU0GXGJCEWJFHQwIc=, 7.5 XIa2jmV2sHnWaalYrlATtrwkR5ka0BRwxg7uEznjM_0=, 7.10 BmLB6r71lYshlLATfsiUc9n-ugAiPzyWU60PhxHGvBc=, 8.18 9MWKV7Usut4CSsOzp9fZXWMwZOPwN_4NLOeMRarybPc=, 8.19 yA9-mTi8XVvbIiiVfwnnEIfDNapVt9ytOcg4r92BNtA=, 12.6 F98igm-sshNwViq7tm0oBXwywR4xTlItYz1qJorFnh8=, 2.1 AeNYD5TVO5mkP_ZWhH7ZeA7Js0Ryjd4Anr2SC2iMU3g=, 4.1 nBREyZ8OMiZOapVAwVoV3KZvTGWXeAjHPhZPgZ0B9H8=, 7.8 NcSiJubXRFHg39eavt5joLBbrn9I3x9dJt8gUVYmZ4E=, 12.4 Ys-uHcven_ep611-Sn0fWqObOqF0X34MMLbNFPTjzAE=, 6.6 ZQIGxCMLCPML6lowOGlJIMR7P0wmicLuGCFgS3LFSnQ=, 6.12 vVhe0xp2dsrg0ZcD5c7JjlQKRpWafWkxWANenTjM1M0=
+source: 4be56fa208f12729e232f6ddc2c2a6472033407f8b08cea18d73348d7b365a96
+sourceLine: 359
+rules: 11.12 8oNbd35QoEN_kWD3dN7xE7efGbGpzowACBnJVxT5Z3I=, 6.2 2l9yOzjzubcLPx8hAh2XfxxMLYW3drdADUJ4jrMB-bU=, 6.10 CPuyXQw2M-8VDtcukv8JgcoSN2q4lHGdbOS0hJkIqpw=, 8.13 Yks5YQBP4m_KIwjBgtDD5myZZ_QJezFLlTWC4xWpPXc=, 8.14 EoO37s9SlSQp-GjvVPBPQx-VEyzYHXmn5VxbYX5v8AU=, 8.17 asz9s7zEOvRkJKbrGippsKSAx8a8lbQz1s2Vf_Wsf7I=, 7.6 fQIv21s4aiFtUh1tichGvGbM1--te5IpAd4UUdcv7c4=, 12.7 69LsWvvjoYh5Y7AqmQtGaFk3XIYhIRrq9ZaXiYUPaiQ=, 2.3 r7XKZw0j-Hb5AH5VaQM8ueWwC512ZArtkVGU0ccfsOE=, 4.8 FOo2XdvTFRI5oa8ncAZkyokVDNtNPq6bIz5lYbHh7Yg=, 5.3 9ZAYej6SJuFYZsBZ0rtns5Wd90akgB7MUlxvo5MHkjk=, 5.4 WqD69QRYWcR_9QMOeBQ0DfCQ1Z200AdXuK9jHOsQFys=, 6.3 ifFFcuZHOl8oNDuqqlqNkAc5OvW_IEDMC_rzEECzXoQ=, 7.1 YU3muHuDKB_LHmIbKLZCxstSABpjl45BhLIjgJLnHmE=, 7.5 XIa2jmV2sHnWaalYrlATtrwkR5ka0BRwxg7uEznjM_0=, 7.10 uNeTgZZuapLyYIcqa7lVJBc4SiEL2g7FmgH9GAmfnBs=, 8.18 tNpPF1TgbiaTk9kciiR05Vw3wWQ8ofsc-i9co1SQO08=, 8.19 yA9-mTi8XVvbIiiVfwnnEIfDNapVt9ytOcg4r92BNtA=, 12.6 F98igm-sshNwViq7tm0oBXwywR4xTlItYz1qJorFnh8=, 2.1 AeNYD5TVO5mkP_ZWhH7ZeA7Js0Ryjd4Anr2SC2iMU3g=, 4.1 nBREyZ8OMiZOapVAwVoV3KZvTGWXeAjHPhZPgZ0B9H8=, 7.8 NcSiJubXRFHg39eavt5joLBbrn9I3x9dJt8gUVYmZ4E=, 12.4 Ys-uHcven_ep611-Sn0fWqObOqF0X34MMLbNFPTjzAE=, 6.6 k1CHy6ynIrX79TlG-yBkYbGYv1ZZ1kKTlRi8Zkv16lY=, 6.12 oQnWIPLVm8JkfV37mbF7_Qb9QR9mO6dv30nHNFuVWng=
 ---
 
 이 페이지는 중간값의 선언, 타입 표기, 값의 변경, 상수와 변수의 차이를 설명합니다.
@@ -196,12 +196,11 @@ export function tint(i: i32): vec4 {
 ```
 
 값은 상수여야 합니다. 리터럴, 파일 앞쪽에서 선언한 상수, 이들로 만든 생성자, 이들에 대한 산술,
-이들에 대한 수학 내장 함수(`const K: f32 = sin(1.)`)가 상수입니다. 함수 안에서 읽는 상수는
+이들에 대한 수학 내장 함수(`const K: f32 = sin(1.)`)가 상수입니다. 직접 쓴 수로만 이루어진 식은 상수에서든 함수에서든 TypeScript가 내는 값을 `f32`로 한 번 반올림한 값이 됩니다. `floor(0.7 / 0.1)`은 6입니다. 함수 안에서 읽는 상수는
 편집기가 찾아 주는 이름입니다. 그래서 이름을 바꾸거나 잘못 쓴 상수는 쓰인 자리마다 오류로
 나타납니다.
 
 `f64` 상수도 쓸 수 있습니다. `const TAU: f64 = 2 * Math.PI`는 CPU용으로는 double로, GPU용으로는 리터럴
-쌍으로 접힙니다. 허용되는 내장 함수 호출도 컴파일 시점에 접힙니다. `f64` 벡터, 행렬, 목록, 구조체도 성분별로 같은 방식으로 접힙니다. 직접 쓴 `f32` 변환과 `f32` 연산은 반올림 경계를
-그대로 유지합니다. 앞서 선언한 `f32` 상수는 컴파일 시점에 기록된 값을 `f32`로 반올림해 제공하며, 이 값은 GPU에
+쌍으로 접힙니다. 허용되는 내장 함수 호출도 컴파일 시점에 접힙니다. `f64` 벡터, 행렬, 목록, 구조체도 성분별로 같은 방식으로 접힙니다. 직접 쓴 `f32(...)`는 반올림하며, `f32` 타입의 피연산자가 있는 연산도 각각 반올림합니다. 앞서 선언한 `f32` 상수는 컴파일 시점에 기록된 값을 `f32`로 반올림해 제공하며, 이 값은 GPU에
 남는 내장 함수 식의 값과 같지 않을 수 있습니다. 정밀도 규칙과 유한한 쌍의 범위 제한은
 `docs/use-typeshade-surface.md`의 12절에 있습니다.
