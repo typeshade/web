@@ -2,16 +2,17 @@
 import program from './flower.shade.ts';
 import foliageProgram from './foliage.shade.ts';
 import { layOut } from './garden.ts';
+import { clocks } from './pace.ts';
+import { oneAhead } from '../ahead.ts';
 import { openGpu } from '../gpu.ts';
 import { lookCloser, standing } from '../view.ts';
 
 /** How fast the branch grows. The times below and in the garden are for 1. */
 const PACE = 1.4;
-/** The time at which the wood reaches the side of the screen, and the one at which the first leaf comes. */
-const START = 0.16;
-const LEAVES = 0.2;
 /** How long a flower takes to open, in seconds. */
 const BLOOM = 1.4;
+/** When the last flower is open. */
+const DONE = 3;
 /** Points of the stamens of a flower. */
 const GRAINS = 2000;
 /** Where the column of an unturned flower points to on the screen. */
@@ -153,7 +154,11 @@ export async function runMugunghwa(
   let front = deep([1, 1]);
   let size: [number, number] = [0, 0];
   let clock = 0;
-  let began = 0;
+  const times = clocks(PACE);
+  // How many kinds of parts have been drawn once, the shade of the leaves first. A device readies a pipeline at its first draw.
+  let warm = 0;
+  let since = 0;
+  let drawn = 0;
   let last = 0;
   let unit = 1;
   // A drag turns the flowers, and they spring back.
@@ -177,6 +182,7 @@ export async function runMugunghwa(
   let sharp = 2;
   let frames = 0;
   let spent = 0;
+  const ahead = oneAhead();
   const frame = async (now: number) => {
     // The other theme's picture hides this one, and nothing can be drawn without a size.
     if (!canvas.clientWidth) {
@@ -185,7 +191,9 @@ export async function runMugunghwa(
       return;
     }
     const took = now - last;
-    if (last && took < 200) {
+    // Its size changes only when the flowers are open: a new one stops the picture for a moment.
+    if (since < DONE) frames = spent = 0;
+    else if (last && took < 200) {
       spent += took;
       if (++frames === 15) {
         if (spent / frames > 26 && sharp > 1) sharp -= 0.5;
@@ -208,7 +216,8 @@ export async function runMugunghwa(
       front.destroy();
       front = deep(size);
     }
-    const elapsed = last ? Math.min((now - last) / 1000, 1 / 10) : 1 / 60;
+    // The device still compiles while the first frame is out, and that wait is no part of the growth.
+    const elapsed = drawn++ > 1 && last ? Math.min((now - last) / 1000, 1 / 10) : 1 / 60;
     last = now;
     clock += elapsed;
     for (let i = 0; i < 8; i++) {
@@ -234,9 +243,10 @@ export async function runMugunghwa(
     const { view } = closer;
     const enlarged = whole * share * view.size;
     const middle = [view.x, view.y + low / enlarged] as const;
-    // The wood waits for the leaves and the flowers where they are not ready yet.
-    if (!rest) began = Math.max(began, clock - LEAVES / PACE);
-    const since = START + (clock - began) * PACE;
+    // Each frame draws one more kind of part, still too small to see, so that no frame readies all.
+    if (rest) warm++;
+    const time = times.step(elapsed, warm > 6);
+    since = time.rest;
     const light = document.documentElement.dataset.ground === 'dark' ? 0 : 1;
     const seats = new Float32Array(bed.flowers.length * 12);
     // The wind and a drag bend the flowers as they bend the stems.
@@ -289,13 +299,17 @@ export async function runMugunghwa(
     };
     const f = device.frame();
     f.pass({ color: [context], depth: front }, (pass) => {
-      const sheet = (strips: { buffer: GPUBuffer; count: number }, pipeline: typeof foliage) =>
+      const sheet = (
+        strips: { buffer: GPUBuffer; count: number },
+        pipeline: typeof foliage,
+        at = since,
+      ) =>
         pass.draw(
           pipeline,
-          { scene, parts: bed.parts, strips: strips.buffer },
+          { scene: { ...scene, since: at }, parts: bed.parts, strips: strips.buffer },
           { count: 8, instances: strips.count },
         );
-      sheet(bed.wood, foliage);
+      sheet(bed.wood, foliage, time.wood);
       if (!rest) return;
       const [shades, sepals, petals, petalDepth, stamens, leafShade] = rest;
       for (const layer of bed.layers) {
@@ -304,14 +318,18 @@ export async function runMugunghwa(
       }
       const flower = { world, seats: bed.seats };
       const many = bed.flowers.length;
-      pass.draw(shades, flower, { count: 4, instances: many });
       // Each petal has a front and a back.
-      for (const pipeline of [petalDepth, petals])
-        pass.draw(pipeline, flower, { count: 28 * 44, instances: 10 * many });
-      pass.draw(sepals, flower, { count: 14 * 8 * 6, instances: 5 * many });
-      pass.draw(stamens, flower, { count: 4, instances: GRAINS * many });
+      const petal = { count: 28 * 44, instances: 10 * many };
+      const kinds = [
+        () => pass.draw(shades, flower, { count: 4, instances: many }),
+        () => pass.draw(petalDepth, flower, petal),
+        () => pass.draw(petals, flower, petal),
+        () => pass.draw(sepals, flower, { count: 14 * 8 * 6, instances: 5 * many }),
+        () => pass.draw(stamens, flower, { count: 4, instances: GRAINS * many }),
+      ];
+      for (const kind of kinds.slice(0, warm - 1)) kind();
     });
-    await f.submit();
+    await ahead(f.submit());
     running = false;
     if (visible) wake();
   };
@@ -329,7 +347,8 @@ export async function runMugunghwa(
   addEventListener('resize', wake);
   wake();
   return () => {
-    began = clock;
+    times.again();
+    since = 0;
     last = 0;
     closer.whole();
     wake();
